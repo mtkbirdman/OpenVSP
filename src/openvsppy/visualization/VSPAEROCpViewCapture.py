@@ -158,18 +158,23 @@ def _read_header(reader: _ADBReader) -> dict:
     n_node = reader.count("NumberOfNodes", minimum=3)
     n_tri = reader.count("NumberOfTris", minimum=1)
     n_edge = reader.count("NumberOfSurfaceVortexEdges")
-    reader.skip("f4", 6, "Sref Cref Bref Xcg Ycg Zcg")
+    refs = tuple(float(x) for x in reader.array("f4", 6, "Sref Cref Bref Xcg Ycg Zcg"))
+    if not all(map(math.isfinite, refs)) or min(refs[:3]) <= 0:
+        raise ADBFormatError(f"{reader.path}: invalid reference quantities")
     if model_type not in (1, 2):
         raise ADBFormatError(f"{reader.path}: unsupported model type {model_type} (VLM=1, PANEL=2)")
     if time_accurate:
         raise ADBFormatError(f"{reader.path}: unsteady ADB not supported (TimeAccurate={time_accurate})")
     n_surface = reader.count("NumberOfSurfaces")
+    surfaces = []
     for i in range(n_surface):
-        reader.integer(f"surface[{i}].ID")
-        reader.raw(100, f"surface[{i}].Name")
-        reader.integer(f"surface[{i}].ComponentID")
+        sid = reader.integer(f"surface[{i}].ID")
+        name = reader.raw(100, f"surface[{i}].Name").split(b"\0", 1)[0]
+        cid = reader.integer(f"surface[{i}].ComponentID")
+        surfaces.append((sid, name, cid))
     return dict(model_type=model_type, symmetry=symmetry,
-                n_loop=n_loop, n_node=n_node, n_tri=n_tri, n_edge=n_edge)
+                n_loop=n_loop, n_node=n_node, n_tri=n_tri, n_edge=n_edge,
+                refs=refs, surfaces=tuple(surfaces))
 
 
 def _read_geometry(reader: _ADBReader, hdr: dict) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, int]:
@@ -189,8 +194,15 @@ def _read_geometry(reader: _ADBReader, hdr: dict) -> tuple[np.ndarray, np.ndarra
     calculated = 0.5 * np.linalg.norm(
         np.cross(vertices[tri[:, 1]] - vertices[tri[:, 0]],
                  vertices[tri[:, 2]] - vertices[tri[:, 0]]), axis=1)
-    if not np.allclose(calculated, areas, rtol=5e-3, atol=max(1e-8, calculated.max(initial=0) * 1e-7)):
-        raise ADBFormatError(f"{reader.path}: triangle area does not match node geometry (possible incompatible ADB layout)")
+    area_atol = max(1e-8, calculated.max(initial=0) * 1e-7)
+    mismatch = ~np.isclose(calculated, areas, rtol=5e-3, atol=area_atol)
+    if mismatch.any():
+        # Native 3.50.5 can write a few cached areas differing from the final
+        # coordinates (observed on the mixed G103A fixture). Keep the layout
+        # check stringent for widespread or large mismatches.
+        if (mismatch.sum() > max(2, n_tri // 1000) or
+                not np.allclose(calculated[mismatch], areas[mismatch], rtol=0.15, atol=area_atol)):
+            raise ADBFormatError(f"{reader.path}: triangle area does not match node geometry (possible incompatible ADB layout)")
 
     rotors = reader.count("NumberOfRotors")
     nozzles = reader.count("NumberOfNozzles")
@@ -281,6 +293,65 @@ def read_adb_case(adb_path: str | Path, case: int = 1) -> ADBPressureCase:
         )
     assert chosen is not None
     return chosen
+
+
+def merge_adb_files(adb_paths, output_path):
+    """Merge steady v3 ADBs with identical semantic headers; preserve case bytes.
+
+    Each input requires its .cases sidecar. Output files must not exist. Cases
+    remain in input order; comments are renumbered for the merged database.
+    Validates every binary record and sidecar before publishing the pair.
+    """
+    import os
+    import tempfile
+    import shutil
+
+    sources = [Path(p).expanduser().resolve() for p in adb_paths]
+    output = Path(output_path).expanduser().resolve()
+    sidecar = Path(str(output) + '.cases')
+    if not sources or output.suffix.lower() != '.adb':
+        raise ValueError('At least one source ADB and an .adb output are required')
+    if output.exists() or sidecar.exists():
+        raise FileExistsError(f'ADB output already exists: {output}')
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='.adb-merge-', dir=output.parent) as tmp:
+        temp = Path(tmp)/output.name
+        temp_cases = Path(str(temp)+'.cases')
+        signature = None
+        index = 0
+        with temp.open('wb') as dest, temp_cases.open('w', encoding='utf-8') as case_dest:
+            for path in sources:
+                reader = _ADBReader(path)
+                hdr = _read_header(reader)
+                start = reader.offset
+                current = (reader.endian, hdr)
+                if signature is None:
+                    signature = current
+                    dest.write(reader.data[:start])
+                elif signature != current:
+                    raise ADBFormatError(f'{path}: incompatible common ADB header')
+                for info in _case_file(path):
+                    *_, n_control = _read_geometry(reader, hdr)
+                    _read_solution(reader, hdr, n_control, info)
+                    index += 1
+                    case_dest.write(f'{info.mach:10.7f} {info.alpha_deg:10.7f} {info.beta_deg:10.7f}    Case: {index} ...\n')
+                if reader.offset != len(reader.data):
+                    raise ADBFormatError(f'{path}: unexpected trailing bytes after case list')
+                # Copy payload without decoding/re-encoding its numeric fields.
+                dest.write(memoryview(reader.data)[start:])
+        # Each payload has been structurally validated with the common header;
+        # check the final sidecar count and final output before publication.
+        if len(_case_file(temp)) != index:
+            raise ADBFormatError('Merged case count mismatch')
+        if output.exists() or sidecar.exists():
+            raise FileExistsError(output)
+        os.replace(temp, output)
+        try:
+            os.replace(temp_cases, sidecar)
+        except Exception:
+            output.unlink()
+            raise
+    return output
 
 
 def _mirror_if_needed(data: ADBPressureCase, mode: bool | str) -> tuple[np.ndarray, np.ndarray, np.ndarray]:

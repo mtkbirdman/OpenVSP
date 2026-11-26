@@ -8,7 +8,7 @@ OpenVSP / VSPAEROをPythonから利用し、航空機の空力解析・飛行力
 
 | 分野 | 機能 | 主な実装 |
 |---|---|---|
-| VSPAERO解析 | 迎角・Mach数・Reynolds数のSweep、縦トリム、地面効果、安定微係数 | `src/openvsppy/vspaero/` |
+| VSPAERO解析 | 迎角・Mach数・Reynolds数のSweep、コンポーネント別6分力、縦トリム、地面効果、安定微係数 | `src/openvsppy/vspaero/` |
 | 空力・飛行力学 | 寄生抗力補正、定常旋回トリム、ラダー応答、横風突風の6自由度応答 | `src/openvsppy/aerodynamics/` |
 | メッシュ | 3次元エッジ長に基づくVSPAEROメッシュ分割の調整 | `src/openvsppy/vspaero/VSPAEROMesh.py` |
 | 可視化 | `.vsp3`の複数方向撮影、VSPAERO ADBの圧力分布4面図、GIF・MP4アニメーション | `src/openvsppy/visualization/` |
@@ -49,6 +49,33 @@ OpenVSP APIの利用前には、対応する環境で次を確認してくださ
 ```powershell
 python -c "import openvsp as vsp; print(vsp.GetVSPVersion())"
 ```
+
+### コンポーネント別6分力（VSPAERO 3.50.5）
+
+公式ソルバーを変更せず、全機定常解析を飛行条件ごとに実行し、Geom別の荷重を集約します。既存の `vsp_sweep()` は従来どおり使用できます。
+
+```python
+from openvsppy.vspaero.VSPAEROComponentForces import vsp_component_sweep
+
+polar, group_polar = vsp_component_sweep(
+    "examples/models/G103A/G103A.vsp3",
+    alpha=[0., 2., 4.], mach=0.0857, reynolds=[2.12e6],
+    beta=0., ncpu=4, output_dir="results/G103A_component",
+)
+print(polar[["AoA", "CFxtot", "CFytot", "CFztot", "CMxtot", "CMytot", "CMztot"]])
+print(group_polar[["AoA", "GroupID", "CLtot", "CMiy"]])
+```
+
+- 保存先は未作成のディレクトリを指定します。入力モデルは変更しませんが、OpenVSP APIのロード済みモデルは置き換わります。
+- `vspaero_binary` または環境変数 `VSPAERO_BINARY` で公式3.50.5の実行ファイルを指定できます。VSP3からの入力準備には対応するOpenVSP Python APIが必要です。準備済み `.vspgeom` / `.vkey` / `.vspaero` からは `run_component_sweep()` を使用でき、OpenVSP APIは不要です。
+- `.polar` は全機係数、`.group.polar` はGeom別係数です。集約済み `.adb` / `.adb.cases` は既存のADB可視化機能で利用できます。Reynolds数Sweep時のADB・履歴・LODは最初のReynolds条件を保存します。ケース別CLIの独立解であり、標準Sweepの解再利用とは異なります。
+- `.group.polar` の `_O` 付きモーメント係数は原点基準です。`CMix`、`CMiy`、`CMiz` は全機の `XYZcg` 基準に移送した非粘性係数です。粘性・合計モーメントを一般にCG基準へ厳密に移送できないため、原点基準の値のみ出力します。全機基準量を使用します。これらは無次元係数です。
+- 半機対称・非定常・回転翼・地面効果は対象外です。舵面付き、純VLM・純Panelなどは個別のネイティブV&Vが必要です。残差未収束は警告およびヘッダーに記録します。加算不整合・欠落等では停止し、診断用作業領域を残します。`keep_intermediate_files=True` で成功時にも中間データを保存できます。
+
+保存済みグループPolarの読込は `read_group_polar(path)`、独立したADBの結合は `openvsppy.visualization.VSPAEROCpViewCapture.merge_adb_files(paths, output_path)` を使用します。サンプルは `examples/notebooks/component_forces/example_component_forces.ipynb` を参照してください。
+
+**v20261126.0 検証結果**：オフライン回帰試験は50件合格（ネイティブ等15件は選択外）。添付の公式3.50.5ソースから改変せずにLinux用スタンドアロンソルバーをビルドし、混在モデルの既存fixtureで2迎角×2 Reynolds数、横滑り角1°の4ケースを実行しました。16グループ行、2 ADBケース、力とCG基準非粘性モーメントの総和、標準単一点解析との係数およびCp一致、出力の集約・中間ファイル削除を確認しました（追加ネイティブテスト1件合格）。ただし短時間の試験設定（WakeIters=1）では全4ケースで非線形残差閾値未達です。これは出力処理の検証であって収束・空力予測精度の検証ではありません。OpenVSP Python APIを利用するVSP3入力試験、Notebookの実行、公式Viewer表示、純VLM・純Panel・舵面偏向、Windows環境、標準複数条件Sweep全体との数値等価性は未検証です。ソルバーのビルド成果物は配布ZIPに含めません。
+
 
 ## 3. ディレクトリ構成
 
@@ -103,8 +130,42 @@ print(report[["geom_name", "u_target_ratio", "w_target_ratio", "cap_target_ratio
 | `wake_convergence/` | Wake反復・後流節点の感度 |
 | `mesh_equalization/` | メッシュ分割の調整 |
 | `view_capture/` | 多方向撮影・アニメーション |
+| `component_forces/` | 全機・Geom別6分力とADB集約 |
 
 これらは`examples/notebooks/`内にあります。一部のNotebookは実行結果や`.stab`など、ZIPに含まれない追加ファイルを必要とします。
+
+### コンポーネント別6分力Sweep（OpenVSP 3.50.5）
+
+公式VSPAEROを変更せず、全機流れ場の各Geomへの荷重帰属を取得します。`vsp_sweep()` は従来どおりResult IDを返します。コンポーネント別解析には別の公開関数を使用します。
+
+```python
+from openvsppy.vspaero.VSPAEROComponentForces import (
+    vsp_component_sweep, read_group_polar,
+)
+
+polar, group_polar = vsp_component_sweep(
+    "examples/models/G103A/G103A.vsp3",
+    alpha=[0., 2., 4.], mach=[0.0857102], reynolds=[2.12e6],
+    beta=[0.], ncpu=4, output_dir="results/G103A_component",
+    # 必要時に vspaero_binary=r"C:\path\to\vspaero.exe" を指定
+)
+print(polar[["AoA", "CFxtot", "CFytot", "CFztot", "CMxtot", "CMytot", "CMztot"]])
+print(group_polar.attrs["Groups"])
+print(group_polar[["AoA", "GroupID", "CLtot", "CMiy"]])
+# 再読込: group_polar = read_group_polar("results/G103A_component/G103A.group.polar")
+```
+
+- 保存先は**未作成の専用ディレクトリ**を指定します。解析前に入力VSP3をコピーし、元のファイルは変更しません。OpenVSP APIの現在のモデルは置き換わります。ネイティブAPIは同時に複数スレッドから使用しないでください。
+- `.polar`（標準形式・全機6分力）と `.group.polar`（独自の空白区切り形式・Geom別6分力）が係数の最終成果物です。共通の `.vspgeom`、`.vkey`、`.vspaero`、必要に応じて `.csf`・ネイティブ `.taglist/.tag`、集約された `.history`、`.lod`、`.adb`、`.adb.cases` も保存します。正常終了後に `.groups` と `.group.N`、個別ケースの出力は削除します。異常終了時には診断用ディレクトリを保持します。
+- `.group.polar` は `Beta Mach AoA Re/1e6 GroupID` と39個のソルバー係数、共通基準点へ移送した3個の非粘性モーメントの計47列です。Group 0は内部検証用です。`*_O` は原点基準で、`CMix/CMiy/CMiz` は `XYZcg` 基準です。全機基準面積・基準長を使用します。非揚力面粘性モデルの制約により、一般には粘性・合計モーメントの厳密なCG移送はできません。原点がCGの場合は生値が共通基準点の値です。
+- ケースごとに公式CLIを実行するため、通常Sweepより時間がかかります。Reynolds数ごとに独立した解を求め、通常Sweepの解の再利用は行いません。標準出力の規模に合わせ、`.adb/.adb.cases/.history/.lod` は最初のReynolds数についてのみ保持します。全Reynolds条件の係数は両Polarに保存します。`UnconvergedCaseIDs` はPolar行順の1始まりの番号で、未収束の警告は加算整合性の合格とは別です。
+- 初期対象は固定翼・全機メッシュ・定常・亜音速です。半機対称、Mode、地面効果、非定常、回転翼、推進用ADBレコード、特殊な追加出力などは対象外です。舵面偏向は追加V&Vが必要です（`.csf` のほかネイティブ `.ControlSurfaces.taglist` と `.tag` が必要）。対称コピーは元Geomに集約されます。実機性能の妥当性は別途検証してください。
+
+既存の `.vspaero/.vspgeom/.vkey` がある場合は `run_component_sweep(model_base, output_dir, vspaero_binary=...)` を使用できます。この経路はOpenVSP Python APIを必要としません。`model_base` は拡張子を除いたパスです。`.vspaero` の4条件リストを使用し、非等間隔の指定も可能です。
+
+ADB結合のみを行う場合は `openvsppy.visualization.VSPAEROCpViewCapture.merge_adb_files(adb_paths, output_path)` を使用します。同一の意味的共通ヘッダーを持つ定常Version 3 ADBだけを結合し、各ケースのバイナリを変更せずに保存します。対応する `.adb.cases` も同時に作成します。既存の `list_adb_cases()`、`read_adb_case()`、`capture_adb_cp_views()` をそのまま利用できます。
+
+実装・検証の詳細は `docs/component_forces.md` を参照してください。
 
 ### VSPAERO圧力分布の4面図（ADBを直接読み込み）
 

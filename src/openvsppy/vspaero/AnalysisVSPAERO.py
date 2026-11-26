@@ -35,6 +35,7 @@ def vsp_sweep(
     thick_geom_set=None,
     thin_geom_set=None,
     beta=None,
+    _prepare_component_sweep=False,
 ):
     """Run an OpenVSP VSPAERO angle-of-attack and Mach-number sweep.
 
@@ -106,6 +107,15 @@ def vsp_sweep(
     compgeom_name = 'VSPAEROComputeGeometry'
     vsp.SetAnalysisInputDefaults(compgeom_name)
     compgeom_inputs = set(vsp.GetAnalysisInputNames(compgeom_name))
+    if _prepare_component_sweep:
+        for key in ('Symmetry', 'UseModeFlag'):
+            if key not in compgeom_inputs or vsp.GetIntAnalysisInput(compgeom_name, key)[0]:
+                raise ValueError(f'Component sweep requires {key}=0')
+        vsp.SetAnalysisInputDefaults('VSPAEROSweep')
+        for key, required in (('Symmetry', 0), ('UseModeFlag', 0), ('GroundEffectToggle', 0),
+                              ('PropBladesMode', vsp.VSPAERO_PROP_STATIC), ('UnsteadyType', vsp.STABILITY_OFF)):
+            if vsp.GetIntAnalysisInput('VSPAEROSweep', key)[0] != required:
+                raise ValueError(f'Unsupported component sweep setting: {key}')
     if 'GeomSet' not in compgeom_inputs:
         raise RuntimeError(
             "VSPAEROComputeGeometry does not expose the 'GeomSet' input."
@@ -299,6 +309,11 @@ def vsp_sweep(
         print(analysis_name)
         vsp.PrintAnalysisInputs(analysis_name)
         print('')
+
+    if _prepare_component_sweep:
+        if 'StopBeforeRun' not in analysis_inputs:
+            raise RuntimeError('VSPAEROSweep StopBeforeRun is required')
+        vsp.SetIntAnalysisInput(analysis_name, 'StopBeforeRun', [1], 0)
 
     # Execute
     if verbose:
