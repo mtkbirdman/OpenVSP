@@ -189,7 +189,7 @@ OpenVSP 3.50.5 の `GeometryAnalysis` に含まれる `VISIBLE_FROM_POINT_ANALYS
 
 `PGMesh.cpp::PGEdge::SilouetteEdge` は隣接面の内積の三値符号（負・ゼロ・正）を比較するが、`PGMesh::IdentifyShadow` は内積が正の面だけを移動対象とする。負とゼロの組ではシルエット判定が真で移動対象が両方偽となる。`TMeshSweptVolume.cpp::CreateTMeshPGMeshSweptVolumeTranslate` は面移動後に抽出済みループを掃引し、余分な側面や非多様体接続が生じ得る。実際に今回の三角形の内積がゼロであるか、Winding Numberが誤分類したかは未確認。`PGMesh::ExtrudeEdgeLoop` は側面に隣接面タグを引き継ぐ。`TMeshUtil.cpp::LookAtVisibility` はモデル対角線長×1.1の変位を`SetIgnoreShadow`へ渡すため固定許容値1e-6はスケールに依存する。
 
-From Pointの今回の実測では極付近に4つの偽可視領域が存在し、最大仰角88.55°の原因になった。主要領域の境界・立体角は理論と整合する。球面投影のどの処理が偽可視領域を生んだかは未確定。自動除去は実際の小領域を失うため行わない。
+From Pointの今回の実測では極付近に4つの偽可視領域が存在し、最大仰角88.55°の原因になった。主要領域の境界・立体角は理論と整合する。当時は球面投影のどの処理が偽可視領域を生んだか未確定だった。自動除去は実際の小領域を失うため行わない。
 
 Look Atは標準機能を実験的機能として維持する。正面0°と微小斜角1°の比較は上記不整合と関連する仮説の観察で、解決策として角度を変更するものではない。本体改修および独立した視認性計算は採用しない。
 
@@ -202,3 +202,27 @@ Look Atの公開関数は常にstderrにWARNINGを出す。結果補正、角度
 ### v20261128.6 最終整理
 
 From Pointの非対称モデルで外周・穴の向きと6方向の判定が期待値と一致した。これは限定条件の検証であり、全球面の境界精度や完全遮蔽を保証しない。公開関数とVSP3はv20261128.5と同一。詳細は [VERIFICATION.md](VERIFICATION.md) を参照。
+
+### 境界種別と判定上の制約
+
+`ProjectionMgr.cpp` の `Point_Visibility` Results における `Poly_Visible` は返却境界の種別（可視=true、遮蔽=false）であり、領域の存在判定ではない。ラッパーは `PolyVisibleFlag=1` を指定する。直線流路の実測で極付近の偽可視領域が確認されているため、`Num_Polygons` や `Visible_Solid_Angle` のゼロ／非ゼロだけで完全遮蔽を保証しない。全リングを保持し、閾値処理や経験的補正は行わない。
+
+## 汎用軸対称ナセルの設計（v20261128.9 / .10）
+
+背景: Christie, Heidebrecht & MacManus (2017), *An Automated Approach to Nacelle Parameterization Using Intuitive Class Shape Transformation Curves*; Tejero et al. (2019), *Multi-objective optimisation of short nacelles for high bypass ratio engines*; *Short engine intakes: Design and trade-off aerodynamic recommendations* (2023)。設計変数の選定の参考であり、以下の数値は本サンプルの提案値。論文の最適形状、実機データ、CFD検証値ではない。
+
+ファン半径1、ハイライト半径0.95、面積縮流比1.2、スロート半径 Rt=0.95/sqrt(1.2)=0.8672273827。スロートX=0.26、ファンX=1.30。リップ内面の参照半径 r=0.95-(0.95-Rt)*sqrt(1-(1-x/0.26)^2)。ディフューザは t=(x-0.26)/1.04、r=Rt+(1-Rt)*(3t^2-2t^3)。平均拡大半角約7.28°。最大半径1.25 at X=1.10、全長3.60、後端半径0.82、Outlet Face X=3.15・半径0.72。軸対称、中心線X軸、非回転断面、寸法単位m想定。排気口は浅い凹部であって貫通流路ではない。
+
+元の24断面の順序は Inlet Lip → 外形 → Outlet Lip → Outlet Face → Fan Face → 内部流路 → Inlet Lip（重複終端）。`STACK_LOOP` と `ENGINE_GEOM_INLET_OUTLET` / `ENGINE_GEOM_FLOWTHROUGH`、入口・出口とも `ENGINE_MODE_TO_FACE`。3.50.5 `GeomEngine.cpp::UpdateEngine` はInlet Faceの元UでRollUし、両FaceをTrimU・POINT_END_CAPで閉じる。`StackGeom.cpp::UpdateSurf/EnforceOrder`、`XSec.cpp::StackXSec::GetScale` とプリセットの接線方向（入口+90°、戻り流路−180°）を参照。Skinningは断面の接線を非ゼロ、内部断面Continuity=1とし、リップを半径方向、スロート・最大径・Faceを軸方向の接線で拘束する。その他の接線は隣接単位弦の二等分方向。接線Strengthは0.7（リップ0.6）。G2連続性は保証しない。v20261128.9の実測サンプリングで形状ゲートを満たし、.10ではFineモデルを再生成せず採用する。
+
+### 参照式（検証専用）
+
+軸上の評価点 xp=1.299 から前方に見える円錐の半角は theta=min atan2(r(x),xp-x) (0<=x<xp)、立体角は 2*pi*(1-cos(theta))。提案参照曲線では制限位置 x≈0.02233、theta≈35.67214 deg、Omega≈1.178932 sr。実生成形状では実測半径分布から別途評価する。公開APIは標準OpenVSP結果をそのまま返し、参照式による補正は行わない。前方4八分空間の合計は診断専用で、全リングを保存する。既知の偽可視領域および完全遮蔽判定の制約は従来どおり。
+
+回転体の閉じた子午線について、サンプリングした半径から V=pi*∫r² dx（ループの向きに従う符号付き積分）、S=2*pi*∫r ds を面積・体積の参照値とする。断面位置、円形性、平面性、内外面の分離、単調性、接線連続性の確認はサンプリング検査であり、連続CADの自己交差不存在の数学的証明ではない。
+
+### 正式収録モデルの実測と面識別（v20261128.10）
+
+採用モデルは `Visibility_Nacelle.vsp3`（Fine、Tess_W=129、Tess_U=17、SectTess_U=17）。ファン面のSS_LINEは元U=15/23、LT（Umin側キャップの識別）。保存・再読込後のTheo/Wetタグ面積3.140566581799583 m²で確認した。生成後の正規化Uとは異なる。入口側と出口側をTO_FACEで閉じ、Negative Volumeは使用しない。
+
+実生成形状のサンプリング参照値は半角35.735170599°、立体角1.182965636951 sr。前方4八分空間の実測合計1.182618472374 sr（−0.02934697%）、全方向の値1.182697194355 sr。実測半径分布と理想設計曲線は異なる。前方合計は検証に限って使い、公開関数の全リングと全方向の値を変更しない。Negative Volumeを用いない場合にも極付近の偽可視4領域が再現された。今回の全領域のC++内部トレースは未実施。

@@ -116,11 +116,11 @@ boundaries, point_summary = vsp_from_point_visibility(vsp, (2.999, 0, 0), geom_s
 
 点解析は Continuous モードの可視領域、面解析は指定方向の可視実面積・投影面積を返します。正面 −X を Azimuth=0°、+Y を+90°、上方 +Z を Elevation=+90° とします。ファン面の識別はモデル側で行い、対象 ID の欠損を遮蔽による面積0と混同しないでください。
 
-**From Point Visibility は正式機能です。** 非対称モデルの6方向と正常終了時の5項目の状態復元をWindows/OpenVSP 3.50.5で確認しました。 OpenVSP 3.50.5では直線流路の主要領域は理論と一致しましたが、極付近に偽可視領域が4個発生しました。全リングを保持し、微小領域や完全遮蔽の判定を保証しません。
+**From Point Visibility は正式機能です。** 非対称モデルの6方向と正常終了時の5項目の状態復元をWindows/OpenVSP 3.50.5で確認しました。 OpenVSP 3.50.5では直線流路の主要領域は理論と一致しましたが、極付近に偽可視領域が4個発生しました。全リングを保持し、微小領域や完全遮蔽の判定を保証しません。`Poly_Visible` は境界が可視領域を表すか遮蔽領域を表すかのフラグであり、可視領域の存在判定ではない。`Num_Polygons`、`Visible_Solid_Angle` のゼロ／非ゼロだけでも完全遮蔽を保証できない。
 
 **WARNING: Look At Visibility は実験的機能（Experimental Feature）です。** 同じ低密度直線流路で正面0°のファン可視面積が0（理論π）、1°では3.017059（理論3.036874）となる誤判定を確認しました。信頼性を必要とする定量評価には使用しないでください。`verbose=0` を含む全呼び出しで標準エラー出力にWARNINGを出し、ネイティブ結果は改変しません。新しいOpenVSPでも再検証前には警告を解除しません。OpenVSP本体の修正、独自視認性計算、角度補正は行いません。
 
-3種類のVSP3と[利用例Notebook](examples/notebooks/visibility/example_visibility.ipynb)を収録しています。開発時の一時診断・視認性試験・モデル生成スクリプトは撤去済みです。詳細は [Visibility models](examples/models/Visibility/README.md)、[VERIFICATION](docs/VERIFICATION.md)、[THEORY](docs/THEORY.md#visibility) を参照してください。
+単純形状3種類と汎用軸対称ナセル（`Visibility_Nacelle.vsp3`）の計4種類のVSP3、[利用例Notebook](examples/notebooks/visibility/example_visibility.ipynb)を収録しています。ナセルはWindows/OpenVSP 3.50.5で生成・再読込・数値検査・外観確認済みのFineモデルをそのまま採用しました。単一Stackの前後 `TO_FACE` と `FanFace` タグを使用します。従来の視認性試験・モデル生成・一時診断スクリプトは撤去済みです。詳細は [Visibility models](examples/models/Visibility/README.md)、[VERIFICATION](docs/VERIFICATION.md)、[THEORY](docs/THEORY.md#visibility) を参照してください。
 
 ## 4. Notebookの利用
 

@@ -154,3 +154,15 @@ From Pointは正式機能。非対称モデルでの6方向の判定と5項目�
 v20261128.6では一時診断 `tools/diagnose_visibility.py` と視認性専用試験 `tests/test_visibility.py` を撤去する。モデル生成スクリプトはv20261128.5で撤去済み。既存他機能のテストとランチャー、3つのVSP3、利用例Notebook、過去の検証記録は維持する。将来再検証する場合は開発版v20261128.5のZIP（Look Atの診断はv20261128.4）を参照する。現行版ではこれらの一時スクリプトは利用できない。実測条件・結果は [VERIFICATION.md](VERIFICATION.md) を参照する。
 
 将来のOpenVSPでLook Atを正式機能化する場合はリリースノートと関連C++ソースの差分を確認し、同じサンプルで正面・斜め方向の精度、計算負荷、再現性を確認した上で判断する。バージョンが上がっただけではWARNINGを解除しない。
+
+## v20261128.9 ナセル候補の生成・検証
+
+基準: 利用者のmain `08be2d4`（v20261128.8、全128ファイル照合・Windows 76件合格・Push済みのログ）。開発用ZIPは別ディレクトリに展開し、Git管理の正規リポジトリを変更しない。配布済み.8と全追跡ファイルを照合する。既存3 VSP3・全解析コード・全テストを維持。追加予定モデル1件だけを受入後に収録する。汎用航空機は追加しない。
+
+`python -u tools/diagnose_nacelle.py --report-dir <outside-source-tree> --timeout 300 --fine` をOpenVSP 3.50.5環境で実行する。65/9と129/17は別プロセスで生成し、各VSP3・実測座標NPZ・sections.csv・面積体積・全リング・ログ・画像を保存する。GUI撮影も別プロセス（既存のcapture_vsp3_viewsを利用）。`--skip-gui` はGUI未実施として扱い最終受入しない。失敗やタイムアウトのデータも保管する。正常終了は目視合格を意味しない。正式採用前に両密度の精度/時間と外観を比較し、適切な一候補を選ぶ。生成・診断スクリプトは完成版では撤去する。Gitへの反映は目視・数値検証後に限る。
+
+## v20261128.10 ナセルの正式収録と統合
+
+正規ベースはmain `08be2d4` の .8（128ファイル、SHA-256 `d63be1aaf37bfa28b63b8046dd949e8a1c4a66466c5c815559f87b03fa36267a`）。.9は検証専用でありコミットしない。利用者ログで .8 の全ファイル照合、mainとorigin/mainの一致、cleanを確認した。正式版では診断ZIPのFine候補をそのまま `examples/models/Visibility/Visibility_Nacelle.vsp3` に追加し、`tools/diagnose_nacelle.py` を .9 から撤去する。旧3 VSP3・全src・全testsは .8 と同一。画像・NPZ・CSV・ログ・Coarse候補は収録しない。生成・診断を再現する場合は .9 ZIP と当時の診断ZIPを参照する。現行版では一時スクリプトは実行できない。
+
+利用例Notebookはモデル名の選択でSet・評価点を設定する。既定はStraightDuct、Look Atは任意実行（既定False）のまま。公開API・全方向の生結果・無条件WARNINGは変更しない。統合前に .8 全追跡ファイルと作業ツリーを照合し、変更7ファイルと新規VSP3 1ファイルのみ反映する。mainのまま履歴変更なし。コミット例 `feat(examples): add validated nacelle visibility model`。Git反映およびWindowsでの完成版回帰試験は利用者が実施する。
