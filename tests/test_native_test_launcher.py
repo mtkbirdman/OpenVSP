@@ -11,7 +11,7 @@ SPEC.loader.exec_module(runner)
 
 
 def test_native_marker_collects_without_importing_openvsp():
-    counts = {'native_vspaero': 8, 'native_openvsp': 4, 'native_solver': 2}
+    counts = {'native_vspaero': 8, 'native_openvsp': 9, 'native_solver': 2}
     for mark, expected in counts.items():
         run = subprocess.run(
             [sys.executable, str(ROOT / 'tools/run_native_pytest.py'),
