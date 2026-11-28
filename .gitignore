@@ -225,3 +225,6 @@ vv_study/case.json
 
 # Isolated, manually selected native pytest reports
 /native_test_results/
+
+# Temporary visibility diagnostic outputs (not sample VSP3 files)
+/visibility_diagnostics/

@@ -161,3 +161,44 @@ OpenVSP 3.50.5の `ComputeCompGeom` は全表面を三角形化し、交差・�
 精度はテッセレーション、閉合・法線、微小交差、接触・一致表面に依存する。`Num_Degen_Tris_Removed`、`Num_Open_Meshes_Removed`、`Num_Open_Meshes_Merged` と対応する名前を返す。公式 `MeshGeom::IntersectTrim()` は `deleteopen=false` であり、閉合しないメッシュが残り得る。診断値がゼロでも閉合性の保証ではない。用途に応じて形状の閉合確認、Tessellation収束性評価、独立した解析解との比較を行うこと。
 
 実装根拠（OpenVSP 3.50.5公式C++ソース）：`geom_api/VSP_Geom_API.cpp` の `ComputeCompGeom()`、`geom_core/Vehicle.cpp` の `CompGeomAndFlatten()`、`geom_core/MeshGeom.cpp` の `IntersectTrim()`、`geom_core/TMeshUtil.cpp` の `PostIntersectTrim()` と `MergeRemoveOpenMeshes()`。
+
+## Visibility
+
+OpenVSP 3.50.5 の `GeometryAnalysis` に含まれる `VISIBLE_FROM_POINT_ANALYSIS` と `VISIBLE_AT_SURF_ANALYSIS` を利用する。どちらも CSG 処理後の三角形メッシュに基づく幾何学的な直線視認性であり、反射・回折・散乱、流体、音響などの物理解析ではない。
+
+- From Point (Continuous): 球面投影と Clipper2 のポリゴン演算。`Vis_Boundary` の各リングを別個に取得し、Azimuthの符号反転・頂点順反転を行う。穴や±180°の継ぎ目を保持する。八分空間の可視率 f_i から可視立体角を `π/2 * sum(f_i)` として計算する。ラベル U/D, A/F, R/L はネイティブ定義を保持。
+- Look At（Experimental）: CSG、掃引メッシュ、遮蔽除去、面積積分。単一方向の結果であり、全面積や面積率を直接意味しない。Surface/Tag/SubSurface の集計は互いに重複する。ID欠損と面積0は区別する。座標系は observer d=(-cos(el)cos(az), cos(el)sin(az), sin(el))、角度は度で受け付ける。座標系は静的ソースから導出し、From Pointの非対称モデルで6方向の判定を実機確認した。Look Atの一般的な数値精度は未確立。
+
+直線の等半径円筒流路（半径 R、長さ L）では点の半頂角は atan(R/L)、立体角は 2π(1−cos(α))。面の可視面積は s=L tan(α) に対する円の重複面積 `2R² acos(s/(2R)) − (s/2) sqrt(4R²−s²)`（0≤s≤2R、s≥2Rでは0）。可視投影面積は可視実面積×cos(α)。評価点を入口側に ε だけ動かした場合、点の理論式の L は L−ε に置換する。平行観測、直線・等半径・平面端面の仮定。
+
+ファン面識別: `TO_FACE_NEG` / `TO_FACE_NEG_ONLY` は閉じた負体積を生成するが、ファン面と流路壁は同じ主サーフェスを構成する。`INLET_OUTLET + FLOWTHROUGH` の `RollU(infaceu)` 後はファン側が Umin、lip 側が Umax となる。よって `CapUMax` の微小オフセットを一律にファン面の変位と見なさない。`SS_LINE` の U はマッピングされた値であり、トリム後の U01 と同一とは限らない。候補モデルは元の `InletFaceU` と LT を使用する。v20261128.3のWetted Area and Volumeでタグ面積とその残存を確認したが、Look Atの面積異常は未解決。通常の円筒のフラットCapとは分離して評価する。
+
+主な根拠: `GeometryAnalysisMgr.cpp` (GetSecondaryPt/Evaluate)、`ProjectionMgr.cpp` (PointOcclusionPath/VisibilityPost/OctantDomainPath)、`TMeshUtil.cpp` (LookAtVisibility)、`TMeshSweptVolume.cpp`、`GeomEngine.cpp` (UpdateEngine/roll_t/UpdateFlags)、`VspSurf.cpp` (TrimU/InitUMapping/CapU)、`Vsp1DCurve.cpp` (Roll/Trim/CapMin/CapMax/Invert)、`SubSurface.cpp` (SSLine/SSLineSeg)。
+
+精度は Tessellation、CSG、球面投影、端面の位置と法線、面タグに依存する。ネイティブ `GeometryAnalysisCase` デストラクタにメッシュ解放処理が明示されていないため、連続角度掃引前にメモリ使用量を測定する。PythonからのCase削除だけでネイティブメモリの完全解放を保証しない。
+
+### v20261128.3 原因究明の根拠
+
+- `GeomEngine.cpp` の `RollU(infaceu)` 後、今回の7断面モデルのInlet Face/Lipは内部U=0/1となる。`TrimU` でこの区間を残し、`CapUMin` がファン側、`CapUMax` がリップ側。`Vsp1DCurve::CapMin/Max` は元U=-1の区間を追加する。`SSLineSeg::Update` は `InvertUMapping` を通るため、5/6を指定した現行タグを生成後の正規化U=5/6と解釈してはいけない。Code-Eli `bezier.hpp::numzerocrossings()` は端点ゼロも符号変化として検出する実装だが、`Vsp1DCurve::Invert()` は最初の解を採用し、解がない場合には入力値を返す。従って5/6・LTは静的には妥当な候補であり、実際のタグ範囲を確認する前に変更しない。
+- `GeometryAnalysisMgr.cpp::Evaluate` の `COMP_GEOM` は `IntersectTrim` / `PostIntersectTrim` を実行し、`WetArea_Volume` に `SubSurf_Theo_Area` と `SubSurf_Wet_Area` を返す。Look At側は `CSGMesh(..., true)` を使用し、完全に同一の処理ではない。比較は原因候補を絞るためで、面積一致のみではCSG後の局所形状・法線・閉合性を保証しない。
+- 直線流路の基準体積13π、全濡れ面積30πは、理想円筒・平面端面・R=1の切削が成立する場合の値。
+- `ProjectionMgr.cpp::MeshToSphericalPathsVec` の三次元線形補間による細分化は、投影後の角度間隔を1°以下に保証するものではない。極処理・Clipper2補集合により微小な偽可視領域が存在する可能性があるが、今回の原因とは未確定。最大仰角のみでなく全境界・立体角・方向プローブを確認する。
+- Look Atは `TMeshSweptVolume.cpp` の10段階掃引、自己交差・分割、通常の `igl::winding_number` が負荷の候補。どこで600秒を消費したかは旧ログが空のため特定できない。
+
+### v20261128.4 掃引条件の調査
+
+`PGMesh.cpp::PGEdge::SilouetteEdge` は隣接面の内積の三値符号（負・ゼロ・正）を比較するが、`PGMesh::IdentifyShadow` は内積が正の面だけを移動対象とする。負とゼロの組ではシルエット判定が真で移動対象が両方偽となる。`TMeshSweptVolume.cpp::CreateTMeshPGMeshSweptVolumeTranslate` は面移動後に抽出済みループを掃引し、余分な側面や非多様体接続が生じ得る。実際に今回の三角形の内積がゼロであるか、Winding Numberが誤分類したかは未確認。`PGMesh::ExtrudeEdgeLoop` は側面に隣接面タグを引き継ぐ。`TMeshUtil.cpp::LookAtVisibility` はモデル対角線長×1.1の変位を`SetIgnoreShadow`へ渡すため固定許容値1e-6はスケールに依存する。
+
+From Pointの今回の実測では極付近に4つの偽可視領域が存在し、最大仰角88.55°の原因になった。主要領域の境界・立体角は理論と整合する。球面投影のどの処理が偽可視領域を生んだかは未確定。自動除去は実際の小領域を失うため行わない。
+
+Look Atは標準機能を実験的機能として維持する。正面0°と微小斜角1°の比較は上記不整合と関連する仮説の観察で、解決策として角度を変更するものではない。本体改修および独立した視認性計算は採用しない。
+
+### v20261128.5 機能の位置付け
+
+Windowsのv20261128.4実測では同一の低密度StraightDuctに対して正面0°でFanFaceのWet/Proj面積がともに0、1°では3.0170589661/3.0165994534となった。0°では全投影面積も環状前面相当の9.364952896に減少する。方向指定前のCSG処理が共通であり、未加工のネイティブResultsに異常があることから、方向依存の掃引・判定が有力な原因。上記シルエットの不整合との関係を支持するが、内部メッシュや個々のWinding Numberを観測していないため因果を確定しない。
+
+Look Atの公開関数は常にstderrにWARNINGを出す。結果補正、角度変更、任意の微小領域削除は行わない。From Pointも極付近の偽可視領域を含む全リングを返す。正式機能としての位置付けは、任意の形状・方向に対する精度保証を意味しない。
+
+### v20261128.6 最終整理
+
+From Pointの非対称モデルで外周・穴の向きと6方向の判定が期待値と一致した。これは限定条件の検証であり、全球面の境界精度や完全遮蔽を保証しない。公開関数とVSP3はv20261128.5と同一。詳細は [VERIFICATION.md](VERIFICATION.md) を参照。

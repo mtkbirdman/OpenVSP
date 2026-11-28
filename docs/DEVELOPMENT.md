@@ -2,6 +2,26 @@
 
 利用開始は [README](../README.md)、数学モデルと制約は [THEORY.md](THEORY.md)、検証実績は [VERIFICATION.md](VERIFICATION.md) を参照する。
 
+## 開発ベース・統合・リリース管理方針
+
+### 正規の開発ベース
+
+- 正規の開発ベースは利用者の実際のGitリポジトリとする。旧配布ZIPやバージョン番号のみで開発ベースを判断しない。v20261128.6統合版は `OpenVSP.now.zip`（main、HEAD `13c9e1e294bb31c2fa19a0b0a1e8012a3eae8678`、未コミットのVisibility 12ファイル反映済み）を基準とする。Git履歴は利用者のリポジトリで保持する。
+- 開発開始時に最新のリポジトリ内容を取得し、`git rev-parse HEAD`、`git status --short`、`git branch --show-current` で基準コミット・未コミット変更・ブランチを記録する。作業ツリーが変更済みの場合はその変更も開発ベースとして明示する。配布ZIPには基準コミット、変更範囲、検証結果を明記する。
+- 同一バージョンでも内容が異なる場合がある。統合時は対象ファイルと元の内容を照合し、明示された変更だけを反映する。既存のソース・Notebook・テスト・ローカルコミットを無断で上書き、削除、巻き戻ししない。ZIPからの相対パスはアーカイブのエントリ名を基準に扱い、Windowsの短縮パスを含む絶対パスの文字数差を利用しない。
+- 配布物は必要なGit管理ファイルと承認済み追加ファイルで構成し、`.git/`、キャッシュ、一時診断・ログ、個人用データは同梱しない。開発履歴を含む元のZIPは必要に応じて別途保管する。
+
+### 検証・コミット
+
+- 回帰試験は実際の統合先のコードベースを基準に行う。別の開発ベースでの合格件数を現在の合格件数とみなさない。試験が失敗した場合は原因を調査し、無根拠な許容値緩和・除外・削除を行わない。未実施のネイティブ検証は未実施と記録する。
+- 今回のランチャー試験では固定件数を検査しているため、ネイティブ試験の追加・削除時に期待件数も更新する。現在の収集数は `native_openvsp=9`、`native_vspaero=8`、`native_solver=2`。固定件数検査の一般的な再設計は別課題とする。
+- 既存の `main` ブランチを使用し、ブランチ分け、履歴書き換え、強制pushは行わない。変更目的の異なるコミットは分離し、Conventional Commitsを使用する。今回は `fix(tests): update native OpenVSP test count` と `feat: add geometry visibility analyses` を分ける。push前に差分・未pushコミットを確認する。
+- 文書には現行実装と検証範囲を反映する。過去の実測・既知の不合格は履歴として残す。今回のVisibilityと無関係な機能差の解消、文書全体の整合性改善は独立の作業として扱い、配布ZIP全体の上書きによって解消しない。
+
+### v20261128.6統合版で確認された既知の文書差
+
+旧開発ベース由来の記述が本書、README、THEORY、VERIFICATIONに残る。今回の統合で旧機能を追加したわけではない。具体的には `vsp_component_stability`、`VSPAEROComponentStability.py`、`VSPAEROADB.py`、`_inertia.py`、`tools/run_vspaero_verification.py`、`tools/verification_mesh.py`、`tests/_fixtures.py`、`tests/test_cst.py`、`tests/test_vspaero_component_stability.py`、`run_vv_gamma_sweep.ipynb` は統合先に存在しない（関数またはファイル）。これらの旧記述・コマンドは現行版での利用可能性を示さない。現行のVv–Gamma Notebookには `test_vv_gamma_chart.ipynb` があり、`tree.ipynb` も保持する。旧開発ベースのネイティブランチャーのJUnit XML/SKIPPED処理の説明も現行ランチャーの契約ではない。個別の仕様・利用例は実際のコードを優先し、全体的な再整理は別途行う。今回の回帰試験の結果は [VERIFICATION.md](VERIFICATION.md#v202611286-実リポジトリへの統合検証) を参照する。
+
 ## リポジトリ構成
 
 ```text
@@ -116,3 +136,21 @@ python -m pytest -q -m native_openvsp tests/test_comp_geom.py
 ```
 
 ネイティブ試験は既存fixtureを使い、VSPAEROなしで実行する。合成STL球はFibonacci点群とConvexHullで作成し、解析解に対する事前の精度目標を検査する。G103Aは機能試験。数値結果が未確認の状態では精度を保証しない。Notebookは `examples/notebooks/comp_geom/example_comp_geom.ipynb`。
+
+## Visibilityの実装
+
+`geometry/AnalysisVisibility.py` は公開関数2つと共有のケース管理用 context manager 1つで構成する。`vsp_from_point_visibility(vsp, point, geom_set=None, *, geom_ids=None, verbose=1)` は `(boundaries, summary)`、`vsp_look_at_visibility(vsp, azimuth, elevation, geom_set=None, *, geom_ids=None, verbose=1)` は `(surfaces, subsurfaces, tags, summary)` を返す。角度は度、座標と面積はモデル単位。`verbose=0` は Python stdout と概要出力を抑制するが、ネイティブの stdout が残る場合がある。Look AtのWARNINGはstderrに無条件出力するため、verboseに依存しない。
+
+共有 context manager の責務は、一時 Set・Blank Geom・Geometry Analysis Case・Results・Analysis Manager の CaseID 入力の管理に限定する。`ExecAnalysis("GeometryAnalysis")` は各公開関数で実行し、Results 数と返却 ID を確認してから解析固有の結果を読み出す。元のケース・Results・Set名・個数は維持する。一時 Set は既存ユーザー Set を利用し、所属を復元する。ネイティブクラッシュ、復元API自体の失敗、同一モデルへの並行操作は保護対象外。GUI選択や内部タグキャッシュは復元対象外。
+
+From Point は XYZ_TARGET の `fov_vec` 未初期化を避け、Blank の Set を Secondary に指定する。入力位置が本当に取得できたか Center Results で照合する。空の Primary Mesh は公式APIでは失敗するため、空のSetを解析する特殊実装は追加しない。完全遮蔽で境界が空だが結果が正しく生成されている場合は正常結果。
+
+Look At の Surface、SubSurface、Tag の3表は別の集計粒度であり加算不可。Solar Areaは対象外。タグを自動選択しない。Engine Representation はモデル側で設定する。
+
+### 機能の位置付けと保守方針
+
+From Pointは正式機能。非対称モデルでの6方向の判定と5項目の状態復元を確認済み。ただし極付近の偽可視領域、微小領域・完全遮蔽の判定、連続実行時のメモリなどの制約は残る。Look AtはExperimentalとして保持する。関数冒頭で `print(..., file=sys.stderr, flush=True)` により英語のWARNINGを毎回出す（入力検証・stdout抑制より前、verboseに依存しない）。警告解除引数やバージョン判別による自動解除は設けない。OpenVSP本体の改修、独自計算、角度補正、領域の自動除去は行わない。
+
+v20261128.6では一時診断 `tools/diagnose_visibility.py` と視認性専用試験 `tests/test_visibility.py` を撤去する。モデル生成スクリプトはv20261128.5で撤去済み。既存他機能のテストとランチャー、3つのVSP3、利用例Notebook、過去の検証記録は維持する。将来再検証する場合は開発版v20261128.5のZIP（Look Atの診断はv20261128.4）を参照する。現行版ではこれらの一時スクリプトは利用できない。実測条件・結果は [VERIFICATION.md](VERIFICATION.md) を参照する。
+
+将来のOpenVSPでLook Atを正式機能化する場合はリリースノートと関連C++ソースの差分を確認し、同じサンプルで正面・斜め方向の精度、計算負荷、再現性を確認した上で判断する。バージョンが上がっただけではWARNINGを解除しない。

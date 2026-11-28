@@ -4,13 +4,15 @@ OpenVSP / VSPAEROをPythonから利用し、航空機の空力解析・飛行力
 
 OpenVSP本体の配布物ではありません。必要な機能に応じて、OpenVSP本体・互換性のあるPython API・VSPAERO実行ファイルを別途用意してください。
 
+**開発ベース・統合に関する注意（v20261128.6）:** 本版は実際のGitリポジトリを基準とした統合版です。旧開発ベース由来の未収録機能・ファイルの説明が一部残っています。現行コードを優先し、[開発ベース・統合・リリース管理方針](docs/DEVELOPMENT.md#開発ベース統合リリース管理方針) と既知の文書差を確認してください。
+
 ## 1. できること
 
 | 分野 | 機能 |
 |---|---|
 | 空力解析 | 迎角・Mach・Reynolds数のSweep、安定微係数、コンポーネント別6分力、地面効果 |
 | 飛行性能・飛行力学 | 寄生抗力補正、縦トリム、定常旋回、ラダー応答、横風突風、Vv–Gamma Chart |
-| 形状・メッシュ | CST翼型、翼たわみ・上反角、メッシュ分割の調整、CompGeom（表面積・体積） |
+| 形状・メッシュ | CST翼型、翼たわみ・上反角、メッシュ分割の調整、CompGeom（表面積・体積）、視認性解析（点、面は実験的） |
 | 可視化 | VSP3多方向撮影・動画、ADBの圧力分布画像 |
 
 ## 2. 環境構築
@@ -99,12 +101,34 @@ print(wing_summary["Total_Wet_Vol"])
 
 `geom_set` または `geom_ids` を指定可能（同時指定不可）。両方省略時は全Geom。`components` はネイティブTMesh行のDataFrame、`summary` は全体面積・体積とメッシュ診断のdictです。`Total_Wet_Vol` は通常の閉じた正体積形状の和集合体積、`Wet_Vol` は近似的な配分値であり個別の厳密な差集合体積ではありません。単位変換は行いません。生成MeshGeom・今回のResultsを削除し、Set・表示・出力フラグを復元します（GUI選択状態は復元しません）。開いたメッシュ・負体積・離散化誤差などの制約は [THEORY.md](docs/THEORY.md#compgeom) を参照してください。積集合・差集合・XORの利用例は [CompGeom Notebook](examples/notebooks/comp_geom/example_comp_geom.ipynb) に収録しています。
 
+### Geometry Analysisによる視認性解析
+
+```python
+from openvsppy.geometry.AnalysisVisibility import (
+    vsp_from_point_visibility, vsp_look_at_visibility,
+)
+# vsp はロード済みの OpenVSP 3.50.5 API
+boundaries, point_summary = vsp_from_point_visibility(vsp, (2.999, 0, 0), geom_set=3)
+
+# Experimental: 信頼性を必要とする定量評価には使用しない
+# surfaces, subsurfaces, tags, area_summary = vsp_look_at_visibility(vsp, 1, 0, geom_set=3)
+```
+
+点解析は Continuous モードの可視領域、面解析は指定方向の可視実面積・投影面積を返します。正面 −X を Azimuth=0°、+Y を+90°、上方 +Z を Elevation=+90° とします。ファン面の識別はモデル側で行い、対象 ID の欠損を遮蔽による面積0と混同しないでください。
+
+**From Point Visibility は正式機能です。** 非対称モデルの6方向と正常終了時の5項目の状態復元をWindows/OpenVSP 3.50.5で確認しました。 OpenVSP 3.50.5では直線流路の主要領域は理論と一致しましたが、極付近に偽可視領域が4個発生しました。全リングを保持し、微小領域や完全遮蔽の判定を保証しません。
+
+**WARNING: Look At Visibility は実験的機能（Experimental Feature）です。** 同じ低密度直線流路で正面0°のファン可視面積が0（理論π）、1°では3.017059（理論3.036874）となる誤判定を確認しました。信頼性を必要とする定量評価には使用しないでください。`verbose=0` を含む全呼び出しで標準エラー出力にWARNINGを出し、ネイティブ結果は改変しません。新しいOpenVSPでも再検証前には警告を解除しません。OpenVSP本体の修正、独自視認性計算、角度補正は行いません。
+
+3種類のVSP3と[利用例Notebook](examples/notebooks/visibility/example_visibility.ipynb)を収録しています。開発時の一時診断・視認性試験・モデル生成スクリプトは撤去済みです。詳細は [Visibility models](examples/models/Visibility/README.md)、[VERIFICATION](docs/VERIFICATION.md)、[THEORY](docs/THEORY.md#visibility) を参照してください。
+
 ## 4. Notebookの利用
 
 リポジトリルートで `jupyter lab` を起動し、`examples/notebooks/` の対象例を開きます。各Notebookは入力・パス・前提条件を確認し、上から順に実行してください。出力先や追加データが必要な例があります。
 
 | 例 | 内容 |
 |---|---|
+| [visibility](examples/notebooks/visibility/) | 点の視認性、実験的な面視認性、Engine Representation |
 | [comp_geom](examples/notebooks/comp_geom/) | 表面積・体積、単体・和集合・積集合・差集合・XOR |
 | [component_forces](examples/notebooks/component_forces/) | 全機・Geom別6分力、ステディ安定微係数、ADB集約 |
 | [trimmed_polar](examples/notebooks/trimmed_polar/) | 縦トリム・滑空ポーラー |
