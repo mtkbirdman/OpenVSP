@@ -1,0 +1,163 @@
+# 航空工学モデル・数式・適用範囲
+
+現行の物理モデルを説明する。個々のAPI引数・戻り値はコードのdocstringも参照する。公式ソルバー・ファイル規約は [component_forces.md](component_forces.md)、検証実績は [VERIFICATION.md](VERIFICATION.md) に分離する。
+
+## 基準量と符号規約
+
+- 空力係数は全機の基準面積S、平均空力翼弦等の基準長c、基準翼幅bで無次元化する。入力と出力の基準量・座標系・モーメント基準点を揃える。
+- VSPAEROの座標・係数を航空機体軸（x前、y右、z下）へ変換して飛行力学モデルに使用する。機体軸回転モーメントは順にCl、Cm、Cn、スケールはqSb、qSc、qSb。角速度はrad/s、姿勢角と線形微係数の評価はradを基本とする。ソルバー入力迎角・舵角はdeg。p̂=pb/(2V)、q̂=qc/(2V)、r̂=rb/(2V)。
+- SIで飛行力学を扱う場合は、質量kg、密度kg/m³、長さm、慣性kg·m²を使用する。OpenVSPモデルの寸法を自動的にSIと仮定してよいわけではない。各機能の単位契約を確認する。
+
+## ISA
+
+対象はジオポテンシャル高度 -5000〜20000 m。下限-5000 mは海面下での利用を考慮した工学的な適用範囲の設定であり、全地球大気の保証ではない。11 kmで対流圏式から求めた圧力を等温層の基準とし、丸めた固定圧力比を使わない。温度偏差dTは標準気圧高度での温度偏差とし、気圧の再積分は行わない。絶対温度・密度・粘性係数は有限かつ正。Machと速度は非負、代表長は正。既存の速度配列の入力を維持する。Sutherland定数は変更せず、動粘性係数ではなく粘性係数と表記する。
+
+標準温度T=T0−LH（H≤11000 m）、その上はT11一定。対流圏の圧力 `p=P0*(T/T0)**(g/(R*L))` は標準温度で計算し、等温層は `p=p11*exp(-g*(H-11000)/(R*T11))`。密度p/(R*T_actual)、音速sqrt(γRT_actual)。実装定数は `ISAspecification.py` に定義する。粘性式は同ファイルのSutherlandに基づく近似を使用する。
+
+## ParasiteDrag
+
+OpenVSP 3.50.5 `src/geom_core/AnalysisMgr.cpp` の `ParasiteDragFullAnalysis::SetDefaults()` にある `Re_L` は入力であり、`ParasiteDragMgr.cpp` の結果生成には存在しない。同ファイルの `ReynoldsNumCalc()` はUS Standard Atmosphere 1976モードで代表長を大気側の長さ単位へ換算してReynolds数を求める。結果 `Comp_Lref` はモデル長さ単位、`Comp_Re` は無次元、`Lref_Label` は代表長の単位を示す。
+
+- `Re_L = Comp_Re / Comp_Lref_m`。全有効成分で相対許容誤差1e-6以内の一致を要求する。両方が-1の非適用行（公式ソースの欠損値）だけを除外する。無効な長さ、Re、非有限値、単位不明、配列サイズ不一致、全行非適用は拒否する。
+- mm、cm、m、in、ft、ydをmに換算する。単位なしLUはSI換算の物理的根拠がないため拒否する。
+- DataFrameの既存7列を維持する。`attrs['Re_L_unit']` は `1/m`、`attrs['Sref_unit']` はモデル長さ単位の二乗。`Sref` は独自にSI変換しない。指定した基準面積と返却値の数値一致を検査する。
+- VSPAEROとParasiteDragのモデル形状・長さ単位・選択Geomの物理的一致は利用者の責任。単なる基準面積の数値一致は物理的同一性を保証しない。ゼロ速度での有害抗力計算は対象外。
+- 既存の `CL=CLi, CD=CD0+CDi` の補正モデルを変更しない。大気モデル同士の詳細な高度・粘性規約の差やRe整合は別途確認する。
+
+## 安定微係数と操縦舵面
+
+公式 `src/vsp_aero/Solver/vspaero.C` の3277行付近と3395行付近にある定常有限差分安定微係数のCase表とTotal微係数表に対応する。一般的な複数Base Case、別形式のadjoint等のパーサーには拡張しない。
+
+- 必須基準量、飛行条件、12係数のBase Aeroと12行のTotal微係数、7基本微係数列、存在する `ConGrp_N` 列を検証する。基準面積・長さは正、全数値は有限。Base表と微係数表の基準値も照合する。飛行力学利用時は正のVinf・密度を要求する。
+- UTF-8（BOM可）で読み込み、文字化けした入力を黙って破棄しない。
+- 明示 `control_map` を優先し、未指定の舵面だけを一意な名称で解決する。存在しない列・未知キー・同一列の重複割当・複数の自動候補は拒否する。固定番号へのフォールバックはない。
+- 未割当の舵面へのゼロ入力は許容する。非ゼロ入力・未割当舵面を未知変数とするトリムを拒否する。これに伴い旧Notebook等で列番号を暗黙に仮定していた場合は明示設定が必要になる。
+
+## 定常直線滑空
+
+無推力、定常、横力なしを仮定する。質量を m、降下角を正の gamma とする。
+
+```
+L = m*g*cos(gamma)
+D = m*g*sin(gamma)
+gamma = atan2(CD, CL)
+V = sqrt(2*m*g / (rho*Sref*hypot(CL, CD)))
+```
+
+`vsp_trimmed_sweep()` はネイティブ表面積分の合計 `CLtot/CDtot`（旧名CL/CDも可）を使用する。公式 `VSPAEROMgr.cpp` のPolar結果にこれらの合計列が存在することを確認した。`make_CDo_correction()` は補正後の `CL/CDtot_corr` を使用する。共通の小規模な速度計算関数で正値・有限性を検証する。CD=0は許容、CL<=0、CD<0は拒否する。`Weight` は後方互換のため引数名を維持するが、質量kgである。
+
+## 滑空トリムの速度反復
+
+`AnalysisVSPAERO.vsp_trimmed_sweep()` は元の速度推定用単点解析・昇降舵の一次元トリム・迎角ごとの継続法を利用する。`_trim_glide_at_fixed_alpha()` が速度について外側反復を行う。各反復で ISA に基づく Mach = V/a、Re = rho V cref/mu を更新し、実際に解析した CLtot/CDtot（旧名CL/CDも可）から V_eq = sqrt(2mg/(rho S hypot(CL,CD))) を計算する。受理条件は既存の CMy 許容値、abs((V_eq-V)/V) <= 1e-4、および abs(qS hypot(CL,CD)/(mg)-1) <= 1e-4。速度の更新は緩和なし、最大10反復。`max_trim_evaluations` は全外側反復における総トリム評価数であり、初期速度推定の1回を含まない。上限到達は例外、既存の finally で元の舵角を復元する。API引数は変更しない。
+
+出力 `Velocity` は再評価されていない V_eq ではなく、最終係数を実際に解析した Mach/Re に対応する速度である。`gamma = atan2(CD, CL)`、`Vx`（km/h）、`vz`（m/s）を計算する。診断列は `SpeedIterations`、`SpeedRelativeResidual`、`ForceRelativeResidual`。`TrimFunctionEvaluations` と `TrimDuration_s` は外側反復すべての合計。既存のモデルの面積・長さがSI単位であること、空力係数が共通の基準量に基づくことが前提。Mach/Reの条件整合と、VSPAEROのWake収束・物理的な空力精度とは区別する。推力なし・横力を無視した定常直線滑空のモデルである。
+
+## 定常旋回
+
+`solve_steady_level_turn()`、`solve_steady_gliding_turn()`、`solve_rudder_limit_turn()` のキーワード専用引数 `inertia_tensor=None` を使用する。Noneは従来の準静的モデル（M=0）。指定時は重心回り、航空機体軸（x前、y右、z下）の3×3物理的な慣性テンソルを使用し、M = omega × (I omega) の残差を動圧・基準面積・軸別基準長で無次元化する。推力作用線は従来どおり重心を通る。既存の並進運動方程式・姿勢運動学は変更しない。
+
+```python
+import numpy as np
+from openvsppy.aerodynamics.TrimTurnSolver import solve_steady_gliding_turn
+
+# 数値は書式説明用。実機に対応する値ではない。
+I = np.array([[1000., 0., -200.], [0., 1000., 0.], [-200., 0., 1500.]])
+result = solve_steady_gliding_turn(
+    {"V": 10., "Omega": 0.03, "beta": 0.}, "aircraft.stab", 100.,
+    inertia_tensor=I,
+)
+print(result["moment_balance_model"], result["passed"])
+```
+
+`moment_balance_model` は `rigid_body` / `quasi_static`、`inertia_tensor` は使用した値またはNone。端点旋回にも同じ設定を伝達する。Vv–Gammaの `calculate_turn_trim_indices_from_stab()` と `calculate_rudder_limit_turn_indices_from_stab()` にも同引数があり、`postprocess_vv_gamma_cases(turn_inertia_tensor=I)` で明示的に選択可能。既存の6DOF用 `inertia` は旋回モデルを暗黙には変更しない。
+
+固定速度は正の有限値、質量・密度・重力・残差閾値も正の有限値を要求する。未知速度には参照速度×浮動小数点epsilonの正の数値下限を設け、ユーザーの上下限と合わせる。初期推定が範囲外・非有限の場合は拒否する。固定値にも明示した境界条件を適用する。全残差と未知変数の有限性、境界と残差許容値、最適化成功を `passed` の条件とする。舵角・迎角等の機体固有の適用範囲は利用者が指定する。残差の成立は実機の飛行可能性や安全性を保証しない。
+
+## 慣性テンソル
+
+`aerodynamics/_inertia.py` に物理検証を共通化。全テンソルは有限・3×3・対称・正定値、主慣性モーメントの三角不等式を要求する（三角不等式の数値許容は最大主慣性モーメントの1e-12、平面質量分布の等号を許容）。6DOFでは既存の Ixz 符号規約（非対角要素=-Ixz）を保持する。線形・簡略横運動で利用する2×2ブロックについては正の対角・正の有限行列式を検証する。Iyyが入力されないため、三角不等式はそこで判定しない。成分展開した6DOF運動方程式自体は維持する。
+
+## ガスト時間積分と完了判定
+
+1-cosineの空間分布、符号、基準速度Vrefによる時間変換、機体軸固定ガスト近似は維持する。積分区間をガスト開始・ピーク・終了で分ける（ピークも履歴に残すため最大4区間）。作用区間のみ `min(user_max_step, Tg/40)`、前後は従来の適応刻み（または指定刻み）。Tg=2H/Vref。状態を次区間に引き継ぎ、境界重複行を除く。時間幅を浮動小数点で表現できない入力は拒否。正の有限H、Vref、t_final、有限Uds、非負の開始時刻を要求する。Udsは符号付きでゼロも可。
+
+`calculate_crosswind_gust_response_indices()` の `crosswind_gust_success` は利用可能な履歴の評価成功、`crosswind_gust_completed` はガスト全区間を含むことを示す。終了時刻が範囲外なら終了時刻のロール応答と対応する指標はNaN。浮動小数点境界誤差に限り4 ULPまで許容する。時刻情報が欠落したCSVから完了を推測しない。開始・終了等の履歴attrsはCSVには自動保存されないため、後から評価する場合には設定値を明示的に復元すること。
+
+## 簡略横方向モデル
+
+`simulate_reduced_lateral_response_from_stab()` は Ixz を入力として受理し妥当性を検証するが、実際の簡略モデルではゼロとして扱う。`Ixz_effective=0` をattrsに記録。簡略化された慣性係数の分母は Ixx*Izz であり、実際のロール・ヨー加速度はそれぞれ L/Ixx、N/Izz。`calculate_linear_lateral_response_indices_from_stab()` の `simple_*` 指標も同じ分母から計算し、K2/K3と簡略時間履歴の整合を保つ。完全線形A/B行列と `linear_*`、`initial_*` 指標は従来の慣性連成を維持する。Ixzが非ゼロの既存簡略結果は数値が変わるため再計算が必要。
+
+## 6DOFの初期トリム
+
+完全な初期6分力トリムは求めない。`history.attrs` の `initial_body_force_residual`、`initial_body_moment_residual` は t=0 の実際の入力に対する運動方程式残差（単位系は入力と一致、SIならNとN m）。これは初期状態が完全トリムであることを示す値ではない。増分評価では同一の初期状態・同一のトリム舵角・推力・制御則を指定した無外乱の計算を別途実行し、共通時間で補間・差分を求める。特に方向舵ステップでは自動トリムを再実行すると初期条件まで変わるため、比較用の入力を固定する必要がある。従来の生履歴は保持する。
+
+## 摩擦抗力補正
+
+`make_CDo_correction()` は上下面の遷移位置 `xTr`（x/c、2値、各0～1）から平板経験式を用いる。Reは表の `Re_1e6` の100万倍。
+
+```
+Cf_turb(Re) = 0.455 / log10(Re)**2.58
+Cf_lam(Re)  = 1.32824 / sqrt(Re)
+Re_x = max(Re * xTr, 1000)
+Cf_side = Cf_turb(Re) - xTr * Cf_turb(Re_x) + xTr * Cf_lam(Re_x)
+CDo_corr = sum(Cf_side) * (1 + 2*t + 60*t**4) * interference_factor + CDpCL*CL**2
+CDtot_corr = CDi + CDo_corr
+```
+
+tは翼厚比（0以上1未満）、干渉係数は正、CDpCLは非負。入力質量は正、Re>1、CL>0、CDi有限。補正有害抗力・最終CDは非負。全計算と検証成功後に入力DataFrameへ反映する。CD=0のL/D=Infは数学的極限として許容する。`Re>1` は計算可能条件であり、平板経験式の厳密な適用範囲は未調査。圧力勾配、剥離、遷移予測等を独自に解くものではない。`Vx` はkm/h、`vz` は正の沈下速度m/s。
+
+## CST翼型
+
+`CST.py` は固定クラス指数N1=0.5、N2=1で、正規化座標x∈[0,1]について
+
+```
+y(x) = x**N1 * (1-x)**N2 * sum(A_j * binomial(n,j) * x**j * (1-x)**(n-j)) + x * y_TE
+```
+
+を上下別に評価する。`dz` は半後縁厚（上面+dz、下面−dz）。既定係数は上面+0.17、下面−0.17の有限厚対称形状。入力CSVは上面後縁→前縁→下面後縁、翼弦線がX軸に一致し後縁中心と前縁Yが一致するもの。X/Yは同じ元翼弦長で正規化する。回転補正はしない。
+
+クラス関数・後縁厚固定のため係数に対する線形最小二乗として `numpy.linalg.lstsq` を使用。上面A0=−下面A0を未知数の消去で満たす。ランク不足・非有限解は拒否し、失敗時の既存形状を保持する。各翼型の節点・前縁を独立管理し、上下面交差は有限サンプル点で検査する（全区間の数学的保証ではない）。
+
+`get_section_area()` は厚さのBeta関数による解析積分 A/c²、`get_TE_angle()` は上下接線の符号付き挟角（deg）、`get_ler()` は厚さ等価前縁半径/c。上下前縁係数が対称なら r_LE/c=A0²/2。`get_thickness()` の最大値は生成節点上での値であり、連続最適化解ではない。
+
+## Vv–Gamma形状計算
+
+垂直尾翼容積比 Vv=Sv*lv/(Sw*bw)。幾何学的な台形翼セクションの面積加重代表1/4翼弦は、翼根・翼端の1/4翼弦位置xr、xtと翼弦cr、ctを用いて `xr + (xt-xr)*(cr+2*ct)/(3*(cr+ct))`。セクションMACは `2*(cr²+cr*ct+ct²)/(3*(cr+ct))`。全翼では面積加重で集計する。空力中心の厳密な推定ではない。
+
+`RelativeDihedralFlag` に応じて相対角を絶対角へ累積し、追加傾斜を絶対角へ適用した後、元設定の角度へ戻す。展開スパンと投影Y/Zは別に管理する。弾性変形は楕円荷重・一定EIの片持ち梁モデルであり、EIや荷重の共通倍率を翼端変位による正規化で除く。小変形・所定荷重形状の近似。`elastic_wing_deflection_distribution()` が無次元形状と傾斜を評価する。有効上反角は片側の展開スパン座標y上で `∫ y*c(y)*Gamma(y) dy / ∫ y*c(y) dy`、セクション内の線形翼弦分布を解析積分する。
+
+## 地面効果とメッシュ
+
+地面効果は公式の座標変換を使用する。`VSP_Geom.C` 4255–4282のY軸回転と高さ移動に対応し、`z'=(x-xcg)sin(-alpha)+(z-zcg)cos(-alpha)+H` を解析メッシュ節点に適用。地面貫通を許容値1e-10*Brefで検査する。`InputAlpha_deg` を保持し、公式出力AoAとの差を区別する。舵面の追加変形は未検証。
+
+メッシュ調整ではW・各Uセクション・対象キャップの辺長中央値を目標寸法と比較する。調整実施と目標寸法達成は別の状態であり、空力係数のメッシュ収束を保証しない。
+
+## コンポーネント別ステディ安定微係数
+
+VSPAERO 7.2.2 `WriteOutAerothermalDatabaseGeometry/Solution()` の第1計算メッシュレベルの渦辺力は倍精度、座標は単精度で保存される。`IntegrateForcesAndMoments()` に従いKutta edgeを除き、全機基準で `CF_i = sum(F_edge)/(0.5*Sref*Vref**2)`、`CM_i = sum((r_edge-CG) × F_edge)/(0.5*Sref*Vref**2*lref)`。作用点は辺端点の中点。lrefはx/z方向Bref、y方向Cref。SurfaceIDは符号を除いてVKEYの有効Part順から内部Component IDを検証し、元Geomへ集約する。SurfaceID 0の未割当辺は荷重ゼロのみ許容する。
+
+LODのストリップ係数は局所幅ds・コードcで全機基準へ変換する。粘性力に `ds*c/Sref`、CG基準粘性モーメントに `ds*c*c/(Sref*lref)` を乗じる。Kutta node列とKutta edge接続を用いてストリップを割り当て、座標も照合する。LODの5桁小数の丸め半幅5e-6を各因子へ適用した積の上限を各ケースで加算し、有限差分で両ケースの上限を分母で除して伝播する。ADBのケースごとのHistoryとの差も微分時の許容に反映する。別途、非粘性荷重およびHistoryとstabの合計モーメント微係数を検査する。
+
+各ケースで風軸変換後、公式Case表に記録された摂動量で前進差分を取る。Alpha/Beta/操舵はrad、p/rは `delta*b/(2*Vinf)`、qは `delta*c/(2*Vinf)`、Machはdelta、Uは `Mach_base*dC/dMach`。モーメントの符号は `CMl=-CMx, CMm=CMy, CMn=-CMz`。力の定義は表面積分で、公式stabの粘性込みTrefftz力と混同しない。幾何の違いによる空力干渉を含む全機解の荷重分解であり、コンポーネント除去差ではない。
+
+
+## CompGeom
+
+OpenVSP 3.50.5の `ComputeCompGeom` は全表面を三角形化し、交差・分割・内外判定によって結合表面を生成する。閉じた外向き表面の符号付き体積は `V = Σ p0·(p1×p2)/6`（各三角形の頂点）で求める。`Total_Wet_Vol` はトリミング後の表面積分、`Total_Theo_Vol` はトリミング前の総和。面積・体積はモデル長さ単位の2乗・3乗であり、SI単位への変換はしない。
+
+| Results | 意味 |
+|---|---|
+| `Comp_Name` | TMeshの名前。対称コピーや同名Geomがあるので一意ではない |
+| `Theo_Area`, `Theo_Vol` | トリミング前の面積・体積 |
+| `Wet_Area` | トリミング後の面積寄与 |
+| `Wet_Vol` | 近似体積寄与（独立した差集合の計算ではない） |
+| `Total_Theo_Area`, `Total_Theo_Vol` | トリミング前の総和 |
+| `Total_Wet_Area`, `Total_Wet_Vol` | トリミング後の全体面積・体積 |
+
+`Wet_Vol` は公式 `PostIntersectTrim()` における `Theo_Vol * Wet_Area / Theo_Area` を初期推定値とした全体体積の配分処理であり、Geom別の重複除去後体積と解釈してはいけない。Geom ID別の単体体積は、各IDを単独で解析して得る。
+
+閉じた正体積形状のグループA・Bでは `a=V(A)`、`b=V(B)`、`u=V(A∪B)` をそれぞれ `Total_Wet_Vol` から取得する。積集合は `a+b-u`、AからBを除いた差集合は `u-b`、逆差集合は `u-a`、排他的論理和は `2*u-a-b`。各グループに複数Geomを指定可能。これらはスカラー体積の計算であり、ブーリアン形状そのものは返さない。微小干渉では差分誤差の影響が大きく、負の微小値を黙ってゼロに丸めない。Negative Volumeを含む解析では `Total_Wet_Vol` は切削を含むトリミング体積となり、上記の通常の和集合解釈を無条件には適用しない。
+
+精度はテッセレーション、閉合・法線、微小交差、接触・一致表面に依存する。`Num_Degen_Tris_Removed`、`Num_Open_Meshes_Removed`、`Num_Open_Meshes_Merged` と対応する名前を返す。公式 `MeshGeom::IntersectTrim()` は `deleteopen=false` であり、閉合しないメッシュが残り得る。診断値がゼロでも閉合性の保証ではない。用途に応じて形状の閉合確認、Tessellation収束性評価、独立した解析解との比較を行うこと。
+
+実装根拠（OpenVSP 3.50.5公式C++ソース）：`geom_api/VSP_Geom_API.cpp` の `ComputeCompGeom()`、`geom_core/Vehicle.cpp` の `CompGeomAndFlatten()`、`geom_core/MeshGeom.cpp` の `IntersectTrim()`、`geom_core/TMeshUtil.cpp` の `PostIntersectTrim()` と `MergeRemoveOpenMeshes()`。
