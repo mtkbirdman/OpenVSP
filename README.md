@@ -63,6 +63,8 @@ print(groups[["AoA", "GroupID", "CLtot", "CMiy"]])
 
 ### コンポーネント解析の付加出力（v20261130.0）
 
+v20261130.2では、公式VSPAERO 7.2.2の定常Group後流力の反復初期化漏れに対し、確認済みバイナリとネイティブ反復履歴に基づく数理補正を追加しました。表面荷重・粘性力・モーメント・生ファイルは変更せず、補正後も従来の荷重検証を行います。`groups.attrs['WakeForceCorrection']` で適用状況を確認できます。未確認バイナリの混入は自動補正しません。粘性荷重の実行間非再現性と間欠的なアクセス違反は別の未解決課題です。
+
 準備済み `.vspaero` の `NumberOfQuadTrees`、`NumberofSurveyPoints`、`Write2DFEMFile`、`WriteTecplotFile` を利用できます。全条件の要求出力を保存し、代表ReのQuadTreeはADBと同じケース番号に再付番します。準備済み入力では `run_component_sweep(..., ground_height=2.5)` による一定CG地上高のCLI解析にも実験的に対応しました（検証範囲は下記文書参照）。VSP3経由のMode・GroundEffect、Mach ≥ 1、半裁対称解析、推進・非定常・コンポーネント別安定微係数は未対応です。詳細は [コンポーネント解析仕様](docs/component_forces.md) と [検証記録](docs/VERIFICATION.md) を参照してください。
 
 ### CompGeomによる表面積・体積

@@ -1,0 +1,4 @@
+Sref            = 10.000000 
+Vinf            = 100.000000 
+Vref            = 100.000000 
+VSPAERO v.7.2.2 --- Compiled on: Jun  5 2026 at 22:06:18 PST 

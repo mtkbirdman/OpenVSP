@@ -1,6 +1,6 @@
 # コンポーネント別6分力・ADB集約 実装ノート
 
-対象: OpenVSP / VSPAERO 3.50.5、OpenVSP-main v20261130.0（基準ZIP v20261128.11）。C++改修なし。
+対象: OpenVSP / VSPAERO 3.50.5、OpenVSP-main v20261130.2（基準ZIP v20261130.1）。C++改修なし。
 
 ## 仕様
 
@@ -9,6 +9,18 @@
 `.vkey` の実使用Partを `.vspgeom` の第1メッシュレベルのUVデータで絞り、`geomcopy#` をGeom IDごとに集約する。ソルバーの外部Component IDから内部IDへの変換配列の範囲を検証する。グループ名は `G001` 等。固定グループの慣性行列逆行列演算が特異にならないようダミーの正の質量と主慣性モーメントを与える。固定翼解析では運動を与えない。
 
 飛行条件はReynolds・Beta・Mach・AoAの順の直積。CLIは1ケースずつ実行し、通常の `.polar` を同一ヘッダーで集約する。39係数についてGroup 0と全機Polarの一致、30の力係数と移送済み非粘性モーメントのグループ総和を検証する。`.history` の最終反復と一致することも検査。暫定の加算許容誤差は `atol=1e-6, rtol=1e-5`。残差がソルバーの非線形収束条件を満たさない場合は警告し、Group Polarヘッダーにも記録する（解析の精度を保証しない）。
+
+## 後流荷重の既知不具合に対する補正（v20261130.2）
+
+OpenVSP 3.50.5 / VSPAERO 7.2.2 の定常 `IntegrateForcesAndMoments()` は Group の `CFiwx/CFiwy/CFiwz` を反復ごとに初期化していない。無次元化済みの前反復値が次の積分に残る。ネイティブ Group 履歴と同じ実行の全機 History を照合し、確認済みバイナリで混入を識別した場合のみ `G_final - G_previous / K` を各 Group に独立適用する。`K=0.5*Sref*Vref**2`（密度なし）。Vref は明示値、なければ Vinf、両方省略なら100。Vref 明示時は Mref が必要。実効値をソルバーログでも照合する。
+
+補正対象は後流非粘性力3成分と、風軸・後流合計の9係数だけ。表面荷重、粘性荷重、モーメント、Polar、History、ADB、追加出力は変更しない。Group全履歴の反復番号・恒等式、Historyとの対応、補正後の39係数、力の総和・モーメント移送を検証する。最終荷重比較の `atol=1e-6, rtol=1e-5` は維持する。初期化漏れ識別には別の出力丸め精度ベースの判定を用いる。
+
+通常の出力と判定した場合・単反復・全Groupの混入が出力分解能以下の場合は無補正。Group 0で相殺される場合も個別Groupを確認する。未確認SHA256で識別可能な混入、または相殺等で判定不能かつ有意な混入可能性があれば拒否する。確認済みSHA256は `WAKE_CARRYOVER_SOLVERS` を参照（Windows公式配布1種および今回のLinux検証ビルド1種。バージョン文字列だけで許可しない）。同じソースからの再ビルドでもSHA256が変わり得るため、未確認バイナリの補正利用には別途回帰検証と登録が必要。復元時の丸め・桁落ち誤差が許容範囲を超える場合も拒否する。任意のKでの復元は保証しない。
+
+`group.attrs['WakeForceCorrection']` に Method/MethodVersion、SolverVersion/SHA256、実効基準量、CorrectedCaseIDs、ケース別 Status/H0/H1・反復番号・Group 0後流力3成分の最大差、補正を行ったGroupの生最終値・生直前値・除去量・推定誤差上限を保存する。47列、FormatVersion=1、公開APIは維持。旧Group Polarを読み込む際に自動補正しない。生Group出力が必要なら `keep_intermediate_files=True`。失敗時は従来どおりscratchを残す。
+
+Windowsの実行間粘性荷重変動と間欠アクセス違反は別の未解決課題であり、平均化・無条件再実行・許容誤差緩和は行わない。詳細は [VERIFICATION.md](VERIFICATION.md)。
 
 ## 係数と基準点
 
@@ -76,7 +88,7 @@ python -m pytest -q -m native_solver tests/test_vspaero_component_forces_native.
 python -m pytest -q -m native_vspaero tests/test_vspaero_component_forces_native.py
 ```
 
-通常のSweepと比較して独立CLIは遅く、初期解の継承とReynolds荷重再計算の再利用をしない。そのため全機の各係数が通常の複数条件Sweepとビット一致することは保証しない。比較は同条件の単点実行で行う。純VLM・純Panel、Windows公式バイナリ、API入力生成、公式Viewerでの表示および実機との精度比較は別途検証が必要。
+通常のSweepと比較して独立CLIは遅く、初期解の継承とReynolds荷重再計算の再利用をしない。そのため全機の各係数が通常の複数条件Sweepとビット一致することは保証しない。比較は同条件の単点実行で行う。今回の検証範囲はVERIFICATIONを参照。Windows上での改修版ネイティブ再実行、公式Viewerでの表示および実機との精度比較は別途必要。
 
 ## v20261126.0 検証実績
 

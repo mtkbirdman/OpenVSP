@@ -230,3 +230,12 @@ From Pointの非対称モデルで外周・穴の向きと6方向の判定が期
 ## コンポーネント荷重の付加出力と地面効果（v20261130.0）
 
 `VSP_Solver.C` の定常 `CalculateForces()` / `OutputForcesAndMomentsForGroup()` と、後続の `CalculateVelocitySurvey()`、`CalculateQuadTreeVelocitySurvey()`、`WriteFEM2DGeometry/Solution()`、`WriteOutTecPlotFile()` は別処理。追加出力の有無だけで荷重の定義を変更しない。`vspaero.C` の `DoGroundEffectsAnalysis_` は機体をCG回りに回転し、CGのZを指定高へ移動、内部AoAを0とする。原点基準の非粘性モーメントからCG基準への移送は、実効CGとネイティブの力を用いて `CM_G = CM_O - diag(Bref,Cref,Bref)^(-1) (r_G × CF_i)`。指定AoAで風軸変換を再実施しない。ADBのfloat32座標から再計算した面積と保存されたキャッシュ面積の差は構造破損とは独立した診断値であり、元データは保持する。
+
+
+## 定常Group後流力の反復混入補正（v20261130.2）
+
+公式3.50.5の `VSP_Solver.C::IntegrateForcesAndMoments()`（29368付近）では全機の `CFwx_/CFwy_/CFwz_` はゼロクリア（29528）されるが、Groupの `CFiwx()/CFiwy()/CFiwz()` は同じ初期化ループ（29387付近）にない。29640–29667で同じTrefftz力を加算し、30139–30141で `K=0.5*Sref*Vref^2` により無次元化する。`ComponentGroup.C::ZeroForcesAndMoments()` は初回を初期化する。定常反復では生Group値 G_k = C_k + G_(k-1)/K。したがって C_k = G_k - G_(k-1)/K。直前値は補正済み係数でなく生出力を用いる。全機Polarを個別Groupに配分しない。Vref の規則は `vspaero.C` 1096–1097、1172–1198に従う。
+
+後流風軸変換は公式30165–30167の式（CLiw=-X sin(alpha)+Z cos(alpha)、CDiw=(X cos(alpha)+Z sin(alpha)) cos(beta)-Y sin(beta)、CSiw=(X cos(alpha)+Z sin(alpha)) sin(beta)+Y cos(beta)）。後流合計は補正後非粘性成分に元の粘性成分を加える。地面効果ではネイティブ内部角を使用。39係数中12係数のみを補正する。
+
+GroupとHistoryの小数12桁出力の半幅q=0.5e-12。H0（混入なし）の照合に2q、H1（混入あり）にさらにq/K（初回はゼロ）と浮動小数点演算の余裕を用いる。実装では64機械epsilonと比較量の絶対値の和を乗じて加算・除算誤差の保守的な余裕とする。復元の誤差評価は q*(1+1/K) と減算項に比例する浮動小数点余裕、風軸投影のL1上限、最終保存丸めを考慮する。これは公式ソルバー自体の数値誤差・物理精度の保証ではなく、有限精度テキストからの復元に対する保守的な数値ゲートである。元データの失われた有効桁を復元できない場合は拒否する。補正後の既存加算整合性検証を省略しない。

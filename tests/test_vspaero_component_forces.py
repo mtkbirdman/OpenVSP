@@ -169,3 +169,165 @@ def test_survey_retains_native_records_and_case_mapping(tmp_path):
     assert final.with_suffix('.svy').read_text().count(line)==2
     assert 'Case: 2' in final.with_suffix('.svy').read_text()
     assert (final.parent/'case_outputs/case_000003/smoke.svy').read_bytes()==src.read_bytes()
+
+
+WAKE_FIXTURE = Path(__file__).parent/'fixtures/wake_correction'
+WINDOWS_SOLVER = 'f8cc76fc7f14f7ce284bf70ca410039dbe8749b7c155d26c3b75b4c05ebfc98d'
+
+
+@pytest.mark.parametrize('model', ['vlm','asymmetric'])
+@pytest.mark.parametrize('wake', [0,3,10,30])
+def test_recorded_windows_wake(model,wake):
+    folder = WAKE_FIXTURE/'recorded'/model/f'wake_{wake}'
+    base = folder/'synthetic'
+    before = {p.name:p.read_bytes() for p in folder.iterdir()}
+    settings, refs = cf._validate_setup(base.with_suffix('.vspaero').read_text())
+    context = cf._wake_solver_context((folder/'solver_identity.txt').read_text(), WINDOWS_SOLVER,
+                                      cf._wake_reference_scale(settings))
+    polar = cf._read_table(base.with_suffix('.polar'),cf.POLAR_COLUMNS)[1].iloc[0]
+    hist = cf._read_table(base.with_suffix('.history'),('Iter','Mach','AoA','Beta'),required=cf.COEFFICIENTS)[1]
+    comps = cf.read_vspaero_component_map(WAKE_FIXTURE/model/'synthetic.vkey')
+    rows, iteration, info = cf._group_rows(base,polar,comps,refs,1e-6,1e-5,history=hist,wake_context=context)
+    assert info['Status']==('APPLIED' if wake else 'NOT_REQUIRED_SINGLE_ITERATION')
+    assert iteration==hist.Iter.iloc[-1]
+    assert info['MaxCorrectedGroup0Difference'] < 2e-12
+    for row in rows:
+        raw = cf._read_table(folder/f'synthetic.group.{row["GroupID"]}',cf.GROUP_COLUMNS)[1].rename(columns=cf.GROUP_TO_POLAR).iloc[-1]
+        for c in set(cf.COEFFICIENTS)-set(cf.WAKE_COLUMNS):
+            assert row[c+'_O' if c.startswith('CM') else c]==raw[c]
+    assert before=={p.name:p.read_bytes() for p in folder.iterdir()}
+
+
+@pytest.mark.parametrize('settings,expected', [({'Sref':'10'},50000),
+    ({'Sref':'10','Vinf':'20'},2000),({'Sref':'10','Vinf':'20','Vref':'10','Mref':'0.1'},500)])
+def test_wake_reference_scale(settings,expected):
+    assert cf._wake_reference_scale(settings)['NormalizationScale']==expected
+
+
+@pytest.mark.parametrize('extra', [{'Vref':'1'}, {'Vref':'0','Mref':'0.1'}, {'Vinf':'nan'},
+    {'Vinf':'-1'}, {'Vinf':'1e200'}, {'Vref':'10','Mref':'inf'}])
+def test_invalid_wake_reference(extra):
+    with pytest.raises(ValueError):
+        cf._wake_reference_scale({'Sref':'10',**extra})
+
+
+def _wake_tables(k,n=3,*,carryover=True,cancel=False):
+    import pandas as pd
+    # Known independent signed component loads; raw values follow native recurrence.
+    true = np.array([[.03,-.04,.2],[.08,.03,.5],[.02,-.02,.6]]*4)[:n]
+    actual = [true, -true if cancel else true*.25]
+    actual.insert(0,actual[0]+actual[1])
+    tables=[]
+    for v in actual:
+        raw=v.copy()
+        if carryover:
+            for i in range(1,n): raw[i]+=raw[i-1]/k
+        df=pd.DataFrame(0.,index=range(n),columns=cf.COEFFICIENTS)
+        df[cf.WAKE_FORCE_COLUMNS]=np.round(raw,12)
+        tables.append(df)
+    hist=pd.DataFrame(np.round(actual[0],12),columns=cf.WAKE_FORCE_COLUMNS)
+    hist['Iter']=range(1,n+1)
+    polar={'AoA':4.,'Beta':3.}
+    ctx={'NormalizationScale':k,'SolverVersion':'7.2.2','SolverSHA256':WINDOWS_SOLVER}
+    return tables,hist,polar,ctx,actual
+
+
+@pytest.mark.parametrize('k',[.1,1,10,50,200,1700,10000,50000])
+@pytest.mark.parametrize('n',[2,10])
+def test_wake_recurrence(k,n):
+    tables,h,p,ctx,actual=_wake_tables(k,n)
+    if k==.1 and n==10:
+        # Large accumulated terms cannot meet the conservative reconstruction bound.
+        with pytest.raises(RuntimeError,match='INSUFFICIENT_NUMERICAL_PRECISION'):
+            cf._correct_wake_group_rows(tables,h,p,ctx,1e-6,1e-5)
+        return
+    rows,info=cf._correct_wake_group_rows(tables,h,p,ctx,1e-6,1e-5)
+    assert info['Status']=='APPLIED'
+    for row,truth in zip(rows,actual):
+        np.testing.assert_allclose(row[cf.WAKE_FORCE_COLUMNS],truth[-1],atol=1e-6,rtol=1e-5)
+        a,b=np.radians([p['AoA'],p['Beta']]); x,y,z=truth[-1]
+        np.testing.assert_allclose(row[['CLiw','CDiw','CSiw']],[-x*np.sin(a)+z*np.cos(a),
+          (x*np.cos(a)+z*np.sin(a))*np.cos(b)-y*np.sin(b),
+          (x*np.cos(a)+z*np.sin(a))*np.sin(b)+y*np.cos(b)],atol=1e-6,rtol=1e-5)
+
+
+def test_wake_cancellation_and_unknown_solver():
+    t,h,p,ctx,truth=_wake_tables(50000,cancel=True)
+    rows,info=cf._correct_wake_group_rows(t,h,p,ctx,1e-6,1e-5)
+    assert info['H0'] and info['H1'] and info['Status']=='APPLIED'
+    np.testing.assert_allclose(rows[1][cf.WAKE_FORCE_COLUMNS],truth[1][-1],atol=2e-12,rtol=0)
+    with pytest.raises(RuntimeError,match='UNRECOGNIZED_SOLVER'):
+        cf._correct_wake_group_rows(t,h,p,{**ctx,'SolverSHA256':'unknown'},1e-6,1e-5)
+
+
+def test_wake_patched_no_double_correction():
+    t,h,p,ctx,_=_wake_tables(50000,carryover=False)
+    rows,info=cf._correct_wake_group_rows(t,h,p,{**ctx,'SolverSHA256':'unknown'},1e-6,1e-5)
+    assert info['Status']=='NOT_REQUIRED_NATIVE_CONSISTENT'
+    np.testing.assert_array_equal(rows[1],t[1].iloc[-1])
+
+
+def test_wake_subthreshold_and_unexplained():
+    t,h,p,ctx,_=_wake_tables(1e8)
+    assert cf._correct_wake_group_rows(t,h,p,ctx,1e-6,1e-5)[1]['Status']=='APPLIED'
+    t[0].loc[2,'CFiwz']+=.002
+    with pytest.raises(RuntimeError,match='UNEXPLAINED_MISMATCH'):
+        cf._correct_wake_group_rows(t,h,p,ctx,1e-6,1e-5)
+
+
+def test_wake_precision_loss_rejected():
+    t,h,p,ctx,_=_wake_tables(.001,10)
+    with pytest.raises(RuntimeError,match='INSUFFICIENT_NUMERICAL_PRECISION'):
+        cf._correct_wake_group_rows(t,h,p,ctx,1e-6,1e-5)
+
+
+@pytest.mark.parametrize('error', ['iteration','identity','viscous','moment'])
+def test_wake_does_not_hide_corrupt_native_data(tmp_path,error):
+    src=WAKE_FIXTURE/'recorded/vlm/wake_3'; shutil.copytree(src,tmp_path/'data')
+    base=tmp_path/'data/synthetic'; path=Path(str(base)+'.group.0')
+    lines=path.read_text().splitlines(); fields=lines[-1].split()
+    col={'iteration':'Time','identity':'Cwx','viscous':'Cxo','moment':'Cmxo'}[error]
+    fields[cf.GROUP_COLUMNS.index(col)]=str(float(fields[cf.GROUP_COLUMNS.index(col)])+.01)
+    lines[-1]=' '.join(fields); path.write_text('\n'.join(lines)+'\n')
+    settings,refs=cf._validate_setup(base.with_suffix('.vspaero').read_text())
+    ctx=cf._wake_solver_context((base.parent/'solver_identity.txt').read_text(),WINDOWS_SOLVER,cf._wake_reference_scale(settings))
+    p=cf._read_table(base.with_suffix('.polar'),cf.POLAR_COLUMNS)[1].iloc[0]
+    h=cf._read_table(base.with_suffix('.history'),('Iter','Mach','AoA','Beta'),required=cf.COEFFICIENTS)[1]
+    comps=cf.read_vspaero_component_map(WAKE_FIXTURE/'vlm/synthetic.vkey')
+    with pytest.raises(RuntimeError): cf._group_rows(base,p,comps,refs,1e-6,1e-5,history=h,wake_context=ctx)
+
+
+def test_group_polar_wake_metadata_compatibility(tmp_path):
+    import json
+    p=tmp_path/'synthetic.group.polar'
+    metadata={'FormatVersion':1,'Groups':[{'GroupID':1}]}
+    row=[0.,.1,2.,2.12,1]+[0.]*42
+    def write():
+        p.write_text('# Metadata = '+json.dumps(metadata)+'\n'+' '.join(cf.GROUP_POLAR_COLUMNS)+'\n'+' '.join(map(str,row))+'\n')
+    write(); old=cf.read_group_polar(p)
+    assert 'WakeForceCorrection' not in old.attrs
+    metadata['WakeForceCorrection']={'Method':'native_previous_iteration_carryover','MethodVersion':1,
+        'NormalizationScale':50000.,'CorrectedCaseIDs':[], 'Cases':[{'CaseID':1,'Status':'NOT_REQUIRED_SINGLE_ITERATION'}]}
+    write(); new=cf.read_group_polar(p)
+    np.testing.assert_array_equal(old,new)
+    assert new.attrs['WakeForceCorrection']['CorrectedCaseIDs']==[]
+    metadata['WakeForceCorrection']['CorrectedCaseIDs']=[1]
+    write()
+    with pytest.raises(ValueError,match='wake correction status'): cf.read_group_polar(p)
+
+
+def test_wake_reference_log_mismatch():
+    text='Sref = 10.000000\nVinf = 100.000000\nVref = 99.000000\nVSPAERO v.7.2.2 ---\n'
+    with pytest.raises(ValueError,match='EFFECTIVE_SETTING_MISMATCH'):
+        cf._wake_solver_context(text,WINDOWS_SOLVER,cf._wake_reference_scale({'Sref':'10'}))
+
+
+def test_wake_unknown_solver_with_visible_carryover():
+    t,h,p,ctx,_=_wake_tables(50000)
+    with pytest.raises(RuntimeError,match='UNRECOGNIZED_SOLVER'):
+        cf._correct_wake_group_rows(t,h,p,{**ctx,'SolverSHA256':'unknown'},1e-6,1e-5)
+
+
+def test_duplicate_wake_reference_rejected():
+    with pytest.raises(ValueError,match='duplicate'):
+        cf._setup_values('Vref = 10\nVref = 20\n')

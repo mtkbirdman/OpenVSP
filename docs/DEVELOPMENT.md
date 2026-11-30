@@ -170,3 +170,10 @@ v20261128.6では一時診断 `tools/diagnose_visibility.py` と視認性専用�
 ### v20261130.0 コンポーネント別6分力の制約適正化
 
 基準は利用者添付 `OpenVSP-main_v20261128.11.zip`。Git履歴は含まれずHEADは未確認。公式3.50.5のソルバーC++は変更しない。主な変更: `VSPAEROComponentForces.py`（設定・追加出力・実効CG・診断）、`VSPAEROCpViewCapture.py`（面積診断・構造検証・コメント保持）、`AnalysisVSPAERO.py`（未検証API設定の明示）、各対応テスト、Notebook、README・文書、pyprojectバージョン。Mode・超音速・VSP3地面効果の正式対応は保留。実測と未実施事項はVERIFICATION参照。
+
+
+### v20261130.2 後流荷重補正の復元
+
+基準は `OpenVSP-main_v20261130.1.zip`。CRM-HS関係を含む既存ファイルは保持。`VSPAEROComponentForces.py` で `_wake_reference_scale()`、`_wake_solver_context()`、`_correct_wake_group_rows()` と既存 `_group_rows()` を使用する。補正判定は同一ケースの全機HistoryとGroup 0の全反復を用いる。確認済みバイナリのSHA256リストを更新するには、該当ソース・バージョン、保存生出力のH0/H1、個別Group補正・回帰結果を確認すること。SHA256不明のソルバーをバージョンだけで許可しない。公開APIへの補正スイッチは導入しない。
+
+`tests/fixtures/wake_correction/` は小規模の合成入力とWindows第二次診断の生出力を収録（来歴は同README）。ネイティブ試験用のバイナリは配布しない。`python -m pytest -q`、`python -m pytest -q -m native_solver tests/test_vspaero_component_forces_native.py -k wake_correction` を実行。VSP3 APIの自由Wake試験は `python -m pytest -q -m native_vspaero tests/test_vspaero_component_forces_native.py`。公式C++の3行修正との比較は正式リポジトリ外の一時的なソース・バイナリで実施し、配布物へ含めない。実施済みと未実施はVERIFICATIONに記載する。

@@ -40,6 +40,16 @@ COEFFICIENTS = tuple(x for x in POLAR_COLUMNS if x in GROUP_TO_POLAR.values())
 GROUP_POLAR_COLUMNS = (*CONDITIONS, 'GroupID', *(x + '_O' if x.startswith('CM') else x for x in COEFFICIENTS),
                        'CMix', 'CMiy', 'CMiz')
 
+WAKE_FORCE_COLUMNS = ['CFiwx', 'CFiwy', 'CFiwz']
+WAKE_COLUMNS = [*WAKE_FORCE_COLUMNS, 'CLiw', 'CDiw', 'CSiw',
+                'CFwxtot', 'CFwytot', 'CFwztot', 'CLwtot', 'CDwtot', 'CSwtot']
+# Only binaries for which the carryover recurrence has been verified.
+WAKE_CARRYOVER_SOLVERS = frozenset({
+    'f8cc76fc7f14f7ce284bf70ca410039dbe8749b7c155d26c3b75b4c05ebfc98d',  # official Windows 3.50.5
+    '20247471b2d4395e32f7727f1b034a4c7919cbf9b6ae7e6114b9f81e4989ff95',  # stock 3.50.5 Linux test build
+})
+
+
 
 def read_vspaero_component_map(vkey_path, vspgeom_path=None):
     """Map active VSPGEOM parts to external geomcopy# and deterministic groups."""
@@ -155,10 +165,140 @@ def _check(actual, expected, label, atol, rtol):
                            f'absolute error={diff[idx]:.8g}, allowed={allowed[idx]:.8g}')
 
 
-def _group_rows(base, polar, components, refs, atol, rtol):
-    rows = []
+def _wake_reference_scale(settings):
+    """Resolve the native 7.2.2 velocity reference (no density factor)."""
+    sref = float(settings['Sref'])
+    vinf = float(settings.get('Vinf', '100'))
+    vref = float(settings.get('Vref', vinf))
+    if 'Vref' in settings and ('Mref' not in settings or not math.isfinite(float(settings['Mref']))):
+        raise ValueError('Vref requires finite Mref')
+    scale = 0.5*sref*vref*vref
+    if not all(math.isfinite(v) and v > 0 for v in (sref, vinf, vref, scale)):
+        raise ValueError('Invalid wake reference quantities or normalization scale')
+    return dict(Sref=sref, Vinf=vinf, EffectiveVref=vref, NormalizationScale=scale)
+
+
+def _wake_solver_context(log, identity, reference):
+    """Confirm the effective references printed by the same native process."""
+    versions = re.findall(r'(?m)^VSPAERO v\.([0-9.]+)\s+---', log)
+    if len(versions) != 1:
+        raise ValueError('Cannot identify native solver version')
+    for name, key in (('Sref', 'Sref'), ('Vinf', 'Vinf'), ('Vref', 'EffectiveVref')):
+        values = re.findall(rf'(?m)^\s*{name}\s*=\s*(\S+)\s*$', log)
+        if len(values) != 1 or not math.isclose(float(values[0]), reference[key], rel_tol=1e-14, abs_tol=5.00001e-7):
+            raise ValueError(f'EFFECTIVE_SETTING_MISMATCH: native {name}')
+    return {**reference, 'SolverVersion': versions[0], 'SolverSHA256': identity}
+
+
+def _correct_wake_group_rows(tables, history, polar, context, atol, rtol):
+    """Remove the verified steady wake carryover, never fit to whole-model loads.
+
+    Group 0 and History distinguish H0 (native consistent) from H1 (known
+    recurrence). The raw previous row, NOT a previously corrected row, is used.
+    A verified binary is required for H1, including cancellation in Group 0.
+    """
+    k = context['NormalizationScale']
+    if not math.isfinite(k) or k <= 0:
+        raise ValueError('Invalid wake normalization scale')
+    q = 0.5e-12  # native %16.12lf rounding half-width
+    eps = np.finfo(float).eps
+    whole = tables[0][WAKE_FORCE_COLUMNS].to_numpy(float)
+    h = history[WAKE_FORCE_COLUMNS].to_numpy(float)
+    previous = np.vstack([np.zeros((1, 3)), whole[:-1]])
+    with np.errstate(over='ignore', invalid='ignore', divide='ignore'):
+        carry = previous/k
+        delta = whole-h
+        # 64 epsilon allowance for accumulation/normalization and subtraction.
+        h0_tol = 2*q + 64*eps*(np.abs(whole)+np.abs(h))
+        h1_tol = h0_tol + q/k + 64*eps*np.abs(carry)
+        h1_tol[0] = h0_tol[0]  # initial accumulator is exactly zero, not a printed previous value
+        h0 = bool(np.isfinite(delta).all() and np.isfinite(h0_tol).all() and
+                  (np.abs(delta) <= h0_tol).all())
+        h1 = bool(np.isfinite(carry).all() and np.isfinite(h1_tol).all() and
+                  (np.abs(delta-carry) <= h1_tol).all())
+        individual = [t[WAKE_FORCE_COLUMNS].to_numpy(float)[:-1]/k for t in tables]
+    if any(not np.isfinite(v).all() for v in individual):
+        raise RuntimeError('INSUFFICIENT_NUMERICAL_PRECISION: nonfinite wake carryover')
+    meaningful = any(np.any(np.abs(v) > q) for v in individual)
+    known = context['SolverVersion'] == '7.2.2' and context['SolverSHA256'] in WAKE_CARRYOVER_SOLVERS
+    if not (h0 or h1):
+        raise RuntimeError('UNEXPLAINED_MISMATCH: Group 0 wake history fits neither native model')
+    if len(whole) == 1:
+        status = 'NOT_REQUIRED_SINGLE_ITERATION'
+    elif h0 and not h1:
+        status = 'NOT_REQUIRED_NATIVE_CONSISTENT'
+    elif h0 and h1 and not meaningful:
+        # A printed zero can hide up to half a decimal unit before scaling.
+        if q/k > atol:
+            raise RuntimeError('INSUFFICIENT_NUMERICAL_PRECISION: unresolved previous wake value')
+        status = 'NOT_REQUIRED_BELOW_RESOLUTION'
+    elif h1 and known:
+        status = 'APPLIED'
+    else:
+        raise RuntimeError('UNRECOGNIZED_SOLVER: wake carryover detected or ambiguous; verify solver SHA256')
+    rows = [t.iloc[-1].copy() for t in tables]
+    info = dict(Status=status, H0=h0, H1=h1, FinalIteration=int(history.Iter.iloc[-1]),
+                PreviousIteration=int(history.Iter.iloc[-2]) if len(history)>1 else None,
+                MaxRawGroup0Difference=float(np.max(np.abs(delta[-1]))), Groups=[])
+    if status == 'APPLIED':
+        a,b = np.radians([polar['AoA'], polar['Beta']])
+        sa,ca,sb,cb = np.sin(a),np.cos(a),np.sin(b),np.cos(b)
+        for gid, (row, table) in enumerate(zip(rows, tables)):
+            raw = row[WAKE_FORCE_COLUMNS].to_numpy(float)
+            prev = table.iloc[-2][WAKE_FORCE_COLUMNS].to_numpy(float)
+            correction = prev/k
+            corrected = raw-correction
+            # Bound cancellation and the propagation of the printed input
+            # uncertainty. Include the final 12-decimal publication rounding.
+            bound = q*(1+1/k) + 64*eps*(np.abs(raw)+np.abs(correction))
+            row[WAKE_FORCE_COLUMNS] = corrected
+            x,y,z = corrected
+            row[['CLiw','CDiw','CSiw']] = [-x*sa+z*ca,(x*ca+z*sa)*cb-y*sb,(x*ca+z*sa)*sb+y*cb]
+            for axis in 'xyz':
+                row[f'CFw{axis}tot'] = row[f'CFiw{axis}']+row[f'CFo{axis}']
+            for axis in 'LDS':
+                row[f'C{axis}wtot'] = row[f'C{axis}iw']+row[f'C{axis}o']
+            values = row[WAKE_COLUMNS].to_numpy(float)
+            # Conservative L1 bound covers any wind-axis projection and sums.
+            uncertainty = float(np.sum(bound)) + 2*q + 64*eps*float(np.max(np.abs(values)))
+            if not np.isfinite(values).all() or not math.isfinite(uncertainty) or np.any(uncertainty > atol+rtol*np.abs(values)):
+                raise RuntimeError(f'INSUFFICIENT_NUMERICAL_PRECISION: Group {gid} wake reconstruction')
+            info['Groups'].append(dict(GroupID=gid, RawFinal=raw.tolist(), RawPrevious=prev.tolist(),
+                                       Removed=correction.tolist(), MaxErrorBound=uncertainty))
+    info['MaxCorrectedGroup0Difference'] = float(np.max(np.abs(rows[0][WAKE_FORCE_COLUMNS].to_numpy(float)-h[-1])))
+    return rows, info
+
+
+def _validate_group_identities(table, polar, atol, rtol):
+    # Check native rows before any reconstruction so corruption is not hidden.
+    a,b = np.radians([polar['AoA'], polar['Beta']])
+    sa,ca,sb,cb = np.sin(a),np.cos(a),np.sin(b),np.cos(b)
+    for axis in 'xyz':
+        for prefix in ('CF', 'CM'):
+            _check(table[f'{prefix}{axis}tot'], table[f'{prefix}i{axis}']+table[f'{prefix}o{axis}'],
+                   'Group component identity', atol, rtol)
+        _check(table[f'CFw{axis}tot'], table[f'CFiw{axis}']+table[f'CFo{axis}'],
+               'Group wake force identity', atol, rtol)
+    for axis in 'LDS':
+        _check(table[f'C{axis}tot'], table[f'C{axis}i']+table[f'C{axis}o'], 'Group wind sum', atol, rtol)
+        _check(table[f'C{axis}wtot'], table[f'C{axis}iw']+table[f'C{axis}o'], 'Group wake wind sum', atol, rtol)
+    for force_cols, wind_cols in ((('CFix','CFiy','CFiz'),('CLi','CDi','CSi')),
+                                  (('CFox','CFoy','CFoz'),('CLo','CDo','CSo')),
+                                  (('CFiwx','CFiwy','CFiwz'),('CLiw','CDiw','CSiw'))):
+        x,y,z = (table[c].to_numpy(float) for c in force_cols)
+        _check(table[list(wind_cols)], np.column_stack([-x*sa+z*ca,(x*ca+z*sa)*cb-y*sb,(x*ca+z*sa)*sb+y*cb]),
+               'Group wind-axis transformation', atol, rtol)
+
+
+def _group_rows(base, polar, components, refs, atol, rtol, *, history, wake_context):
     group_ids = sorted(components.GroupID.unique())
-    iterations = []
+    tables = []
+    iterations = history.Iter.to_numpy()
+    if not np.array_equal(iterations, np.arange(1,len(history)+1)):
+        raise RuntimeError('INCONSISTENT_HISTORY: expected consecutive native wake iterations from 1')
+    _check(history[['Mach','AoA','Beta']], np.broadcast_to(polar[['Mach','AoA','Beta']].to_numpy(float),(len(history),3)),
+           'History case conditions', 5e-10, 1e-9)
+    _check(history.iloc[-1][list(COEFFICIENTS)], polar[list(COEFFICIENTS)], 'History vs polar', atol, rtol)
     for gid in [0, *group_ids]:
         path = Path(f'{base}.group.{gid}')
         title = path.read_text(encoding='utf-8').splitlines()[0]
@@ -166,30 +306,13 @@ def _group_rows(base, polar, components, refs, atol, rtol):
         if title.strip() != f'Force Coefficients for group {gid} --> {expected}':
             raise ValueError(f'{path}: unexpected group identity {title!r}')
         _, table, _ = _read_table(path, GROUP_COLUMNS)
-        if tuple(table.columns) != GROUP_COLUMNS or not table.Time.is_monotonic_increasing or table.Time.duplicated().any():
-            raise ValueError(f'{path}: invalid group history')
-        iterations.append(table.Time.to_numpy())
-        rows.append(table.iloc[-1].rename(index=GROUP_TO_POLAR))
-    for iteration in iterations[1:]:
-        if not np.array_equal(iterations[0], iteration):
-            raise RuntimeError('Inconsistent group wake iterations')
-    # Validate identities on every group independently, rather than allowing
-    # errors in separate groups to cancel when checking the full-model sum.
-    for row in rows:
-        for axis in 'xyz':
-            for prefix in ('CF', 'CM'):
-                _check(row[f'{prefix}{axis}tot'], row[f'{prefix}i{axis}']+row[f'{prefix}o{axis}'],
-                       'Group component identity', atol, rtol)
-            _check(row[f'CFw{axis}tot'], row[f'CFiw{axis}']+row[f'CFo{axis}'],
-                   'Group wake force identity', atol, rtol)
-        a, b = np.radians([polar['AoA'], polar['Beta']])
-        sa, ca, sb, cb = np.sin(a), np.cos(a), np.sin(b), np.cos(b)
-        for force_cols, wind_cols in ((('CFix','CFiy','CFiz'),('CLi','CDi','CSi')),
-                                      (('CFox','CFoy','CFoz'),('CLo','CDo','CSo')),
-                                      (('CFiwx','CFiwy','CFiwz'),('CLiw','CDiw','CSiw'))):
-            x,y,z = row[list(force_cols)]
-            _check(row[list(wind_cols)], [-x*sa+z*ca,(x*ca+z*sa)*cb-y*sb,(x*ca+z*sa)*sb+y*cb],
-                   'Group wind-axis transformation', atol, rtol)
+        if tuple(table.columns) != GROUP_COLUMNS or not np.array_equal(table.Time.to_numpy(),iterations):
+            raise RuntimeError(f'INCONSISTENT_HISTORY: {path}: group and history iterations differ')
+        table = table.rename(columns=GROUP_TO_POLAR)
+        _validate_group_identities(table, polar, atol, rtol)
+        tables.append(table)
+    rows, correction_info = _correct_wake_group_rows(tables, history, polar, wake_context, atol, rtol)
+    _validate_group_identities(pd.DataFrame(rows), polar, atol, rtol)
     whole = rows[0]
     _check(whole[list(COEFFICIENTS)], polar[list(COEFFICIENTS)], 'Group 0 vs polar', atol, rtol)
     summed = pd.DataFrame(rows[1:]).sum()
@@ -212,7 +335,7 @@ def _group_rows(base, polar, components, refs, atol, rtol):
     if not cg.any():
         moments = [c for c in COEFFICIENTS if c.startswith('CM')]
         _check(summed[moments], whole[moments], 'Origin-referenced moment sum', atol, rtol)
-    return result, iterations[0][-1]
+    return result, iterations[-1], correction_info
 
 
 def _setup_values(text):
@@ -223,7 +346,8 @@ def _setup_values(text):
             if m[1] in values and m[1] in {'Symmetry', 'VSP_StabilityType', 'NumberOfInlets', 'NumberOfNozzles',
                     'NumberOfRotors', 'NumberOfTimeSteps', 'NumberOfQuadTrees', 'NumberofSurveyPoints',
                     'Write2DFEMFile', 'WriteTecplotFile', 'QuadTreeBufferLevels', 'Sref', 'Bref', 'Cref',
-                    'X_cg', 'Y_cg', 'Z_cg', 'AoA', 'Beta', 'Mach', 'ReCref', 'NumberOfControlGroups'}:
+                    'X_cg', 'Y_cg', 'Z_cg', 'AoA', 'Beta', 'Mach', 'ReCref', 'NumberOfControlGroups',
+                    'Vinf', 'Vref', 'Mref', 'WakeIters'}:
                 raise ValueError(f'{m[1]}: duplicate setting')
             values.setdefault(m[1], m[2])
     return values
@@ -259,6 +383,7 @@ def _validate_setup(text):
     refs = {k: float(settings[k]) for k in ('Sref','Bref','Cref','X_cg','Y_cg','Z_cg')}
     if not all(map(math.isfinite, refs.values())) or min(refs[k] for k in ('Sref','Bref','Cref')) <= 0:
         raise ValueError('Invalid reference quantities')
+    _wake_reference_scale(settings)
     return settings, refs
 
 
@@ -443,6 +568,25 @@ def read_group_polar(path):
         raise ValueError(f'{path}: invalid group polar identifiers')
     if not all(set(g.GroupID) == ids for _, g in df.groupby(list(CONDITIONS))):
         raise ValueError(f'{path}: incomplete group polar case')
+    correction = metadata.get('WakeForceCorrection')
+    if correction is not None:
+        # Old format-v1 files have no correction metadata. Never reconstruct
+        # or reinterpret coefficients while reading either old or new files.
+        if (not isinstance(correction, dict) or correction.get('Method') != 'native_previous_iteration_carryover'
+                or correction.get('MethodVersion') != 1):
+            raise ValueError(f'{path}: unknown wake correction metadata')
+        scale = correction.get('NormalizationScale', 0)
+        cases = correction.get('Cases', [])
+        n_cases = len(df.groupby(list(CONDITIONS)))
+        if (not isinstance(scale, (float,int)) or not math.isfinite(scale) or scale <= 0
+                or not isinstance(cases,list) or len(cases) != n_cases
+                or not all(isinstance(c,dict) for c in cases)
+                or [c.get('CaseID') for c in cases] != list(range(1,n_cases+1))):
+            raise ValueError(f'{path}: invalid wake correction case mapping')
+        allowed = {'APPLIED','NOT_REQUIRED_SINGLE_ITERATION','NOT_REQUIRED_NATIVE_CONSISTENT','NOT_REQUIRED_BELOW_RESOLUTION'}
+        if (any(c.get('Status') not in allowed for c in cases)
+                or correction.get('CorrectedCaseIDs') != [c['CaseID'] for c in cases if c['Status']=='APPLIED']):
+            raise ValueError(f'{path}: invalid wake correction status')
     df.attrs.update(metadata)
     return df
 
@@ -472,6 +616,8 @@ def run_component_sweep(model_base, output_dir, *, vspaero_binary, ncpu=1, timeo
         raise ValueError('Existing .groups input is unsupported; use fixed-wing steady input')
     setup = Path(f'{base}.vspaero').read_text(encoding='utf-8')
     settings, refs = _validate_setup(setup)
+    wake_reference = _wake_reference_scale(settings)
+    solver_sha = hashlib.sha256(binary.read_bytes()).hexdigest()
     original_refs = refs.copy()
     if ground_height is not None:
         ground_height = float(ground_height)
@@ -529,6 +675,7 @@ def run_component_sweep(model_base, output_dir, *, vspaero_binary, ncpu=1, timeo
         all_rows, group_rows, adb_paths, unconverged = [], [], [], []
         header = None
         case_outputs = []
+        wake_cases = []
         env = os.environ.copy()
         env['OMP_NUM_THREADS'] = str(int(ncpu))
         cases = list(itertools.product(*vectors.values()))
@@ -557,9 +704,12 @@ def run_component_sweep(model_base, output_dir, *, vspaero_binary, ncpu=1, timeo
             row = table.iloc[0]
             solver_alpha = 0. if ground_height is not None else alpha
             _check(row[list(CONDITIONS)], [beta,mach,solver_alpha,reynolds/1e6], 'Polar conditions', 5e-10, 1e-9)
-            groups, iteration = _group_rows(casebase, row, components, refs, atol, rtol)
             _, hist, _ = _read_table(f'{casebase}.history', ('Iter','Mach','AoA','Beta'), required=COEFFICIENTS)
-            _check(hist.iloc[-1][list(COEFFICIENTS)], row[list(COEFFICIENTS)], 'History vs polar', atol, rtol)
+            wake_context = _wake_solver_context((work/'solver.log').read_text(encoding='utf-8', errors='replace'),
+                                                solver_sha, wake_reference)
+            groups, iteration, correction_info = _group_rows(casebase, row, components, refs, atol, rtol,
+                                                              history=hist, wake_context=wake_context)
+            wake_cases.append(dict(CaseID=case_id, **correction_info))
             _check([hist.iloc[-1]['Iter'], *hist.iloc[-1][['Mach','AoA','Beta']]],
                    [iteration,mach,solver_alpha,beta], 'History case and iteration', 5e-10, 1e-9)
             residual = hist.iloc[-1]['Max_Residual']
@@ -638,8 +788,10 @@ def run_component_sweep(model_base, output_dir, *, vspaero_binary, ncpu=1, timeo
                         RawMomentReference=[0,0,0], InviscidMomentReference='XYZcg',
                         ADBReCref=vectors['ReCref'][0], SolverMode='independent CLI cases',
                         ViscousCGMoment='not available in general', UnconvergedCaseIDs=unconverged,
-                        SolverSHA256=hashlib.sha256(binary.read_bytes()).hexdigest(),
+                        SolverSHA256=solver_sha,
                         NCPU=int(ncpu))
+        metadata['WakeForceCorrection'] = dict(Method='native_previous_iteration_carryover', MethodVersion=1,
+            **wake_context, CorrectedCaseIDs=[c['CaseID'] for c in wake_cases if c['Status']=='APPLIED'], Cases=wake_cases)
         if ground_height is not None:
             metadata['GroundEffect'] = dict(Enabled=True, CGHeight=ground_height,
                 OriginalCG=[original_refs[k] for k in ('X_cg','Y_cg','Z_cg')],

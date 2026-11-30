@@ -372,3 +372,29 @@ Fineの偽可視Ring 0はAz 91.113970934〜95.098652048 deg、El 87.049967739〜
 ## CRM-HS 形状生成の実装スナップショット（2026-11-30）
 
 公式STEP/IGESの読込み、5部品断面抽出、独立評価点生成を実施。既存を含む標準オフラインpytestは96件PASS、24件除外。OpenVSP 3.50.5ネイティブ環境なしのため、新モデル生成・全機形状・解析の合格判定は未実施。旧モデルは保持。詳細・ログは [CRM-HS検証記録](../examples/models/CRM-HS/validation/README.md)。
+
+## v20261130.2 定常Group後流力の反復混入補正
+
+基準: 添付 `OpenVSP-main_v20261130.1.zip`（SHA256 `7bdbce135ba31c0933ae41812c62ee84aa02d0eb17b572a25f4a0b398c3b9321`）。CRM-HS関連ファイルを全て保全。Windows診断の対象は旧v20261130.0（Git HEAD `a24e233a1e6bbf393abbd4a1513ae5175dc13137`）。今回の製品版をWindowsで再実行した結果ではない。
+
+### Windowsの一次・二次診断（旧版）
+
+- 第一次診断: G103A固定Wake、3断面、AoA=2/4/6°でON/OFFの全機117・Group504係数値、Cpが一致。純Panelも合格。追加4機能併用時にアクセス違反0xC0000005、独立実行間に粘性力差、純VLM・非対称VLMで自由WakeのGroup 0後流力不一致を確認。Notebookはnbformat不足。第二次診断: 全24単点が正常終了、追加出力10試験でアクセス違反は再現せず（解決とは判定しない）。OFF同士でも粘性力差が発生、QuadTree有効化は差の必要条件ではない。独立実行間の粘性力の差は未解決。
+- 第二次診断の純VLM/非対称のWakeIters=0/3/10/30、Sref=10、Vinf=100、K=50000。全反復372の後流力・風軸値が混入の理論式と出力精度約1e-12で整合。純VLMの自由Wakeは7反復で収束しても差が残る。固定Wakeは単反復で差なし。公式 `IntegrateForcesAndMoments()` のGroup後流力の初期化漏れを確認。
+
+### 改修版の実測
+
+公式3.50.5の添付ソース（ZIP SHA256 `f6ab402a463149af5e6e1a3ca90b1ba6852310c682f466ce65e94bfd8bcd84aa`）のSolverをLinux GCC 14.2.0 / C++17 / CMake Release / OpenMP / VSP_NO_VSPAERO_OPT=ONで無改修ビルド。バイナリSHA256 `20247471b2d4395e32f7727f1b034a4c7919cbf9b6ae7e6114b9f81e4989ff95`。確認済みWindows公式配布バイナリSHA256 `f8cc76fc7f14f7ce284bf70ca410039dbe8749b7c155d26c3b75b4c05ebfc98d`。この2種のみ混入補正の自動適用対象に登録。未知のSHA256は混入を自動補正しない（同一バージョンでもビルドが異なれば再確認必要）。
+
+| 項目 | 実測結果 |
+|---|---|
+| オフラインpytest | 141 passed, 34 deselected (9.64秒)。CRM-HS既存回帰を含む。 |
+| Windows生出力8条件の再生 | 8/8合格。固定Wake2条件は無補正、自由Wake6条件は補正。Group 0後流非粘性力3成分とHistoryの補正後最大差8.85e-13。補正対象外27係数と生ファイルの不変を確認。 |
+| 数値感度・異常系 | K=.1,1,10,50,200,1700,10000,50000、2/10反復（.1の10反復は保守的な誤差ゲートで拒否）。K=.001の10反復は復元精度不足として拒否。小混入、相殺、未知バイナリ、修正済み出力、設定・履歴異常、旧Group Polar互換を検査。 |
+| 新規ネイティブCLI | 8 passed, 6 deselected (2.18秒、8 warnings)。純VLM固定/自由3/10、非対称自由3、純VLM QuadTree併用、Vref=20/Mref指定、4ケース（AoA=2/4°・Re=2.12/3.0百万）、純Panel。自由Wakeの一部未収束（警告維持）。 |
+| G103A準備済みメッシュ・3断面 | Windows診断から回収したG103Aメッシュ、AoA=2°、Mach=.0857102、Beta=0、Re=212万、Vinf=30、WakeNodes=8。固定Wake0・自由Wake3をそれぞれLinuxで実行し、両方合格。自由WakeのGroup 0後流力差6.2105573e-5から6.1841e-13へ低下、非線形残差log10最大2.30617で未収束。APIからの再生成は未実施。 |
+| C++介入試験 | 29395行付近の3成分ゼロクリアのみを追加した比較用ソルバーを同じ設定で再ビルド（SHA256 `685e1f464552233fcaed4b075915750f8283c5a70da73fd55b73d0555dc4311a`）。純VLM/非対称VLM・自由Wake3で、無改修ソルバーのPython補正とC++修正版（補正不要判定）の各コンポーネント後流12係数を比較。最大差は純VLM8.563e-13、非対称1.195e-12。修正版を製品APIへ渡しても二重補正なし。ソース・バイナリは配布物外。 |
+
+数値ゲートは有限精度出力からの復元に関する保守的な制約であり、物理モデルの精度保証ではない。旧版における粘性力の非再現性やアクセス違反を補正したものではない。ユーザー環境のWindows改修版ネイティブ再実行、OpenVSP APIによるG103A自由Wake OFF/ON（AoA=2/4°）、公式Viewer、Notebook全セル実行は未実施。API試験は追加済みだがOpenVSP APIが作成環境にないため実行していない。Mode・超音速・VSP3地面効果・非定常・推進系等の制約は維持。準備済み地面効果は実験的対応のまま。
+
+既存Mixed回帰（`test_component_sweep_native`, `test_component_sweep_additional_outputs`, `test_component_sweep_ground_height`）: 3 passed, 8 deselected, 28 warnings, 262.25秒。3試験の実行開始後、初回H1判定の丸め余裕の厳密化、補正メタデータ読込検査等を追加した。最終オフライン141件および新規ネイティブ8件を再実行したが、既存Mixed3件の最終コードでの一括再実行は行っていない。既存MixedはWakeIters=1であり初期化漏れ補正を必要としない条件。Windowsでの既存独立実行間比較が将来も安定することを保証しない。
