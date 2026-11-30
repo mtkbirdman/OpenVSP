@@ -1,6 +1,6 @@
 # コンポーネント別6分力・ADB集約 実装ノート
 
-対象: OpenVSP / VSPAERO 3.50.5、OpenVSP-main v20261126.0。C++改修なし。
+対象: OpenVSP / VSPAERO 3.50.5、OpenVSP-main v20261130.0（基準ZIP v20261128.11）。C++改修なし。
 
 ## 仕様
 
@@ -22,9 +22,41 @@ Group Polarは標準Polarと同じ条件名・係数名・係数順を使用す�
 
 ADBはVersion 3の共通ヘッダーとケースごとのGeometry/Solutionを解析し、意味的に共通なヘッダーだけを許可する。Surface名のNUL以降の未使用バイトは比較しない。元のケースバイナリを再エンコードせずコピーする。各ケースの条件を `.adb.cases` と照合する。Reynolds追加条件は標準Sweepと同じ規模にするためADB・History・LODには保存しない。集約された `.vspaero` は元の全条件リストであり、実際に独立CLIで計算したことはGroup Polarに記録する。HistoryのSolver Case番号は集約順に再付番する。ケース別の `.groups` や `.group.N` は消去する。
 
-既存ADBパーサーを再利用する。実際の3.50.5ソルバーの混在G103A fixtureで、14,140三角形中2個のキャッシュ面積と頂点からの計算面積に約6～9%の差があったため、面積検証は少数かつ差15%以内の例外を許容する。広範または大きな不一致、節点範囲、非有限値、途中切断、余剰バイトなどは引き続き拒否する。原因の厳密な確定はしていない。形状座標、圧力、渦強度の変更は行わない。
+既存ADBパーサーを再利用する。公式 `WriteOutAerothermalDatabaseGeometry()` はキャッシュ面積とfloat32節点座標を別々に書く。従来の0.5%診断閾値を維持するが、G103A由来の15%・0.1%個数の拒否閾値を廃止する。面積差は警告（個数・最大相対差）であり、ファイル破損の証明ではない。非有限値、負面積、節点範囲、ヘッダーに存在する正Surface IDとComponent IDの不一致、途中切断・余剰バイトは拒否する。座標・圧力・保存面積を変更しない。幾何的な妥当性や面積の真値は保証しない。
 
 保存先を未作成のディレクトリに限定し、全ケースの検証後に一時ディレクトリから成果物を移動する。失敗時には一時ディレクトリを残す。`keep_intermediate_files=True` は明示的なデバッグ用。独自の保存モードや独立したCSV・JSONは導入しない。
+
+## 付加出力（v20261130.0）
+
+| 入力 | 出力 | 保存規則 |
+|---|---|---|
+| `NumberOfQuadTrees` | `.quad.cases`, `.case.N.quad.M.dat` | 最初のReはルート（ADBのケース番号）、その他はケース別（ネイティブ番号1） |
+| `NumberofSurveyPoints` | `.svy` | 最初のReはヘッダー1個・ケースブロック連結、その他はケース別 |
+| `Write2DFEMFile=1` | `.fem2d` | 全条件ケース別、元データのまま |
+| `WriteTecplotFile=1` | `.tec.dat` | 全条件ケース別、元データのまま |
+
+例（準備済み `.vspaero` 内の該当設定を置換・追加する。重複定義は禁止）：
+
+```text
+NumberofSurveyPoints = 2
+1 2.0 0.0 2.0
+2 3.0 1.0 2.0
+QuadTreeBufferLevels = 0
+NumberOfQuadTrees = 1
+1 2 0.25
+Write2DFEMFile = 1
+WriteTecplotFile = 1
+```
+
+ケース別ディレクトリは `case_outputs/case_000001/` 等。`group.attrs['CaseOutputs']` の `CaseID`、`ADBCaseID`（代表Re以外はnull）、`Files` と条件で対応付ける。追加出力が無ければ従来構成を維持する。全出力の存在、書式、レコード数・接続・有限性を検証してから公開する。SurveyのY/Zは公式書式 `%10.5f%10.5f` で隣接する場合も処理する。出力の物理的精度・Viewerでの表示検証は別途必要。公式APIはSurvey Pointsを0として生成するため、Surveyは準備済み入力で指定する。
+
+## 地面効果（準備済み入力CLIのみ・限定検証済みの実験的対応）
+
+`run_component_sweep(..., ground_height=H)` は正の有限なCG地上高H（モデル長さ単位）を指定する。`-groundheight` を公式CLIに渡し、回転・移動はソルバー自身が行う。指定AoAと内部AoA=0を分離する。全機・Group Polarの条件列は指定AoA、力・モーメントはネイティブ座標系。モーメント移送には実効CG `(X_cg,Y_cg,H)` を使用する。元Polarは全ケース個別保存。History/LOD/ADBはネイティブ内部AoAを維持し、ADBケースコメントも保持する。メタデータの `GroundEffect` および `CaseOutputs` を確認する。ヘッダーが一致しないADBを無理に連結しない。地上高一定、機体固定軸への逆変換なし。VSP3経由の自動設定引継ぎとModeはAPI実機検証ができないため従来どおり拒否する。
+
+## 維持する制約
+
+正の亜音速Mach（0 < M < 1）、Symmetry=0、Inlet/Nozzle/Rotor=0、安定微係数・非定常OFF、固定プロペラ、既存.groupsなし、VSPGEOM/ADB v3、API Wake反復3～255。Geomの対称コピー自体は禁止しない。Mach=0の内部補正、音速・超音速、Mode、VSP3地面効果は正式対応を保留する。既定係数比較許容誤差は変更しない。
 
 ## ソース根拠
 

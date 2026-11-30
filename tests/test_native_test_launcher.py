@@ -11,8 +11,10 @@ SPEC.loader.exec_module(runner)
 
 
 def test_native_marker_collects_without_importing_openvsp():
-    counts = {'native_vspaero': 8, 'native_openvsp': 9, 'native_solver': 2}
-    for mark, expected in counts.items():
+    required = {'native_vspaero': ('test_component_sweep_vsp3_api', 'adjoint'),
+                'native_openvsp': (),
+                'native_solver': ('test_component_sweep_native', 'test_component_sweep_additional_outputs')}
+    for mark, names in required.items():
         run = subprocess.run(
             [sys.executable, str(ROOT / 'tools/run_native_pytest.py'),
              '--marker', mark, '--list-only'],
@@ -20,7 +22,8 @@ def test_native_marker_collects_without_importing_openvsp():
         )
         assert run.returncode == 0, run.stderr
         nodeids = [line for line in run.stdout.splitlines() if line.strip()]
-        assert len(nodeids) == expected
+        assert nodeids and len(nodeids) == len(set(nodeids))
+        assert all(any(name in nodeid for nodeid in nodeids) for name in names)
         assert all('::test_' in name for name in nodeids)
         if mark == 'native_vspaero':
             assert any('adjoint' in name for name in nodeids)

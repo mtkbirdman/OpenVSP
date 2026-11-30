@@ -113,3 +113,59 @@ def test_control_input_requires_native_taglist(tmp_path):
     with pytest.raises(RuntimeError, match='Control groups require native'):
         cf.run_component_sweep(inputs/'smoke',tmp_path/'result',vspaero_binary=sys.executable,verbose=0)
     assert not (tmp_path/'result').exists()
+
+
+def test_additional_output_settings():
+    text = (FIXTURE/'smoke.vspaero').read_text()
+    text = text.replace('NumberofSurveyPoints = 0', 'NumberofSurveyPoints = 2\n1 2 0 2\n2 3 1 2')
+    text += '\nQuadTreeBufferLevels = 0\nNumberOfQuadTrees = 3\n1 1 2\n2 2 0.25\n3 3 0.5\n'
+    text = text.replace('Write2DFEMFile = 0', 'Write2DFEMFile = 1').replace('WriteTecplotFile = 0', 'WriteTecplotFile = 1')
+    settings, _ = cf._validate_setup(text)
+    result = cf._additional_settings(text, settings)
+    assert result == {'NumberOfQuadTrees': [(1.,2.),(2.,.25),(3.,.5)],
+                      'NumberofSurveyPoints': [(2.,0.,2.),(3.,1.,2.)],
+                      'Write2DFEMFile': True, 'WriteTecplotFile': True}
+    assert 'NumberOfQuadTrees = 3' in cf._set_conditions(text, {'AoA':[4.]})
+
+
+@pytest.mark.parametrize('old,new', [
+    ('NumberOfQuadTrees = 1','NumberOfQuadTrees = -1'),
+    ('NumberOfQuadTrees = 1','NumberOfQuadTrees = 2'),
+    ('NumberOfQuadTrees = 1','NumberOfQuadTrees = 0'),
+    ('1 2 0.25','1 4 0.25'),
+    ('1 2 0.25','1 2.0 0.25'),
+    ('1 2 0.25','1 2 nan'),
+    ('1 2 0.25','2 2 0.25'),
+    ('WriteTecplotFile = 0','WriteTecplotFile = 2'),
+    ('Write2DFEMFile = 0','Write2DFEMFile = 0\nWrite2DFEMFile = 1'),
+    ('NumberofSurveyPoints = 0','NumberofSurveyPoints = 1\n1 2 inf 3'),
+])
+def test_invalid_additional_setting(old,new):
+    text = (FIXTURE/'smoke.vspaero').read_text() + '\nNumberOfQuadTrees = 1\n1 2 0.25\n'
+    with pytest.raises(ValueError):
+        cf._validate_setup(text.replace(old,new))
+
+
+def test_additional_outputs_missing_is_error(tmp_path):
+    base = tmp_path/'smoke'
+    settings = {'NumberOfQuadTrees': [(2.,0.25)], 'NumberofSurveyPoints': [],
+                'Write2DFEMFile': False, 'WriteTecplotFile': False}
+    with pytest.raises(FileNotFoundError):
+        cf._collect_additional_outputs(base,tmp_path/'out'/'smoke',settings,1,1)
+
+
+def test_survey_retains_native_records_and_case_mapping(tmp_path):
+    base = tmp_path/'smoke'
+    final = tmp_path/'out'/'smoke'
+    final.parent.mkdir()
+    settings = {'NumberOfQuadTrees': [], 'NumberofSurveyPoints': [(2.,12345.,-12345.)],
+                'Write2DFEMFile': False, 'WriteTecplotFile': False}
+    # Y/Z fields are deliberately adjacent, as in CalculateVelocitySurvey.
+    line = f'{2.:10.5f} {12345.:10.5f}{-12345.:10.5f}    {1.:10.5f} {2.:10.5f} {3.:10.5f} '
+    src = base.with_suffix('.svy')
+    src.write_text(' X Y Z U V W \nCase: 1 \n'+line+'\n\n')
+    for i,adb_id in [(1,1),(2,2),(3,None)]:
+        assert cf._collect_additional_outputs(base,final,settings,i,adb_id)
+    assert final.with_suffix('.svy').read_text().count(line)==2
+    assert 'Case: 2' in final.with_suffix('.svy').read_text()
+    assert (final.parent/'case_outputs/case_000003/smoke.svy').read_bytes()==src.read_bytes()

@@ -146,8 +146,13 @@ def _read_table(path, header, *, required=()):
 
 def _check(actual, expected, label, atol, rtol):
     if not np.allclose(actual, expected, atol=atol, rtol=rtol):
-        diff = np.max(np.abs(np.asarray(actual)-np.asarray(expected)))
-        raise RuntimeError(f'{label}: mismatch (max absolute error {diff:.8g})')
+        a, e = np.broadcast_arrays(np.asarray(actual), np.asarray(expected))
+        diff = np.abs(a-e)
+        allowed = atol + rtol*np.abs(e)
+        idx = np.unravel_index(np.argmax(np.where(np.isfinite(diff), diff-allowed, np.inf)), diff.shape)
+        name = actual.index[idx[0]] if isinstance(actual, pd.Series) and a.ndim == 1 else idx
+        raise RuntimeError(f'{label}: mismatch at {name}: actual={a[idx]}, expected={e[idx]}, '
+                           f'absolute error={diff[idx]:.8g}, allowed={allowed[idx]:.8g}')
 
 
 def _group_rows(base, polar, components, refs, atol, rtol):
@@ -214,8 +219,13 @@ def _setup_values(text):
     values = {}
     for line in text.splitlines():
         m = re.match(r'^\s*([A-Za-z_][A-Za-z_0-9]*)\s*=\s*(.*?)\s*$', line)
-        if m and m[1] not in values:
-            values[m[1]] = m[2]
+        if m:
+            if m[1] in values and m[1] in {'Symmetry', 'VSP_StabilityType', 'NumberOfInlets', 'NumberOfNozzles',
+                    'NumberOfRotors', 'NumberOfTimeSteps', 'NumberOfQuadTrees', 'NumberofSurveyPoints',
+                    'Write2DFEMFile', 'WriteTecplotFile', 'QuadTreeBufferLevels', 'Sref', 'Bref', 'Cref',
+                    'X_cg', 'Y_cg', 'Z_cg', 'AoA', 'Beta', 'Mach', 'ReCref', 'NumberOfControlGroups'}:
+                raise ValueError(f'{m[1]}: duplicate setting')
+            values.setdefault(m[1], m[2])
     return values
 
 
@@ -239,16 +249,179 @@ def _set_conditions(text, conditions):
 
 def _validate_setup(text):
     settings = _setup_values(text)
-    for key in ('Symmetry', 'VSP_StabilityType', 'NumberofSurveyPoints', 'NumberOfInlets', 'NumberOfNozzles',
-                'NumberOfRotors', 'NumberOfQuadTrees', 'NumberOfTimeSteps', 'Write2DFEMFile', 'WriteTecplotFile'):
+    for key in ('Symmetry', 'VSP_StabilityType', 'NumberOfInlets', 'NumberOfNozzles',
+                'NumberOfRotors', 'NumberOfTimeSteps'):
         if float(settings.get(key, '0')) != 0:
             raise ValueError(f'Unsupported component sweep setting: {key}={settings[key]}')
+    _additional_settings(text, settings)
     if int(settings.get('NumberOfControlGroups', '0')) < 0:
         raise ValueError('Invalid NumberOfControlGroups')
     refs = {k: float(settings[k]) for k in ('Sref','Bref','Cref','X_cg','Y_cg','Z_cg')}
     if not all(map(math.isfinite, refs.values())) or min(refs[k] for k in ('Sref','Bref','Cref')) <= 0:
         raise ValueError('Invalid reference quantities')
     return settings, refs
+
+
+def _additional_settings(text, settings):
+    """Read the two native counted blocks and two output flags, without rewriting input."""
+    result = {}
+    lines = text.splitlines()
+    for key, width in (('NumberOfQuadTrees', 3), ('NumberofSurveyPoints', 4)):
+        count = int(settings.get(key, '0'))
+        if count < 0:
+            raise ValueError(f'{key}: negative count')
+        hits = [i for i, line in enumerate(lines) if re.match(rf'^\s*{key}\s*=', line)]
+        if len(hits) > 1:
+            raise ValueError(f'{key}: duplicate setting')
+        records = []
+        if hits:
+            for i, line in enumerate((line for line in lines[hits[0]+1:] if line.strip()), 1):
+                if i > count:
+                    if line.strip() and re.fullmatch(r'[-+0-9.eE \t]+', line.strip()):
+                        raise ValueError(f'{key}: surplus definition row')
+                    break
+                fields = line.split()
+                if len(fields) != width or int(fields[0]) != i:
+                    raise ValueError(f'{key}: invalid definition row {i}')
+                values = tuple(map(float, fields[1:]))
+                if not all(map(math.isfinite, values)) or (width == 3 and int(fields[1]) not in (1, 2, 3)):
+                    raise ValueError(f'{key}: invalid direction or coordinates at row {i}')
+                records.append(values)
+        if len(records) != count:
+            raise ValueError(f'{key}: missing definition rows')
+        result[key] = records
+    for key in ('Write2DFEMFile', 'WriteTecplotFile'):
+        value = int(settings.get(key, '0'))
+        if value not in (0, 1):
+            raise ValueError(f'{key}: expected 0 or 1')
+        result[key] = bool(value)
+    if 'QuadTreeBufferLevels' in settings and int(settings['QuadTreeBufferLevels']) < 0:
+        raise ValueError('QuadTreeBufferLevels: negative value')
+    return result
+
+
+def _collect_additional_outputs(casebase, finalbase, additional, case_id, adb_case_id):
+    """Validate native records, then retain every requested output before scratch cleanup."""
+    files = []
+    root = finalbase.parent
+    individual = root/'case_outputs'/f'case_{case_id:06d}'/finalbase.name
+    destination = finalbase if adb_case_id is not None else individual
+
+    def save(source, target):
+        source, target = Path(source), Path(target)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if target.exists():
+            if source.read_bytes() != target.read_bytes():
+                raise ValueError(f'Inconsistent native output: {target.name}')
+        else:
+            shutil.copy2(source, target)
+        files.append(target.relative_to(root).as_posix())
+
+    planes = additional['NumberOfQuadTrees']
+    if planes:
+        src = Path(f'{casebase}.quad.cases')
+        rows = src.read_text().splitlines()
+        if len(rows) != len(planes)+1 or int(rows[0]) != len(planes):
+            raise ValueError('Invalid .quad.cases plane count')
+        for i, (line, (direction, position)) in enumerate(zip(rows[1:], planes), 1):
+            index, direct, pos = map(float, line.split())
+            _check([index, direct, pos], [i, direction, position], 'QuadTree definition', 5.1e-7, 0)
+            data = Path(f'{casebase}.case.1.quad.{i}.dat')
+            with data.open() as f:
+                head = list(map(float, f.readline().split()))
+                if len(head) != 4 or not np.isfinite(head).all():
+                    raise ValueError(f'{data}: invalid QuadTree header')
+                _check(head[:2], [direction, position], 'QuadTree data plane', 5.1e-7, 0)
+                nodes, cells = map(int, f.readline().split())
+                if min(nodes, cells) < 0:
+                    raise ValueError(f'{data}: invalid counts')
+                for j in range(1, nodes+1):
+                    vals = list(map(float, f.readline().split()))
+                    if len(vals) != 8 or vals[0] != j or not np.isfinite(vals).all():
+                        raise ValueError(f'{data}: invalid node {j}')
+                for j in range(1, cells+1):
+                    vals = list(map(int, f.readline().split()))
+                    if len(vals) != 5 or vals[0] != j or not all(1 <= v <= nodes for v in vals[1:]):
+                        raise ValueError(f'{data}: invalid cell {j}')
+                if f.read().strip():
+                    raise ValueError(f'{data}: unexpected trailing records')
+            save(data, f'{destination}.case.{adb_case_id or 1}.quad.{i}.dat')
+        save(src, f'{destination}.quad.cases')
+
+    points = additional['NumberofSurveyPoints']
+    if points:
+        src = Path(f'{casebase}.svy')
+        lines = src.read_text().splitlines()
+        if not lines or lines[0].split() != ['X','Y','Z','U','V','W']:
+            raise ValueError('Invalid survey header')
+        records = [line for line in lines[1:] if line.strip()]
+        if len(records) != len(points)+1 or records[0].split() != ['Case:', '1']:
+            raise ValueError('Invalid survey case or point count')
+        for line, point in zip(records[1:], points):
+            # Native uses %10.5f%10.5f for Y/Z with no separator.
+            fields = re.findall(r'[+-]?\d+\.\d{5}', line)
+            if len(fields) != 6 or re.sub(r'[+-]?\d+\.\d{5}', '', line).strip():
+                raise ValueError('Invalid survey numeric record')
+            vals = list(map(float, fields))
+            if not np.isfinite(vals).all():
+                raise ValueError('Non-finite survey output')
+            _check(vals[:3], point, 'Survey point', 5.1e-6, 0)
+        target = Path(f'{destination}.svy')
+        if adb_case_id is None:
+            save(src, target)
+        else:
+            with target.open('a', encoding='utf-8') as f:
+                if adb_case_id == 1:
+                    f.write(lines[0]+'\n')
+                f.write(f'Case: {adb_case_id} \n'+'\n'.join(records[1:])+'\n\n\n')
+            files.append(target.relative_to(root).as_posix())
+
+    if additional['Write2DFEMFile']:
+        src = Path(f'{casebase}.fem2d')
+        lines = [line.strip() for line in src.read_text().splitlines() if line.strip()]
+        if not lines[0].startswith('NumberOfNodes:') or not lines[1].startswith('NumberOfTris:'):
+            raise ValueError('Invalid FEM2D header')
+        nodes, tris = (int(line.split(':')[1]) for line in lines[:2])
+        tri_start = 6+nodes
+        sol = lines.index('Solution Data')
+        if min(nodes, tris) <= 0 or lines[2:4] != ['Nodal data:', 'X, Y, Z'] or lines[4+nodes] != 'Tri data:' or sol < tri_start+tris or len(lines) != sol+2+tris:
+            raise ValueError('Invalid FEM2D record counts')
+        for i, line in enumerate(lines[4:4+nodes], 1):
+            vals = list(map(float, line.split()))
+            if len(vals) != 3 or not np.isfinite(vals).all():
+                raise ValueError(f'Invalid FEM2D node {i}')
+        for line in lines[tri_start:tri_start+tris]:
+            vals = list(map(float, line.split()))
+            if len(vals) != 9 or not np.isfinite(vals).all() or not all(v.is_integer() and 1 <= v <= nodes for v in vals[:3]):
+                raise ValueError('Invalid FEM2D triangle')
+        for i, line in enumerate(lines[sol+2:], 1):
+            vals = list(map(float, line.split()))
+            if len(vals) != 2 or vals[0] != i or not np.isfinite(vals).all():
+                raise ValueError('Invalid FEM2D solution')
+        save(src, f'{individual}.fem2d')
+
+    if additional['WriteTecplotFile']:
+        src = Path(f'{casebase}.tec.dat')
+        with src.open() as f:
+            if f.readline().strip() != 'VARIABLES=x,y,z,Cp':
+                raise ValueError('Invalid Tecplot variables')
+            match = re.match(r'ZONE N=(\d+), E=(\d+),', f.readline().strip())
+            if not match:
+                raise ValueError('Invalid Tecplot zone')
+            nodes, tris = map(int, match.groups())
+            if min(nodes, tris) <= 0 or f.readline().strip() != 'ZONETYPE=FETRIANGLE, DATAPACKING=BLOCK' or not f.readline().strip().startswith('SOLUTIONTIME'):
+                raise ValueError('Invalid Tecplot format')
+            for _ in range(3*nodes+tris):
+                if not math.isfinite(float(f.readline())):
+                    raise ValueError('Non-finite Tecplot value')
+            for _ in range(tris):
+                vals = list(map(int, f.readline().split()))
+                if len(vals) != 3 or not all(1 <= v <= nodes for v in vals):
+                    raise ValueError('Invalid Tecplot connectivity')
+            if f.read().strip():
+                raise ValueError('Unexpected Tecplot trailing records')
+        save(src, f'{individual}.tec.dat')
+    return files
 
 
 def read_group_polar(path):
@@ -275,11 +448,13 @@ def read_group_polar(path):
 
 
 def run_component_sweep(model_base, output_dir, *, vspaero_binary, ncpu=1, timeout=600,
-                        keep_intermediate_files=False, atol=1e-6, rtol=1e-5, verbose=1):
+                        keep_intermediate_files=False, atol=1e-6, rtol=1e-5, verbose=1, ground_height=None):
     """Run from a prepared .vspaero/.vspgeom/.vkey (optional .csf).
 
     The four sweep vectors are read from .vspaero. Output directory must not
-    exist. Returns (whole polar DataFrame, group polar DataFrame). No native
+    exist. ground_height is an explicit CG height in model length units;
+    when set, the native solver rotates the geometry and uses zero internal AoA.
+    Returns (whole polar DataFrame, group polar DataFrame). No native
     Results Manager IDs are created. A failed run preserves its scratch path.
     """
     base = Path(model_base).expanduser().resolve()
@@ -297,10 +472,17 @@ def run_component_sweep(model_base, output_dir, *, vspaero_binary, ncpu=1, timeo
         raise ValueError('Existing .groups input is unsupported; use fixed-wing steady input')
     setup = Path(f'{base}.vspaero').read_text(encoding='utf-8')
     settings, refs = _validate_setup(setup)
+    original_refs = refs.copy()
+    if ground_height is not None:
+        ground_height = float(ground_height)
+        if not math.isfinite(ground_height) or ground_height <= 0:
+            raise ValueError('ground_height must be positive and finite')
+        refs['Z_cg'] = ground_height
+    additional = _additional_settings(setup, settings)
     vectors = {k: _sequence([float(v) for v in settings[k].split(',')], k, k in ('Mach','ReCref'))
                for k in ('ReCref','Beta','Mach','AoA')}
     if any(m >= 1 for m in vectors['Mach']):
-        raise ValueError('Initial component sweep supports subsonic positive Mach only')
+        raise ValueError('Component sweep supports 0 < Mach < 1; transonic/supersonic group validation is not complete')
     components = read_vspaero_component_map(f'{base}.vkey', f'{base}.vspgeom')
     group_meta = [{'GroupID': int(gid), 'GeomID': str(rows.GeomID.iloc[0]),
                    'GeomName': str(rows.GeomName.iloc[0]), 'ComponentIDs': sorted(map(int, rows.ComponentID.unique()))}
@@ -313,6 +495,7 @@ def run_component_sweep(model_base, output_dir, *, vspaero_binary, ncpu=1, timeo
     work.mkdir()
     casebase = work/base.name
     finalbase = stage/base.name
+    case_id = None
     try:
         # Preserve the standard mesh sidecars as well as the mesh itself.
         # The solver consumes the native tag list, not just the .csf hinge file.
@@ -345,9 +528,14 @@ def run_component_sweep(model_base, output_dir, *, vspaero_binary, ncpu=1, timeo
             shutil.copy2(f'{base}.vsp3', f'{finalbase}.vsp3')
         all_rows, group_rows, adb_paths, unconverged = [], [], [], []
         header = None
+        case_outputs = []
         env = os.environ.copy()
         env['OMP_NUM_THREADS'] = str(int(ncpu))
         cases = list(itertools.product(*vectors.values()))
+        cli = [str(binary), '-omp', str(int(ncpu))]
+        if ground_height is not None:
+            cli.extend(['-groundheight', format(ground_height, '.17g')])
+        cli.append(base.name)
         # Polar order is Re/Beta/Mach/AoA; first Re also supplies standard
         # history, LOD and ADB. Native Sweep does not write these for extra Re.
         for case_id, (reynolds,beta,mach,alpha) in enumerate(cases, 1):
@@ -356,7 +544,7 @@ def run_component_sweep(model_base, output_dir, *, vspaero_binary, ncpu=1, timeo
             one = dict(ReCref=[reynolds], Beta=[beta], Mach=[mach], AoA=[alpha])
             Path(f'{casebase}.vspaero').write_text(_set_conditions(setup, one), encoding='utf-8')
             with (work/'solver.log').open('wb') as log:
-                subprocess.run([str(binary), '-omp', str(int(ncpu)), base.name], cwd=work,
+                subprocess.run(cli, cwd=work,
                                env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
                                timeout=timeout, check=True)
             h, table, raw = _read_table(f'{casebase}.polar', POLAR_COLUMNS)
@@ -367,17 +555,26 @@ def run_component_sweep(model_base, output_dir, *, vspaero_binary, ncpu=1, timeo
             elif h != header:
                 raise ValueError('Inconsistent polar headers')
             row = table.iloc[0]
-            _check(row[list(CONDITIONS)], [beta,mach,alpha,reynolds/1e6], 'Polar conditions', 5e-10, 1e-9)
+            solver_alpha = 0. if ground_height is not None else alpha
+            _check(row[list(CONDITIONS)], [beta,mach,solver_alpha,reynolds/1e6], 'Polar conditions', 5e-10, 1e-9)
             groups, iteration = _group_rows(casebase, row, components, refs, atol, rtol)
             _, hist, _ = _read_table(f'{casebase}.history', ('Iter','Mach','AoA','Beta'), required=COEFFICIENTS)
             _check(hist.iloc[-1][list(COEFFICIENTS)], row[list(COEFFICIENTS)], 'History vs polar', atol, rtol)
             _check([hist.iloc[-1]['Iter'], *hist.iloc[-1][['Mach','AoA','Beta']]],
-                   [iteration,mach,alpha,beta], 'History case and iteration', 5e-10, 1e-9)
+                   [iteration,mach,solver_alpha,beta], 'History case and iteration', 5e-10, 1e-9)
             residual = hist.iloc[-1]['Max_Residual']
             if float(settings.get('WakeIters','1')) > 0 and residual > math.log10(0.001*float(settings.get('NonLinearConvergenceFactor','1'))):
                 unconverged.append(case_id)
                 warnings.warn(f'Case {case_id}: nonlinear convergence threshold not met (log10 max residual={residual:g})', RuntimeWarning)
-            all_rows.append(next(line for line in raw if line.strip()))
+            native_row = next(line for line in raw if line.strip())
+            if ground_height is not None:
+                fields = native_row.split()
+                fields[POLAR_COLUMNS.index('AoA')] = format(alpha, '.17g')
+                all_rows.append(' '.join(fields))
+                for group in groups:
+                    group['AoA'] = alpha
+            else:
+                all_rows.append(native_row)
             group_rows.extend(groups)
             # Validate every source ADB, including those omitted by the Re policy.
             reader = _ADBReader(Path(f'{casebase}.adb'))
@@ -386,7 +583,10 @@ def run_component_sweep(model_base, output_dir, *, vspaero_binary, ncpu=1, timeo
             if len(infos) != 1:
                 raise ValueError('Expected one ADB case per CLI execution')
             info = infos[0]
-            _check([info.mach,info.alpha_deg,info.beta_deg], [mach,alpha,beta], 'ADB case conditions', 1e-7, 1e-9)
+            _check([info.mach,info.alpha_deg,info.beta_deg], [mach,solver_alpha,beta], 'ADB case conditions', 1e-7, 1e-9)
+            if ground_height is not None:
+                _check(hdr['refs'], [refs[k] for k in ('Sref','Cref','Bref','X_cg','Y_cg','Z_cg')],
+                       'ADB effective references', 1e-7, 1e-6)
             *_, n_control = _read_geometry(reader, hdr)
             _read_solution(reader, hdr, n_control, info)
             if reader.offset != len(reader.data):
@@ -409,6 +609,16 @@ def run_component_sweep(model_base, output_dir, *, vspaero_binary, ncpu=1, timeo
                             raise ValueError('Unexpected history case marker')
                     with Path(f'{finalbase}{ext}').open('a', encoding='utf-8') as f:
                         f.write(block.rstrip()+'\n\n')
+            files = _collect_additional_outputs(casebase, finalbase, additional, case_id,
+                                                adb_index if reynolds == vectors['ReCref'][0] else None)
+            if ground_height is not None:
+                native_polar = stage/'case_outputs'/f'case_{case_id:06d}'/(base.name+'.polar')
+                native_polar.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(f'{casebase}.polar', native_polar)
+                files.append(native_polar.relative_to(stage).as_posix())
+            if files:
+                case_outputs.append(dict(CaseID=case_id, ADBCaseID=adb_index if reynolds == vectors['ReCref'][0] else None,
+                                         Mach=mach, AoA=alpha, SolverAoA=solver_alpha, Beta=beta, ReCref=reynolds, Files=files))
             # Remove all per-case outputs before next run; no stale result reuse.
             if keep_intermediate_files:
                 debug = scratch/f'case_{case_id:06d}'
@@ -430,6 +640,15 @@ def run_component_sweep(model_base, output_dir, *, vspaero_binary, ncpu=1, timeo
                         ViscousCGMoment='not available in general', UnconvergedCaseIDs=unconverged,
                         SolverSHA256=hashlib.sha256(binary.read_bytes()).hexdigest(),
                         NCPU=int(ncpu))
+        if ground_height is not None:
+            metadata['GroundEffect'] = dict(Enabled=True, CGHeight=ground_height,
+                OriginalCG=[original_refs[k] for k in ('X_cg','Y_cg','Z_cg')],
+                SolverCG=[refs[k] for k in ('X_cg','Y_cg','Z_cg')],
+                CoefficientFrame='native solver axes', PolarAoA='requested', NativeADBAndHistoryAoA='solver')
+        if case_outputs:
+            metadata['AdditionalOutputs'] = {**additional, 'NumberOfQuadTrees': len(additional['NumberOfQuadTrees']),
+                                             'NumberofSurveyPoints': len(additional['NumberofSurveyPoints'])}
+            metadata['CaseOutputs'] = case_outputs
         gp = Path(f'{finalbase}.group.polar')
         with gp.open('w', encoding='utf-8') as f:
             f.write('# VSPAERO Component Group Polar\n# Metadata = '+json.dumps(metadata, ensure_ascii=False)+'\n')
@@ -451,7 +670,7 @@ def run_component_sweep(model_base, output_dir, *, vspaero_binary, ncpu=1, timeo
             raise FileExistsError(out)
         stage.rename(out)
     except Exception as exc:
-        raise RuntimeError(f'Component sweep failed; diagnostic files retained at {scratch}: {exc}') from exc
+        raise RuntimeError(f'Component sweep failed (CaseID={case_id}); diagnostic files retained at {scratch}: {exc}') from exc
     if keep_intermediate_files:
         print(f'Intermediate files retained at {scratch}')
     else:
@@ -481,6 +700,8 @@ def vsp_component_sweep(vsp3_path, alpha, mach, reynolds=(1e6,), *, beta=(0.,), 
         raise FileExistsError(out)
     vectors = dict(AoA=_sequence(alpha,'AoA'), Mach=_sequence(mach,'Mach',True),
                    ReCref=_sequence(reynolds,'ReCref',True), Beta=_sequence(beta,'Beta'))
+    if any(m >= 1 for m in vectors['Mach']):
+        raise ValueError('Component sweep supports 0 < Mach < 1; transonic/supersonic group validation is not complete')
     if vspaero_binary is None:
         vspaero_binary = os.getenv('VSPAERO_BINARY')
     if vspaero_binary is None:

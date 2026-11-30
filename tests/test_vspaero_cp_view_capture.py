@@ -245,3 +245,18 @@ def test_cube_all_four_views_show_geometry(tmp_path):
     assert (img[110:225, 500:735] != 255).any()   # left
     assert (img[350:470, 70:300] != 255).any()    # front
     assert (img[350:470, 500:735] != 255).any()   # isometric
+
+
+def test_area_difference_is_diagnostic_but_invalid_ids_are_rejected(tmp_path):
+    path = _make_adb(tmp_path, n_cases=1)
+    offset = 8*4 + 6*4 + 4 + 4 + 100 + 4
+    bits = bytearray(path.read_bytes())
+    bits[offset+24:offset+28] = struct.pack('<f', 20.)
+    path.write_bytes(bits)
+    with pytest.warns(RuntimeWarning, match='triangle area diagnostic'):
+        assert capture.read_adb_case(path).cp.size == 2
+    bits[offset+16:offset+20] = struct.pack('<i', 9999)
+    path.write_bytes(bits)
+    with pytest.warns(RuntimeWarning, match='triangle area diagnostic'):
+        with pytest.raises(capture.ADBFormatError, match='invalid surface/component'):
+            capture.read_adb_case(path)

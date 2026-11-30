@@ -226,3 +226,7 @@ From Pointの非対称モデルで外周・穴の向きと6方向の判定が期
 採用モデルは `Visibility_Nacelle.vsp3`（Fine、Tess_W=129、Tess_U=17、SectTess_U=17）。ファン面のSS_LINEは元U=15/23、LT（Umin側キャップの識別）。保存・再読込後のTheo/Wetタグ面積3.140566581799583 m²で確認した。生成後の正規化Uとは異なる。入口側と出口側をTO_FACEで閉じ、Negative Volumeは使用しない。
 
 実生成形状のサンプリング参照値は半角35.735170599°、立体角1.182965636951 sr。前方4八分空間の実測合計1.182618472374 sr（−0.02934697%）、全方向の値1.182697194355 sr。実測半径分布と理想設計曲線は異なる。前方合計は検証に限って使い、公開関数の全リングと全方向の値を変更しない。Negative Volumeを用いない場合にも極付近の偽可視4領域が再現された。今回の全領域のC++内部トレースは未実施。
+
+## コンポーネント荷重の付加出力と地面効果（v20261130.0）
+
+`VSP_Solver.C` の定常 `CalculateForces()` / `OutputForcesAndMomentsForGroup()` と、後続の `CalculateVelocitySurvey()`、`CalculateQuadTreeVelocitySurvey()`、`WriteFEM2DGeometry/Solution()`、`WriteOutTecPlotFile()` は別処理。追加出力の有無だけで荷重の定義を変更しない。`vspaero.C` の `DoGroundEffectsAnalysis_` は機体をCG回りに回転し、CGのZを指定高へ移動、内部AoAを0とする。原点基準の非粘性モーメントからCG基準への移送は、実効CGとネイティブの力を用いて `CM_G = CM_O - diag(Bref,Cref,Bref)^(-1) (r_G × CF_i)`。指定AoAで風軸変換を再実施しない。ADBのfloat32座標から再計算した面積と保存されたキャッシュ面積の差は構造破損とは独立した診断値であり、元データは保持する。

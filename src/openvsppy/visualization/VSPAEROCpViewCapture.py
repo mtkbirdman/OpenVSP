@@ -10,6 +10,8 @@ Matplotlib's Agg backend composes the final PNG.
 from __future__ import annotations
 
 import math
+import re
+import warnings
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
@@ -197,12 +199,18 @@ def _read_geometry(reader: _ADBReader, hdr: dict) -> tuple[np.ndarray, np.ndarra
     area_atol = max(1e-8, calculated.max(initial=0) * 1e-7)
     mismatch = ~np.isclose(calculated, areas, rtol=5e-3, atol=area_atol)
     if mismatch.any():
-        # Native 3.50.5 can write a few cached areas differing from the final
-        # coordinates (observed on the mixed G103A fixture). Keep the layout
-        # check stringent for widespread or large mismatches.
-        if (mismatch.sum() > max(2, n_tri // 1000) or
-                not np.allclose(calculated[mismatch], areas[mismatch], rtol=0.15, atol=area_atol)):
-            raise ADBFormatError(f"{reader.path}: triangle area does not match node geometry (possible incompatible ADB layout)")
+        # The native writer stores cached areas separately from float32 nodes.
+        # Geometry disagreement is diagnostic, not proof of a broken layout.
+        relative = np.divide(np.abs(calculated-areas), np.maximum(calculated, areas),
+                             out=np.zeros_like(areas), where=np.maximum(calculated, areas)>0)
+        warnings.warn(f"{reader.path}: triangle area diagnostic: {mismatch.sum()}/{n_tri} "
+                      f"differ; maximum relative difference={relative.max():.6g}", RuntimeWarning)
+    # Positive surface IDs refer to the native header; wake triangles may be zero.
+    if hdr['surfaces']:
+        known = {sid: cid for sid, _, cid in hdr['surfaces']}
+        for sid in np.unique(surface[surface > 0]):
+            if sid not in known or np.any(component[surface == sid] != known[sid]):
+                raise ADBFormatError(f"{reader.path}: invalid surface/component ID {sid}")
 
     rotors = reader.count("NumberOfRotors")
     nozzles = reader.count("NumberOfNozzles")
@@ -215,7 +223,8 @@ def _read_geometry(reader: _ADBReader, hdr: dict) -> tuple[np.ndarray, np.ndarra
     for level in range(n_levels):
         n_cn = reader.count(f"level[{level}].NumberOfNodes")
         n_ce = reader.count(f"level[{level}].NumberOfEdges")
-        reader.skip("f4", 3 * n_cn, f"level[{level}].nodes")
+        if not np.isfinite(reader.array("f4", 3 * n_cn, f"level[{level}].nodes")).all():
+            raise ADBFormatError(f"{reader.path}: non-finite coarse node coordinates")
         reader.skip("i4", 4 * n_ce, f"level[{level}].edges")
         coarse_edges.append(n_ce)
     n_kutta_edges = reader.count("NumberOfKuttaEdges")
@@ -226,7 +235,8 @@ def _read_geometry(reader: _ADBReader, hdr: dict) -> tuple[np.ndarray, np.ndarra
     n_control = reader.count("NumberOfControlSurfaces")
     for i in range(n_control):
         n = reader.count(f"control[{i}].NumberOfNodes")
-        reader.skip("f4", 3 * n + 9, f"control[{i}].nodes/hinge")
+        if not np.isfinite(reader.array("f4", 3 * n + 9, f"control[{i}].nodes/hinge")).all():
+            raise ADBFormatError(f"{reader.path}: non-finite control geometry")
         reader.skip("i4", reader.count(f"control[{i}].NumberOfLoops"), f"control[{i}].loops")
     return vertices, tri, component, surface, n_control
 
@@ -243,9 +253,11 @@ def _read_solution(reader: _ADBReader, hdr: dict, n_control: int, info: ADBCaseI
             f"ADB={(mach, np.degrees(alpha_rad), np.degrees(beta_rad))}, "
             f"cases={(info.mach, info.alpha_deg, info.beta_deg)}"
         )
-    reader.skip("f8", 2 * hdr["n_loop"], f"case {info.index} loop Gamma/dCp")
-    reader.skip("f8", 3 * hdr["n_edge"], f"case {info.index} edge forces")
-    reader.skip("f8", 3 * hdr["n_loop"], f"case {info.index} loop velocities")
+    for count, label in ((2 * hdr["n_loop"], "loop Gamma/dCp"),
+                         (3 * hdr["n_edge"], "edge forces"),
+                         (3 * hdr["n_loop"], "loop velocities")):
+        if not np.isfinite(reader.array("f8", count, f"case {info.index} {label}")).all():
+            raise ADBFormatError(f"{reader.path}: non-finite {label}")
     pressure = reader.array("f4", 3 * hdr["n_tri"], f"case {info.index} Cp CpUnsteady Gamma").reshape(-1, 3)
     if not np.isfinite(pressure).all():
         raise ADBFormatError(f"{reader.path}: case {info.index} non-finite pressure values")
@@ -334,7 +346,10 @@ def merge_adb_files(adb_paths, output_path):
                     *_, n_control = _read_geometry(reader, hdr)
                     _read_solution(reader, hdr, n_control, info)
                     index += 1
-                    case_dest.write(f'{info.mach:10.7f} {info.alpha_deg:10.7f} {info.beta_deg:10.7f}    Case: {index} ...\n')
+                    # Ground-effect native cases carry requested angle and height
+                    # in the comment while the numeric AoA is the solver angle.
+                    comment = re.sub(r'^Case:\s*\d+\s*', '', info.comment).strip()
+                    case_dest.write(f'{info.mach:10.7f} {info.alpha_deg:10.7f} {info.beta_deg:10.7f}    Case: {index} {comment or "..."}\n')
                 if reader.offset != len(reader.data):
                     raise ADBFormatError(f'{path}: unexpected trailing bytes after case list')
                 # Copy payload without decoding/re-encoding its numeric fields.

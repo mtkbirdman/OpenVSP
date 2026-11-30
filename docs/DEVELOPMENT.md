@@ -14,7 +14,7 @@
 ### 検証・コミット
 
 - 回帰試験は実際の統合先のコードベースを基準に行う。別の開発ベースでの合格件数を現在の合格件数とみなさない。試験が失敗した場合は原因を調査し、無根拠な許容値緩和・除外・削除を行わない。未実施のネイティブ検証は未実施と記録する。
-- 今回のランチャー試験では固定件数を検査しているため、ネイティブ試験の追加・削除時に期待件数も更新する。現在の収集数は `native_openvsp=9`、`native_vspaero=8`、`native_solver=2`。固定件数検査の一般的な再設計は別課題とする。
+- v20261130.0からランチャー試験は固定件数ではなく非空・重複なし・必須ノードIDの収集を確認する。
 - 既存の `main` ブランチを使用し、ブランチ分け、履歴書き換え、強制pushは行わない。変更目的の異なるコミットは分離し、Conventional Commitsを使用する。今回は `fix(tests): update native OpenVSP test count` と `feat: add geometry visibility analyses` を分ける。push前に差分・未pushコミットを確認する。
 - 文書には現行実装と検証範囲を反映する。過去の実測・既知の不合格は履歴として残す。今回のVisibilityと無関係な機能差の解消、文書全体の整合性改善は独立の作業として扱い、配布ZIP全体の上書きによって解消しない。
 
@@ -166,3 +166,7 @@ v20261128.6では一時診断 `tools/diagnose_visibility.py` と視認性専用�
 正規ベースはmain `08be2d4` の .8（128ファイル、SHA-256 `d63be1aaf37bfa28b63b8046dd949e8a1c4a66466c5c815559f87b03fa36267a`）。.9は検証専用でありコミットしない。利用者ログで .8 の全ファイル照合、mainとorigin/mainの一致、cleanを確認した。正式版では診断ZIPのFine候補をそのまま `examples/models/Visibility/Visibility_Nacelle.vsp3` に追加し、`tools/diagnose_nacelle.py` を .9 から撤去する。旧3 VSP3・全src・全testsは .8 と同一。画像・NPZ・CSV・ログ・Coarse候補は収録しない。生成・診断を再現する場合は .9 ZIP と当時の診断ZIPを参照する。現行版では一時スクリプトは実行できない。
 
 利用例Notebookはモデル名の選択でSet・評価点を設定する。既定はStraightDuct、Look Atは任意実行（既定False）のまま。公開API・全方向の生結果・無条件WARNINGは変更しない。統合前に .8 全追跡ファイルと作業ツリーを照合し、変更7ファイルと新規VSP3 1ファイルのみ反映する。mainのまま履歴変更なし。コミット例 `feat(examples): add validated nacelle visibility model`。Git反映およびWindowsでの完成版回帰試験は利用者が実施する。
+
+### v20261130.0 コンポーネント別6分力の制約適正化
+
+基準は利用者添付 `OpenVSP-main_v20261128.11.zip`。Git履歴は含まれずHEADは未確認。公式3.50.5のソルバーC++は変更しない。主な変更: `VSPAEROComponentForces.py`（設定・追加出力・実効CG・診断）、`VSPAEROCpViewCapture.py`（面積診断・構造検証・コメント保持）、`AnalysisVSPAERO.py`（未検証API設定の明示）、各対応テスト、Notebook、README・文書、pyprojectバージョン。Mode・超音速・VSP3地面効果の正式対応は保留。実測と未実施事項はVERIFICATION参照。

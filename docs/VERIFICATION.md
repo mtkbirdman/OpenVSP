@@ -346,3 +346,24 @@ Fineの偽可視Ring 0はAz 91.113970934〜95.098652048 deg、El 87.049967739〜
 正規ベース .8 の全src・tests・既存VSP3はバイト一致。新規VSP3 1件、変更7件（文書・Notebook・版番号）、削除0件（.8基準）。.9の一時スクリプトは撤去。未検証: 完成版Notebookのネイティブ全セル実行、完成版のWindows回帰、G2・連続CADの厳密検査、全ファン面・任意方向、CFD/構造、一般的なメッシュ収束性。既存他機能の文書差は別作業。
 
 作成環境Linuxの完成版 `python -m pytest -q`: **76 passed, 20 deselected in 12.12s**。Notebookのnbformatスキーマ・コード構文・4モデルの選択設定と参照ファイルの存在を確認。OpenVSPネイティブAPIは作成環境にないため、新たなネイティブ実行はしていない。
+
+## v20261130.0 コンポーネント別6分力の制約適正化
+
+基準: 添付 `OpenVSP-main_v20261128.11.zip`（SHA256 `19bbed54c6ec4527b848640b0d4add65f018261dd4d3b9ea86f948017c4d3a60`、Git HEAD不明）。添付 `OpenVSP-OpenVSP_3.50.5.zip` の `src/vsp_aero/Solver` を Linux 上で CMake / GCC 14、C++17、Release、OpenMP、最適化版ソルバーなしで無改修ビルドした。使用バイナリSHA256 `9198039376cf23390572507ed41536c0d3fd877a148934c0404f0168292c7aff`。配布物にバイナリは含めない。
+
+| 検証 | 結果 | 条件・備考 |
+|---|---|---|
+| 最終オフラインpytest | 90 passed, 22 deselected | 8.43秒。API・GUI・ネイティブ試験は既定の除外条件。 |
+| ネイティブCLI既存回帰＋付加出力 | 3 passed, 108 deselected | 182.91秒。既存smoke、既存コンポーネントSweep、新規付加出力試験（地面効果追加前の収集）。 |
+| 地面効果CLI | 1 passed, 3 deselected | 87.50秒。H=2.5、AoA=2/4°、QuadTree 1断面、CG移送、ネイティブAoA=0、形状差、ADBコメント、全39係数とCpを通常単点比較。 |
+| 付加出力4機能併用 | 合格 | G103A由来Mixed fixture、AoA=2/4°、Re=2.12/3.0百万、Mach=.0857102、Beta=0、WakeIters=1。Survey 2点、QuadTree 1断面、FEM2D・Tecplot有効。全4ケース保存、代表Re ADB 2ケース、同条件単点の39係数・Cp一致。 |
+| ADB面積 | 診断警告 | 14,140三角形中2個、最大相対差約8.6～9.0%。構造検証は合格。 |
+| 非線形収束 | 未達 | 上記のMixed fixtureはWake反復1回。機能検証用であり空力精度の証明ではない。 |
+| 超音速Mach=1.5 | 不合格・対応保留 | 同Mixed fixtureを公式CLIで試行。プロセス終了コード-9（SIGKILL）、Polarなし。強制終了の原因は未確定。Mach制約を維持。 |
+| VSP3 API・Mode・VSP3地面効果 | 未実施・対応保留 | OpenVSP Python API未導入。準備済みCLI地面効果は上記試験範囲のみ確認。 |
+| 公式Viewer、Notebook実行、Windows公式バイナリ | 未実施 | Viewerの命名規則・コメント読込はソース照合のみ。 |
+| 純VLM/Panel・非対称機・複数断面のネイティブ追加検証 | 未実施 | 複数断面の設定パーサーはオフライン試験済み。過去の実績と今回の再試験を区別する。 |
+
+ネイティブ結果は上記の各実行時点のコードで取得した。最終変更はエラーメッセージ・モジュールレベルのimport・文書・版番号であり、最終オフライン試験を再実行した。ネイティブ全件を最終ZIPで一括再実行したとは主張しない。
+
+再現: `VSPAERO_BINARY` を設定し `python -m pytest -q -m native_solver`。オフラインは `python -m pytest -q`。APIを導入した環境では既存 `native_vspaero` / `native_openvsp` を別途実行すること。今回の変更は全仕様の完遂ではなく、実測可能だった機能の実装・検証を優先した部分リリース。公式ViewerおよびAPIの受入条件は未完了であり、地面効果CLIは限定検証済みの実験的対応とする。

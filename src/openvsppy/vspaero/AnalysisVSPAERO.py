@@ -110,12 +110,12 @@ def vsp_sweep(
     if _prepare_component_sweep:
         for key in ('Symmetry', 'UseModeFlag'):
             if key not in compgeom_inputs or vsp.GetIntAnalysisInput(compgeom_name, key)[0]:
-                raise ValueError(f'Component sweep requires {key}=0')
+                raise ValueError(f'Component sweep requires {key}=0 (Mode/half-model API integration is not validated)')
         vsp.SetAnalysisInputDefaults('VSPAEROSweep')
         for key, required in (('Symmetry', 0), ('UseModeFlag', 0), ('GroundEffectToggle', 0),
                               ('PropBladesMode', vsp.VSPAERO_PROP_STATIC), ('UnsteadyType', vsp.STABILITY_OFF)):
             if vsp.GetIntAnalysisInput('VSPAEROSweep', key)[0] != required:
-                raise ValueError(f'Unsupported component sweep setting: {key}')
+                raise ValueError(f'Unsupported component sweep setting: {key}; native VSP3 integration not validated for this setting')
     if 'GeomSet' not in compgeom_inputs:
         raise RuntimeError(
             "VSPAEROComputeGeometry does not expose the 'GeomSet' input."

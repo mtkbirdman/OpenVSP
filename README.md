@@ -61,22 +61,9 @@ print(groups[["AoA", "GroupID", "CLtot", "CMiy"]])
 
 準備済みソルバー入力からは `run_component_sweep()`、保存したADBからは `capture_adb_cp_views()` を使用でき、OpenVSP Python APIは不要です。
 
-### コンポーネント別ステディ安定微係数
+### コンポーネント解析の付加出力（v20261130.0）
 
-```python
-from openvsppy.vspaero.VSPAEROComponentForces import vsp_component_stability
-
-stab, groups = vsp_component_stability(
-    "examples/models/G103A/G103A.vsp3",
-    alpha=2., beta=0., mach=0.0857102, reynolds=2.12e6,
-    ncpu=4, output_dir="results/G103A_stability",
-)
-print(groups.loc[groups.Coef == "CMm", ["GroupID", "Alpha", "q"]])
-```
-
-標準VSPAEROの `.stab` と独自 `.group.stab` を保存します。全機安定微係数は `stab.derivatives`、Geom別は `groups` で確認します。Geom別の力は**表面積分**であり、公式 `.stab` の後流積分力とは一致しません。モーメントはCG基準で、合計値にはLOD出力の丸め誤差を伴います。取得不能な粘性力は `NaN`。詳細・制約は [コンポーネント解析仕様](docs/component_forces.md#ステディ安定微係数) を参照してください。
-
-`NaN` は取得不能を表します。全Geomの値が必要な総和には `values.sum(min_count=len(values))` を使い、欠損を暗黙にゼロ扱いしないでください。保存済み結果を `read_group_stab(..., stab_path=...)` で照合する場合、利用目的に応じた全機モーメント差の絶対上限を `max_moment_error` で指定できます（保存ファイルの丸め誤差評価とは別の上限）。
+準備済み `.vspaero` の `NumberOfQuadTrees`、`NumberofSurveyPoints`、`Write2DFEMFile`、`WriteTecplotFile` を利用できます。全条件の要求出力を保存し、代表ReのQuadTreeはADBと同じケース番号に再付番します。準備済み入力では `run_component_sweep(..., ground_height=2.5)` による一定CG地上高のCLI解析にも実験的に対応しました（検証範囲は下記文書参照）。VSP3経由のMode・GroundEffect、Mach ≥ 1、半裁対称解析、推進・非定常・コンポーネント別安定微係数は未対応です。詳細は [コンポーネント解析仕様](docs/component_forces.md) と [検証記録](docs/VERIFICATION.md) を参照してください。
 
 ### CompGeomによる表面積・体積
 
