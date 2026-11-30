@@ -1,0 +1,156 @@
+# NASA High-Speed CRM — 全機モデル生成・実装仕様
+
+対象ベース: OpenVSP-main v20261130.0 / OpenVSP 3.50.5。本書は実装のベースラインであり、完成・検証済みモデルを宣言するものではない。
+
+## 1. 目的・対象
+
+NASA High-Speed CRM の公称1G巡航形状、WBNPH、iH=0°、実機スケール、m単位、NASA原点（X後方、Y右舷、Z上方）を、ネイティブのWING/FUSELAGE/STACK/BORで再構築する。垂直尾翼、ファン面、降着装置、翼端装置は追加しない。左右対称、基本5 Geom。公式CADの露出OMLとナセル内面を最優先し、内部補完形状・CAD修復は明示する。形状忠実度、編集性、解析適合性を別々に評価する。
+
+既存CRM-HSは近似モデル。XML上のVehicle名はB777-9x、FuselageGeom/WingGeom/WingBodyFairing/HTailGeom/VTailGeomの5 Geom。ナセル・パイロンなし。保存済み .vspaero の Sref=415.50831178037123、Cref=8.3533481148123858、Bref=59.275654533451188、Mach=0.6、Re=1e7。旧モデルを正解として用いない。既存のBoeing_777-9x_modは別モデルであり変更しない。
+
+## 2. ディレクトリの責務と目標構成
+
+```text
+OpenVSP-main/
+├── README.md
+├── docs/
+│   ├── CRM_HS.md                   # 本書：CRM固有の仕様・実行手順・近似方針
+│   ├── DEVELOPMENT.md              # 既存の開発・環境・テスト方針
+│   ├── THEORY.md                   # 既存の汎用理論
+│   └── VERIFICATION.md             # 検証実績と証拠へのリンク
+├── src/openvsppy/                  # 既存の汎用API、CRM専用ロジックを置かない
+├── examples/
+│   ├── models/
+│   │   ├── CRM-HS/                 # 完成時の正式モデル
+│   │   │   ├── README.md           # 利用法・出典・検証状況
+│   │   │   ├── CRM-HS.vsp3          # 正式版（合格後のみ公開）
+│   │   │   ├── data/
+│   │   │   │   ├── manifest.json   # 原典のURL、ハッシュ、単位、版、抽出設定
+│   │   │   │   ├── aircraft.json   # 基準量、モデル構成、許容値
+│   │   │   │   ├── wing.json       # 断面と点列
+│   │   │   │   ├── fuselage.json
+│   │   │   │   ├── horizontal_tail.json
+│   │   │   │   ├── nacelle.json
+│   │   │   │   └── pylon.json
+│   │   │   ├── validation/         # 正式な集計・比較図・判定
+│   │   │   └── view/               # 正式モデルの画像
+│   │   └── CRM-HS-legacy/          # 切替時に旧CRM-HSを一式移動
+│   └── notebooks/
+│       └── crm_hs/                 # 利用例（形状生成処理は重複実装しない）
+├── tools/
+│   ├── run_native_pytest.py         # 既存
+│   └── crm_hs/
+│       ├── extract_geometry.py     # OCP：公式CAD → データ
+│       ├── build_model.py          # OpenVSP：データ → VSP3 + 実測データ
+│       └── validate_geometry.py    # OCP/NumPy：公式CADとの照合
+├── tests/
+│   ├── test_crm_hs_data.py          # データと数学のオフライン試験
+│   └── test_crm_hs_native.py        # ネイティブAPIによる再生成・検証
+└── results/crm_hs/                 # Git対象外：作業用CAD、候補、メッシュ、ログ
+```
+
+上記は**完成時の目標構成**。今回の実装スナップショットでは旧ファイルを移動・上書きしない。公開切替は全機受入後の一括変更とする。旧 .vspaero/.polar/画像を新モデルへコピーしない。`CRM-HS-legacy/CRM-HS.vsp3`等、旧ベース名は保持する。内部参照は今回検索した .py/.ipynb/.md/.toml/.ps1 には見つからなかったが、リポジトリ外の利用者は移行が必要になる。新CRM-HSの従来パスは同じでも内容・Geom名・ID・座標・空力基準が変わるため破壊的変更と扱う。
+
+CAD/論文は大容量かつ再配布条件未確認のため、Git管理に含めず、利用者指定の外部ディレクトリまたは `results/crm_hs/reference/` に置く。抽出データ・モデル・比較図の公開も利用条件を確認してから行う。別個のpyproject、srcパッケージ、README/DEVELOPMENT/THEORY/VERIFICATIONの複製、独自のテストランナーは作らない。
+
+## 3. 入力・基準値
+
+- 原設計: Vassberg et al., AIAA 2008-6919, Table 1/2、p.7水平尾翼。
+- CAD問題: Taylor et al., AIAA 2016-3486（主対象はv03でありv04にそのまま適用しない）。
+- NASA配布: https://www.nasa.gov/common_research_model/high-speed-crm/geometry/ 。
+- STEPを抽出第一候補、IGESを相互検証に使用。追加のOriginal CAD Filesは翼根補完用に探索し、形状・スケール・版を確認する。
+
+基準ファイル（添付原本から今回計算したSHA256）:
+
+| ファイル | SHA256 |
+|---|---|
+| CRM03_DPW4_wbt_ih+0_n+p_v04.stp | e9fa944f0161587088d025a90d28b346467a44c667176e53ceee58e1c260ab3d |
+| CRM02_DPW4_wbt_ih0_np_v04_rev_barrel.igs | cd99b1184429d2002858cd2d9d98380d475824470ab9ebab88daf2480441f27b |
+
+基準量: Sref=383.6895552 m²、Bref=58.7629 m、Cref=7.00532 m、Mach=0.85、CL=0.50、Re=4e7。全機標準モーメント基準点は (33.67786, 0, 4.51993) m とし、原論文のYref=11.90625 mも別フィールドで保存する。物理的CGと同一とは主張しない。公称翼幅と外接最大翼幅を分ける。以下は前回のCAD調査による暫定参照値であり、抽出工程で再計算する: 全長64.36239 m、最大翼幅58.92031 m、全高8.78147 m、胴体円筒径6.1976 m、水平尾翼最大翼幅21.44397 m。旧VSP3の保存値から流用しない。前回の曲面積単純合計は測定条件による差が未解決のため正式濡れ面積として使用しない。
+
+## 4. 実装方法
+
+### extract_geometry.py
+
+OCP環境で実行。公式CADを読み、ハッシュ・単位・Face数・外接範囲・CADカーネル版を記録。Faceの分類は固定ファイルの初期マッピングと幾何学的署名（位置・面積・曲面種別等）を照合する。番号だけに依存しない。トリム済み面と基底面を区別し、外部露出、流路、内部補完、未判定を明示する。Sewing等は原本を変更せず別作業データとして記録する。
+
+mainの順序: 読込 → 分類 → 主翼 → 水平尾翼 → 胴体 → ナセル → パイロン → JSON保存。共通化するのは平面切断、曲線の点列化、正規化など複数部品に共通する実処理のみ。自動任意航空機分類は作らない。断面の単位変換は読み込み境界で一度だけ行う。
+
+### build_model.py
+
+OpenVSP 3.50.5環境で別プロセス実行。データ読込 → バージョン確認 → ClearVSPModel → 主翼 → 水平尾翼 → 胴体 → ナセル → パイロン → Setと基準量 → 保存 → 再読込 → 実測点列・メッシュ・結果保存。部品単位の生成関数は独立した責務として許容し、主翼と水平尾翼の共通WING生成を一本化する。`--component wing`等による単体試作と`--component all`による全機を同じ処理で構築する。正式版とは別の候補出力を用い、保存済みモデルからの増分編集は行わない。
+
+既存 `core.util.import_openvsp()`、`find_vspaero_settings_container()`、`find_container_parm()` 等は適所で使用する。既知の3.50.5固有Parm名には直接APIを使い、別の薄いsetterを増やさない。既存 `set_wing_section_driver_for_scaling()` は例外を抑制するため厳密な初期生成では直接 `SetDriverGroup()` と読み戻しを使用する。ネイティブ処理はバージョン確認・必要なParmの存在確認・設定値の読み戻し・形状点の実測を実施する。全点で同一の型変換や検証を繰り返さない。
+
+### validate_geometry.py
+
+CAD環境で実行。生成側の再読込済みVSP3から得た独立サンプル・部品ID・メッシュを受け取り、公式CADとの双方向距離を評価。OpenVSPの `ProjPnt01()` を使う評価はbuild側の実測処理に置き、逆方向はOCPで評価する。離散メッシュを使用する場合は三角形への最近接距離、メッシュ収束・誤差予算を明示（最近接頂点距離を真の曲面距離と混同しない）。比較対象を対応部品・露出状態で限定し、別部品や内部補完面への誤投影を防ぐ。独立評価点は生成点と分離。RMS、P50/P95/P99、サンプル最大、領域別誤差と比較図を出す。GUIの画像だけで合格にしない。
+
+### データ契約
+
+JSONは部品ごとに1ファイルを原則とし、各断面に station_m、LE/TE（翼の場合）、chord_m、twist_deg、断面の局所座標系、点列、後縁端点、source_face_signature、provenance（cad / literature / reconstructed）、exposure（exposed / flowpath / internal / unknown）を記録。胴体等は固有断面位置・中心・幅・高さ・方向・閉曲線点列を記録。翼型は翼弦基準の無次元点列。機体座標点と正規化点を混同しない。許容値と共通座標系はaircraft.jsonに一元化し、manifestに入力ハッシュ・処理版・CADカーネル版・補完理由を記録する。大規模点群は作業ディレクトリに保存し、必要に応じてNPZを使う。CSV/JSON/DATの三重管理は行わない。検証結果はJSONと必要なCSV、図のみ。
+
+## 5. 部品別仕様
+
+| 部品 | 初期方式 | 重要な実装・検証事項 |
+|---|---|---|
+| 主翼 | WING + XS_FILE_AIRFOIL | 21設計断面（0,.10,.15,.20,.25,.30,.35,.37,.40,.45,.50,.55,.60,.65,.70,.75,.80,.85,.90,.95,1）、必要な追加断面、Y一定切断、前縁はCAD境界、上下後縁中点、有限後縁厚、翼端キャップ、翼根補完 |
+| 水平尾翼 | 共通WING生成 | iH=0は絶対角0ではない。根約-2°、端約+1°（前回調査値）。2断面と6断面を比較、CAD基底面から抽出、シール露出を確認 |
+| 胴体 | FUSELAGE → 必要時STACK | 円筒はCIRCLE、他はXS_FILE_FUSE/XS_EDIT_CURVE。機首・尾部・フェアリングに密、内部欠落を補完。断面間のスキニングを確認 |
+| ナセル | BORの可否評価 → STACK_LOOP | 単一回転軸を全内外断面から推定し残差評価。リップ、流路、出口、断面面積、最小面積。パイロン接続部を補完、貫通を解析形状でも確認 |
+| パイロン | STACK → WING比較 | Z一定断面、曲線連結・隠れ部補完、主翼とナセルへの接合線評価、余分な露出なし |
+
+翼断面はCAD定義LEを原点、TE中点方向を翼弦軸、上面方向を断面法線として正規化する。実翼弦長はLE-TEの距離、角度は符号を明示。Span=sqrt(dY²+dZ²)、Dihedral=atan2(dZ,dY)、LE Sweep=atan2(dX,Span)を初期値とするが、VSP曲面座標で校正する。相対捩り・相対上反角OFF、上反角に合わせた断面回転OFF、XZ内捩りON、LE回転中心・Sweep位置0を試す。翼根断面をジオメトリ回転で表現する必要がある場合も二重回転を検出する。Capは標準→調整→追加断面の順。先に主翼単体で確立する。
+
+胴体断面はY=0鏡像を組み合わせて全周を構成し、胴体自身の対称コピーは作らない。翼・尾翼・ナセル・パイロンの左右対称はXZ面を基準とする。ナセルの局所軸は鏡像後にも確認する。各部品は初期段階で絶対配置し、不要な親子依存は作らない。フェアリング・シールが独立Geomになる場合は論理部品へのマッピングを保持する。
+
+補完優先順位: NASA Original CAD → 関連公開uCRM-9翼型（形状・正規化の整合を検証）→ 近傍外挿 → 諸元に適合する近似。内部補完が外部露出しないことを検証。外部OMLが欠落している場合は推定を公式形状と同一視しない。
+
+## 6. 既存機能の利用・依存関係
+
+- `geometry.AnalysisCompGeom.vsp_comp_geom(vsp, geom_set=..., geom_ids=...)`: 既存CompGeom結果を利用。Wet_Volの配分値は個別厳密体積ではない。独立ソリッドを公式CADが提供していないため体積は当初参考値。
+- `visualization.OpenVSPViewCapture.capture_vsp3_views(...)`: GUI撮影は既存関数を使用。現行シグネチャでは複数投影の共通縮尺を保証する引数がない。縮尺を数値検証に使う場合は別途校正済み正投影比較を行う。GUI未実行はMANUAL_REQUIRED。
+- `vspaero.VSPAEROComponentForces.vsp_component_sweep(...)`: 合格候補モデルを入力として全機/Group出力を検証。現在ロード中のモデルを置き換えるので別プロセス。出力ディレクトリは未作成のものを指定。Mach>=1非対応、遷音速の妥当性は未確立。初期smokeとMach0.85の試験は分離する。
+- `read_vspaero_component_map()` 等で実際のGroup IDを取得。Geom数や左右対称コピーからGroup数を決めつけない。粘性・合計CG基準モーメントなど既存機能の未対応は新規実装の合格条件としない。
+- `tools/run_native_pytest.py` と既存pytestマーカーを使用。CAD抽出の実ファイル統合試験は別途明示実行、標準オフライン試験はOCP/CAD/GUIを要求しない。
+
+既存汎用関数の改名・統合は今回行わない。CRM固有の関数をcore.utilに追加しない。汎用化は他のモデルでも同じ責務が実際に必要になった時点で行う。
+
+## 7. 実行インターフェース（実装済み・ネイティブ未試験）
+
+```powershell
+# CAD専用環境（OCPと依存版は実行確認後に固定）
+conda run -n crm-cad python tools/crm_hs/extract_geometry.py --step 'D:\CAD\CRM03_DPW4_wbt_ih+0_n+p_v04.stp' --iges 'D:\CAD\CRM02_DPW4_wbt_ih0_np_v04_rev_barrel.igs' --output results/crm_hs/data
+# OpenVSP専用環境
+$env:PYTHONPATH = (Resolve-Path '.\src').Path
+conda run -n vsppytools.3.50.5 python tools/crm_hs/build_model.py --data results/crm_hs/data --component wing --output results/crm_hs/wing_trial
+conda run -n crm-cad python tools/crm_hs/validate_geometry.py --step 'D:\CAD\CRM03_DPW4_wbt_ih+0_n+p_v04.stp' --data results/crm_hs/data --candidate results/crm_hs/wing_trial --output results/crm_hs/wing_validation
+# 同様に他部品を検証後、--component all で全機
+```
+
+CLIは上記の3段階を明示する。環境追加を既存OpenVSP利用者に強制しない。OCPをpyprojectの必須依存に追加しない。作業出力は既存の.gitignoreのresultsで除外。入力と出力の上書き事故を防ぐため出力ディレクトリ既存時は失敗させる。正式版への昇格は人間のレビュー後に行う。3本のCLIは収録済み。抽出済みデータを使う場合は `--data examples/models/CRM-HS/data` とする。抽出工程は省略可能だが、逆方向距離の検証には元STEPが必要。CAD環境の実測バージョンは Python 3.13.5、cadquery-ocp 7.9.3.1、NumPy 2.3.5、SciPy 1.17.0、Matplotlib 3.10.8。Windowsでの依存導入は未検証。
+
+## 8. V&Vと受入基準（暫定）
+
+全長・最大翼幅0.01%、全高・水平尾翼最大幅・胴体円筒径0.05%。主翼、尾翼、ナセル内外面、パイロンはRMS 5 mm / P95 15 mm / サンプルMax 30 mm、胴体は10/30/60 mm。両方向ごとに判定。翼弦長0.05%、翼型断面RMS 0.05%局所翼弦長、捩り0.05°、最大翼厚比0.05 percentage point、後縁厚誤差 max(原寸法5%,1 mm)、流路入口・出口・最小断面面積0.5%、左右鏡像対応点0.1 mm。正式濡れ面積は露出分類・積分収束後に0.5%を暫定目標とする。前縁、後縁、翼端、リップ、接合線を別途検証。測定の離散化誤差は目標誤差より十分小さくし、感度を記録する。閾値はNASA公式公差ではない。変更は理由と承認を記録し、合格させる目的の事後変更は禁止。
+
+試験ゲート: (0)入力・CAD分類・寸法・ハッシュ、(1)主翼単体、(2)尾翼、(3)胴体、(4)WBT接合、(5)ナセル、(6)パイロン、(7)WBNPH全機・左右対称、(8)CompGeom/CFD Mesh/VSPAERO Geometry/6分力smoke、(9)保存・再読込・画像目視・公開切替。形状合格と解析機能合格を分ける。空力の物理妥当性（M0.85衝撃波・造波抵抗など）は独立研究。各試験でPASS/FAIL/NOT_RUN/NOT_VERIFIED/MANUAL_REQUIRED/TIMEOUT/NOT_APPLICABLEを記録する。
+
+オフライン試験: 単位、翼型の正規化と逆変換、捩り符号、後縁厚、対称座標、出典・ハッシュと補完ラベル、誤差集計。小さな合成データで実施。ネイティブ試験: パラメータ設定、保存・再読込、正解座標への投影、全機Geom/Set/手動基準量、貫通流路、CompGeom、Group対応。ネイティブ実行は独立プロセス、タイムアウト・ログ保持。CADの全データを標準テストの必須fixtureにしない。
+
+## 9. 変更管理と完成条件
+
+公開切替時に旧CRM-HS一式をCRM-HS-legacyへ移動し、新版をCRM-HSに配置する。旧解析結果・画像を新版の実績と誤認させない。Boeing_777-9x_mod、Visibility、コンポーネント6分力の既存実装は無関係なため変更しない。READMEには生成手順・利用法へのリンク、VERIFICATIONには実際に完了した試験とログへのリンクだけを追加する。新しい正式モデルを登録するまではパッケージ版番号を進めない。ZIPの .1 は実装スナップショット番号であり、正式モデルの版ではない。
+
+完成条件: 公式入力・抽出データ・生成コードから全機を再生成可能、全機形状の合否根拠、ナセルの内外面と解析用貫通の確認、既存VSP APIで再読込・解析、正式図の目視、未検証/近似/補完箇所の説明。ネイティブ実行なしに「検証済み」としない。
+
+## 10. 実装スナップショット v20261130.1 の実績と残課題
+
+3本のCLI、61面の幾何学的識別情報 `tools/crm_hs/face_signatures.json`、抽出済み5部品データと独立CAD評価点 `reference_samples.npz`、オフライン・ネイティブ試験を収録した。元CAD・論文のバイナリは収録していない。既存の汎用Python API、旧モデル、既存解析結果は変更していない。
+
+実ファイルのCAD抽出は完了。STEP/IGES各61面の外接座標対応を確認したが、厳密な曲面間距離・露出分類は未確定。主翼26断面、水平尾翼11断面、胴体95断面、ナセル内外面各41リングおよびリップ25リング、パイロン27断面を収録。主翼根の2断面、胴体の一部およびパイロン閉断面は補完候補であり、公式形状の確定値ではない。ナセルの共通直線軸への中心最大偏差は54.55 mmで、BOR合否は未確定。現実装ではSTACK_LOOPを試作候補とする。出口接続、シール、各部品の内部/露出判別、局所形状・面積・接合検証、サンプリング収束は残課題。
+
+実行環境にOpenVSP 3.50.5ネイティブAPIがないため、VSP3生成、パラメータ読み戻し、再読込、双方向VSP/CAD距離、CompGeom、CFD Mesh、VSPAERO、6分力、実モデル画像確認は未実施。CFD Mesh・VSPAERO・局所受入検査の自動化も未完成。検証CLIは診断値のみを出し、正式合格を自動宣言しない。既存のCRM-HS.vsp3は旧近似モデルのまま。候補生成後に主翼から順次確認する。
+
+詳細な実測値・状態・ログは [検証記録](../examples/models/CRM-HS/validation/README.md) に記載する。

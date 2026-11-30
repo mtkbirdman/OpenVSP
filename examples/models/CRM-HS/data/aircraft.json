@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "units": "m",
+  "coordinates": "NASA X aft, Y starboard, Z up",
+  "configuration": "WBNPH",
+  "ih_deg": 0.0,
+  "reference": {
+    "Sref": 383.6895552,
+    "bref": 58.762899999999995,
+    "cref": 7.00532,
+    "Xcg": 33.67786,
+    "Ycg": 0.0,
+    "Zcg": 4.51993,
+    "original_Yref_m": 11.90625,
+    "mach": 0.85,
+    "cl": 0.5,
+    "re": 40000000.0
+  },
+  "bbox_m": [
+    2.349499982512446,
+    -4.705832203195524e-07,
+    -0.06571522566000763,
+    66.71189447909084,
+    29.460153734866367,
+    8.715756146694861
+  ],
+  "names": {
+    "wing": "Main Wing",
+    "horizontal_tail": "Horizontal Tail",
+    "fuselage": "Fuselage",
+    "nacelle": "Nacelle",
+    "pylon": "Pylon"
+  },
+  "tolerances_m": {
+    "wing": [
+      0.005,
+      0.015,
+      0.03
+    ],
+    "horizontal_tail": [
+      0.005,
+      0.015,
+      0.03
+    ],
+    "fuselage": [
+      0.01,
+      0.03,
+      0.06
+    ],
+    "nacelle": [
+      0.005,
+      0.015,
+      0.03
+    ],
+    "pylon": [
+      0.005,
+      0.015,
+      0.03
+    ]
+  },
+  "dimension_tolerances": {
+    "length": 0.0001,
+    "span": 0.0001,
+    "height": 0.0005,
+    "tail_span": 0.0005,
+    "barrel_diameter": 0.0005
+  },
+  "local_tolerances": {
+    "chord_relative": 0.0005,
+    "airfoil_rms_relative": 0.0005,
+    "twist_deg": 0.05,
+    "thickness_ratio": 0.0005,
+    "te_relative": 0.05,
+    "te_absolute_m": 0.001,
+    "flow_area_relative": 0.005,
+    "symmetry_m": 0.0001,
+    "wet_area_relative": 0.005
+  },
+  "barrel_diameter_m": 6.1975999999999996,
+  "tail_span_m": 21.443972692014725
+}
