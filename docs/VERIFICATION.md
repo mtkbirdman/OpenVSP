@@ -398,3 +398,20 @@ Fineの偽可視Ring 0はAz 91.113970934〜95.098652048 deg、El 87.049967739〜
 数値ゲートは有限精度出力からの復元に関する保守的な制約であり、物理モデルの精度保証ではない。旧版における粘性力の非再現性やアクセス違反を補正したものではない。ユーザー環境のWindows改修版ネイティブ再実行、OpenVSP APIによるG103A自由Wake OFF/ON（AoA=2/4°）、公式Viewer、Notebook全セル実行は未実施。API試験は追加済みだがOpenVSP APIが作成環境にないため実行していない。Mode・超音速・VSP3地面効果・非定常・推進系等の制約は維持。準備済み地面効果は実験的対応のまま。
 
 既存Mixed回帰（`test_component_sweep_native`, `test_component_sweep_additional_outputs`, `test_component_sweep_ground_height`）: 3 passed, 8 deselected, 28 warnings, 262.25秒。3試験の実行開始後、初回H1判定の丸め余裕の厳密化、補正メタデータ読込検査等を追加した。最終オフライン141件および新規ネイティブ8件を再実行したが、既存Mixed3件の最終コードでの一括再実行は行っていない。既存MixedはWakeIters=1であり初期化漏れ補正を必要としない条件。Windowsでの既存独立実行間比較が将来も安定することを保証しない。
+
+## CRM-HS v20261130.3 — 断面確保・独立生成・検証改訂
+
+基準は `OpenVSP-main_v20261130.2.zip`。旧版Windows診断で主翼生成・保存は成功、全機胴体生成は手動中断。C++断面挿入の動作に合わせた仮断面配置、部品別プロセス、保存・再開、タイムアウト、分類別誤差評価を実装した。原本CAD、抽出データ、正式モデル、汎用API、Wake Correctionは保持。
+
+| 検証 | 実績 |
+|---|---|
+| 標準オフラインpytest | 150 passed, 38 deselected (14.53秒) |
+| 断面確保（模擬API） | 95 FUSELAGE / 106 STACK：重複なし |
+| 露出分類（合成閉殻・開殻・穴のある閉殻） | PASS |
+| パイプライン失敗継続・再開・入力指紋 | PASS（模擬ビルド） |
+| 子プロセスタイムアウト | PASS（非ネイティブの実プロセス） |
+| 旧主翼誤差再集計 | 旧summaryと一致。新モデルの生成結果ではない |
+| 新版OpenVSPネイティブ形状・計算時間・統合 | NOT_RUN |
+| 厳密なOML分類・局所形状・解析適合性 | NOT_VERIFIED / NOT_RUN |
+
+証拠・手順は [CRM-HS検証記録](../examples/models/CRM-HS/validation/README.md) と [実装仕様](CRM_HS.md) を参照。全機受入はNOT_VERIFIED。

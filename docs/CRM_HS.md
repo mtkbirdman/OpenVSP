@@ -1,6 +1,6 @@
 # NASA High-Speed CRM — 全機モデル生成・実装仕様
 
-対象ベース: OpenVSP-main v20261130.0 / OpenVSP 3.50.5。本書は実装のベースラインであり、完成・検証済みモデルを宣言するものではない。
+対象ベース: OpenVSP-main v20261130.2 / OpenVSP 3.50.5。v20261130.3 は CRM 生成・診断の改訂スナップショット。本書は実装のベースラインであり、完成・検証済みモデルを宣言するものではない。
 
 ## 1. 目的・対象
 
@@ -79,7 +79,7 @@ mainの順序: 読込 → 分類 → 主翼 → 水平尾翼 → 胴体 → ナ�
 
 ### build_model.py
 
-OpenVSP 3.50.5環境で別プロセス実行。データ読込 → バージョン確認 → ClearVSPModel → 主翼 → 水平尾翼 → 胴体 → ナセル → パイロン → Setと基準量 → 保存 → 再読込 → 実測点列・メッシュ・結果保存。部品単位の生成関数は独立した責務として許容し、主翼と水平尾翼の共通WING生成を一本化する。`--component wing`等による単体試作と`--component all`による全機を同じ処理で構築する。正式版とは別の候補出力を用い、保存済みモデルからの増分編集は行わない。
+OpenVSP 3.50.5環境で別プロセス実行。データ読込 → バージョン確認 → ClearVSPModel → 主翼 → 水平尾翼 → 胴体 → ナセル → パイロン → Setと基準量 → 保存 → 再読込 → 実測点列・メッシュ・結果保存。部品単位の生成関数は独立した責務として許容し、主翼と水平尾翼の共通WING生成を一本化する。`--component wing`等は単体試作。v20261130.3以降の`--component all`は`--parts`で指定した独立生成済み5部品を統合する。通常は`run_pipeline.py`を使用する。正式版とは別の候補出力を用い、保存済みモデルからの増分編集は行わない。
 
 既存 `core.util.import_openvsp()`、`find_vspaero_settings_container()`、`find_container_parm()` 等は適所で使用する。既知の3.50.5固有Parm名には直接APIを使い、別の薄いsetterを増やさない。既存 `set_wing_section_driver_for_scaling()` は例外を抑制するため厳密な初期生成では直接 `SetDriverGroup()` と読み戻しを使用する。ネイティブ処理はバージョン確認・必要なParmの存在確認・設定値の読み戻し・形状点の実測を実施する。全点で同一の型変換や検証を繰り返さない。
 
@@ -117,19 +117,54 @@ JSONは部品ごとに1ファイルを原則とし、各断面に station_m、LE
 
 既存汎用関数の改名・統合は今回行わない。CRM固有の関数をcore.utilに追加しない。汎用化は他のモデルでも同じ責務が実際に必要になった時点で行う。
 
-## 7. 実行インターフェース（実装済み・ネイティブ未試験）
+## 7. 実行インターフェース（v20261130.3）
+
+Windows PowerShell、既存の `crm-cad` と `vsppytools.3.50.5` を使用する。作業ディレクトリはリポジトリのルート。v20261130.1 の実行で既に公式CADから抽出したデータは再利用可能である。次の例は前回の実行結果を使用する。
 
 ```powershell
-# CAD専用環境（OCPと依存版は実行確認後に固定）
-conda run -n crm-cad python tools/crm_hs/extract_geometry.py --step 'D:\CAD\CRM03_DPW4_wbt_ih+0_n+p_v04.stp' --iges 'D:\CAD\CRM02_DPW4_wbt_ih0_np_v04_rev_barrel.igs' --output results/crm_hs/data
-# OpenVSP専用環境
-$env:PYTHONPATH = (Resolve-Path '.\src').Path
-conda run -n vsppytools.3.50.5 python tools/crm_hs/build_model.py --data results/crm_hs/data --component wing --output results/crm_hs/wing_trial
-conda run -n crm-cad python tools/crm_hs/validate_geometry.py --step 'D:\CAD\CRM03_DPW4_wbt_ih+0_n+p_v04.stp' --data results/crm_hs/data --candidate results/crm_hs/wing_trial --output results/crm_hs/wing_validation
-# 同様に他部品を検証後、--component all で全機
+$repo = Join-Path $HOME 'OneDrive\Documents\OpenVSP'
+Set-Location -LiteralPath $repo
+$step = Join-Path $HOME 'Downloads\CRM03_DPW4_wbt_ih+0_n+p_v04.stp'
+$iges = Join-Path $HOME 'Downloads\CRM02_DPW4_wbt_ih0_np_v04_rev_barrel.igs'
+$data = Join-Path $repo 'results\crm_hs\CRM_HS_v20261130.1_retry_20261130_223312_139\data'
+# 前回の data がなければ収録済み抽出データを使う。
+if (-not (Test-Path -LiteralPath "$data\manifest.json")) {
+    $data = Join-Path $repo 'examples\models\CRM-HS\data'
+}
+# CADの再抽出が必要な場合だけ、新しい出力ディレクトリを指定して実行する。
+# conda run --no-capture-output -n crm-cad python -u tools/crm_hs/extract_geometry.py --step $step --iges $iges --output results/crm_hs/data_new
+$conda = Join-Path $HOME 'miniconda3\Scripts\conda.exe'
+$cadPython = Join-Path $HOME 'miniconda3\envs\crm-cad\python.exe'
+$run = Join-Path $repo ('results\crm_hs\CRM_HS_v20261130.3_' + (Get-Date -Format 'yyyyMMdd_HHmmss_fff'))
+$oldReport = $env:CONDA_REPORT_ERRORS
+try {
+    $env:CONDA_REPORT_ERRORS = 'false'
+    & $conda run --no-capture-output -n vsppytools.3.50.5 python -u tools/crm_hs/run_pipeline.py `
+        --data $data --step $step --output $run --components all `
+        --cad-python $cadPython --cad-conda-env crm-cad --conda-exe $conda `
+        --grid 65 --reverse-count 500 --heartbeat 30 --build-timeout 900 --validate-timeout 1800
+    $exitCode = $LASTEXITCODE
+} finally {
+    $env:CONDA_REPORT_ERRORS = $oldReport
+    if (Test-Path -LiteralPath $run) {
+        $zip = Join-Path $HOME ('Downloads\' + (Split-Path -Leaf $run) + '.zip')
+        Compress-Archive -LiteralPath $run -DestinationPath $zip -CompressionLevel Optimal
+        Write-Host "Result ZIP: $zip"
+    }
+}
+Write-Host "Pipeline exit code: $exitCode"
 ```
 
-CLIは上記の3段階を明示する。環境追加を既存OpenVSP利用者に強制しない。OCPをpyprojectの必須依存に追加しない。作業出力は既存の.gitignoreのresultsで除外。入力と出力の上書き事故を防ぐため出力ディレクトリ既存時は失敗させる。正式版への昇格は人間のレビュー後に行う。3本のCLIは収録済み。抽出済みデータを使う場合は `--data examples/models/CRM-HS/data` とする。抽出工程は省略可能だが、逆方向距離の検証には元STEPが必要。CAD環境の実測バージョンは Python 3.13.5、cadquery-ocp 7.9.3.1、NumPy 2.3.5、SciPy 1.17.0、Matplotlib 3.10.8。Windowsでの依存導入は未検証。
+個別部品のみを実行する場合は `--components fuselage` 等を指定する。タイムアウトは秒単位、検証の全機段階のみ部品上限の5倍。`--resume` は同一 `$run` を指定し、入力全ファイル・生成コード・grid・モデルとサンプルのSHA256が一致する部品だけを再利用する。検証は再実行し、以前の出力・ログ・マニフェストは `.previousN` 等で保持する。形状診断がFAILでもプロセスが正常終了すれば他部品の診断を続ける。生成できなかった部品があれば統合しない。コンソールはステージとハートビート、各 `logs/build_*.log` は断面/API単位のSTART/END、`components/<part>/timings.csv` は完了したAPIの時間を記録する。別のPowerShellで `Get-Content -LiteralPath '<log path>' -Tail 20 -Wait` を実行すれば処理位置を確認できる。ハートビートだけで正常進捗とは判断しない。
+
+単体生成CLIも利用可能:
+
+```powershell
+conda run --no-capture-output -n vsppytools.3.50.5 python -u tools/crm_hs/build_model.py --data $data --component fuselage --output results/crm_hs/fuselage_trial --grid 65
+conda run --no-capture-output -n crm-cad python -u tools/crm_hs/validate_geometry.py --step $step --data $data --candidate results/crm_hs/fuselage_trial --output results/crm_hs/fuselage_validation --reverse-count 500
+```
+
+全機を手動統合する場合は5つの単体候補がある親フォルダを `build_model.py --component all --parts <components>` に渡す。旧 `--component all` の逐次一括生成は廃止。v20261130.1 の候補は新しい入力・サンプル指紋を持たないため新CLIの再利用対象外（旧結果はそのまま保全）。CAD再抽出は不要だが元STEPは形状検証に必要。新規出力は上書きしない。OCPを既存OpenVSP環境やpyprojectの必須依存に追加しない。
 
 ## 8. V&Vと受入基準（暫定）
 
@@ -141,7 +176,7 @@ CLIは上記の3段階を明示する。環境追加を既存OpenVSP利用者に
 
 ## 9. 変更管理と完成条件
 
-公開切替時に旧CRM-HS一式をCRM-HS-legacyへ移動し、新版をCRM-HSに配置する。旧解析結果・画像を新版の実績と誤認させない。Boeing_777-9x_mod、Visibility、コンポーネント6分力の既存実装は無関係なため変更しない。READMEには生成手順・利用法へのリンク、VERIFICATIONには実際に完了した試験とログへのリンクだけを追加する。新しい正式モデルを登録するまではパッケージ版番号を進めない。ZIPの .1 は実装スナップショット番号であり、正式モデルの版ではない。
+公開切替時に旧CRM-HS一式をCRM-HS-legacyへ移動し、新版をCRM-HSに配置する。旧解析結果・画像を新版の実績と誤認させない。Boeing_777-9x_mod、Visibility、コンポーネント6分力の既存実装は無関係なため変更しない。READMEには生成手順・利用法へのリンク、VERIFICATIONには実際に完了した試験とログへのリンクだけを追加する。CRM専用ツールの更新では汎用パッケージの版番号を変更しない。ZIPの .3 は実装スナップショット番号であり、正式モデルの版ではない。
 
 完成条件: 公式入力・抽出データ・生成コードから全機を再生成可能、全機形状の合否根拠、ナセルの内外面と解析用貫通の確認、既存VSP APIで再読込・解析、正式図の目視、未検証/近似/補完箇所の説明。ネイティブ実行なしに「検証済み」としない。
 
@@ -154,3 +189,20 @@ CLIは上記の3段階を明示する。環境追加を既存OpenVSP利用者に
 実行環境にOpenVSP 3.50.5ネイティブAPIがないため、VSP3生成、パラメータ読み戻し、再読込、双方向VSP/CAD距離、CompGeom、CFD Mesh、VSPAERO、6分力、実モデル画像確認は未実施。CFD Mesh・VSPAERO・局所受入検査の自動化も未完成。検証CLIは診断値のみを出し、正式合格を自動宣言しない。既存のCRM-HS.vsp3は旧近似モデルのまま。候補生成後に主翼から順次確認する。
 
 詳細な実測値・状態・ログは [検証記録](../examples/models/CRM-HS/validation/README.md) に記載する。
+
+
+## 11. v20261130.3 の改訂（v20261130.1 Windows実行に対する対策）
+
+### 原因と対策
+
+v20261130.1 の Windows 実行（添付 `CRM_HS_v20261130.1_retry_20261130_223312_139.zip`）は CAD抽出・主翼生成を完了、全機胴体処理を約26分後に手動中断。自然クラッシュと断定しない。主翼 CAD→VSP RMS 1.928 mm、P95 2.837 mm、Max 44.800 mm。逆方向RMS 1.162 mは主翼根側に集中したが、単純Y閾値で除外しない。翼胴接合と翼端に実際の局所誤差が残る。
+
+- `allocate_sections`：OpenVSP 3.50.5 `FuselageGeom.cpp::InsertXSec` の中間挿入と直前断面コピーを踏まえ、最大の有効区間を二分する。鼻先POINTを仮ellipseへコピーしないよう最初の区間を候補から除外する（最終CAD位置は変更しない）。STACKは `StackGeom.cpp::InsertXSec` の相対位置コピーを利用し、STACK_FREEの既定の正XDelta内側ellipseをコピー、XAbsで仮位置の単調性を検証。WINGは従来のSplitWingXSecを維持。
+- FUSELAGEはFUSE_FREEで全位置をまとめて設定し、確定後に断面形状・点列を設定。7円形断面はネイティブSetXSecWidthHeightを維持。最後にFUSE_MONOTONICとTess_Wを設定、読み戻す。STACKは全絶対位置を設定し、断面形状・点列を設定、ナセルのみSTACK_LOOPへ。隣接リング中心の重複を拒否し、意図された始終点一致は許容する。内在するAPI更新を省略できるとは仮定しない。
+- `assign_parms`/`check_parms`で既存`set_checked`の責務を分離し、FUSELAGE/STACKは必要境界で`UpdateGeom`、WINGの既存Driver連動は維持。断面数・点数、元CAD、形状公差、旧モデルは変更しない。
+- `run_pipeline`：各部品を別プロセスで生成・保存・再読込・計測。`run_native_pytest.execute_command`を再利用。生成済みVSP3をInsertVSPFileで統合、同じgridの対応座標が0.1 mm以内であることを確認（形状・順序が一致しなければ失敗として候補を保持）。タイムアウト・診断結果・実行ステータスを区別する。
+- `validate_geometry`：全評価点の旧診断は保持。全機時に他部品のサンプリング曲面を三角形化し、閉じたサンプル殻に限り二方向のレイ交差偶奇判定で内部候補を分類。5 mm近傍の三角形外接箱は保守的にjunctionとし、開いた殻・不一致はunknown。ナセル内面Face 54/56への最近接はflowpath候補（貫通の証明ではない）。単体は相手部品がないため全逆方向点をunknownとする。順方向は全CAD点を残しFace別統計を出す。元点・距離・分類・理由・Face・領域別点数/面積比推定をNPZ/JSONに保存。CDFは面積重み付きに統一し、局所誤差図を追加。
+
+### 未検証と次の段階
+
+サンプリング殻の閉鎖検査は自己交差のない厳密CADソリッドの証明ではない。内部/露出分類は診断用であり、メッシュ収束、CADトリム面の露出、交差部、独立局所特徴、流路面積、正式濡れ面積、解析メッシュ、VSPAERO適合性は未検証。Y座標による除外・公差緩和は行わない。主翼Cap・翼胴接合の具体的フィッティングは新しいネイティブ測定結果を得てから実施する。ネイティブAPIでの性能改善と全機生成の成功をこの版で保証しない。正式受入は引き続きNOT_VERIFIED。

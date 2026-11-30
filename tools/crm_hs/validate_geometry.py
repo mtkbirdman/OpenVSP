@@ -13,6 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
+from run_pipeline import input_fingerprint
 from extract_geometry import COMPONENTS, GROUPS, STEP_HASH, read_cad, match_faces, sha256, write_json
 
 
@@ -27,25 +28,94 @@ def statistics(distance, weights=None):
                 p50=float(q[0]),p95=float(q[1]),p99=float(q[2]),max=float(d.max()))
 
 
-def exact_distances(points, faces, bounds):
+def exact_distances(points, faces, bounds, return_faces=False):
     """OCCT distance to union of trimmed faces, bbox lower bounds for pruning."""
     from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeVertex
     from OCP.BRepExtrema import BRepExtrema_DistShapeShape
     from OCP.gp import gp_Pnt
-    result=[]
+    result=[]; nearest=[]
     for p in points:
         lower=np.linalg.norm(np.maximum(np.maximum(bounds[:,:3]-p,p-bounds[:,3:]),0),axis=1)
         vertex=BRepBuilderAPI_MakeVertex(gp_Pnt(*map(float,p*1000))).Vertex()
-        best=np.inf
+        best=np.inf; best_face=-1
         for i in np.argsort(lower):
             if lower[i]>best+1e-8: break
             op=BRepExtrema_DistShapeShape(vertex,faces[i]); op.Perform()
             if not op.IsDone() or op.NbSolution()==0:
                 raise RuntimeError('OCCT nearest-face evaluation failed')
-            best=min(best,op.Value()/1000.)
+            distance=op.Value()/1000.
+            if distance<best: best=distance; best_face=i
         if not np.isfinite(best): raise RuntimeError('No CAD distance found')
-        result.append(best)
-    return np.asarray(result)
+        result.append(best); nearest.append(best_face)
+    return (np.asarray(result),np.asarray(nearest)) if return_faces else np.asarray(result)
+
+
+def mesh_shell(grid):
+    """Weld coincident sampled nodes; require every undirected edge twice.
+
+    No artificial caps. A non-watertight or degenerate sampled shell may not
+    hide any points. This tests mesh topology, not smooth-surface validity.
+    """
+    n,m=grid.shape[:2]
+    ij=np.arange(n*m).reshape(n,m)
+    a,b,c,d=ij[:-1,:-1],ij[1:,:-1],ij[1:,1:],ij[:-1,1:]
+    faces=np.concatenate([np.stack([a,b,c],-1).reshape(-1,3),np.stack([a,c,d],-1).reshape(-1,3)])
+    points=grid.reshape(-1,3)
+    _,first,inv=np.unique(np.round(points/1e-7).astype(np.int64),axis=0,return_index=True,return_inverse=True)
+    faces=inv[faces]; faces=faces[(faces[:,0]!=faces[:,1])&(faces[:,1]!=faces[:,2])&(faces[:,2]!=faces[:,0])]
+    tri=points[first][faces]
+    good=np.linalg.norm(np.cross(tri[:,1]-tri[:,0],tri[:,2]-tri[:,0]),axis=1)>1e-14
+    faces=faces[good];tri=tri[good]
+    edges=np.sort(np.concatenate([faces[:,[0,1]],faces[:,[1,2]],faces[:,[2,0]]]),axis=1)
+    _,count=np.unique(edges,axis=0,return_counts=True)
+    closed=bool(len(count) and np.all(count==2))
+    return dict(closed=closed,lo=points.min(0),hi=points.max(0),tri=tri,
+                tri_lo=tri.min(1),tri_hi=tri.max(1))
+
+
+def classify_exposure(points, other_shells, margin=.005):
+    """Conservative sampled-material diagnostic, never a certified Boolean.
+
+    Closed shells only; two ray directions must agree. Triangle AABB proximity
+    is a conservative boundary guard. A tube's air passage remains outside
+    its material; no filling of open ends or hull-based containment.
+    """
+    labels=np.full(len(points),'exposed',dtype='<U12')
+    reasons=np.full(len(points),'outside_other_sampled_bounds',dtype='<U100')
+    directions=np.array([[1.,.317,.173],[.197,1.,.419]])
+    directions/=np.linalg.norm(directions,axis=1)[:,None]
+    for name,shell in other_shells:
+        lo,hi=shell['lo'],shell['hi']
+        selected=np.flatnonzero(np.all((points>=lo-margin)&(points<=hi+margin),axis=1))
+        tri=shell['tri']; v0=tri[:,0]; e1=tri[:,1]-v0; e2=tri[:,2]-v0
+        if shell['closed']:
+            rays=[]
+            for ray in directions:
+                h=np.cross(ray,e2); det=np.einsum('ij,ij->i',e1,h)
+                valid=abs(det)>1e-13; inv=np.zeros_like(det);inv[valid]=1/det[valid]
+                rays.append((ray,h,valid,inv))
+        for i in selected:
+            if labels[i]=='internal': continue
+            p=points[i]
+            if not shell['closed']:
+                if labels[i]!='junction': labels[i]='unknown';reasons[i]='open_sampled_shell:'+name
+                continue
+            lower=np.maximum(np.maximum(shell['tri_lo']-p,p-shell['tri_hi']),0.)
+            if np.any(np.einsum('ij,ij->i',lower,lower)<=margin**2):
+                labels[i]='junction';reasons[i]='near_triangle_bounds:'+name;continue
+            parity=[]
+            for ray,h,valid,inv in rays:
+                rel=p-v0; u=inv*np.einsum('ij,ij->i',rel,h)
+                q=np.cross(rel,e1); v=inv*np.einsum('ij,j->i',q,ray); t=inv*np.einsum('ij,ij->i',e2,q)
+                hits=valid&(u>=-1e-10)&(v>=-1e-10)&(u+v<=1+1e-10)&(t>1e-9)
+                # Rays through shared edges are ambiguous; never count them twice.
+                if np.any(hits&((u<1e-9)|(v<1e-9)|(1-u-v<1e-9))): parity.append(None)
+                else: parity.append(int(hits.sum())%2)
+            if parity==[1,1]: labels[i]='internal';reasons[i]='inside_closed_sampled_shell:'+name
+            elif parity==[0,0]:
+                if labels[i]=='exposed': reasons[i]='outside_closed_sampled_shell:'+name
+            elif labels[i]!='junction': labels[i]='unknown';reasons[i]='ray_disagreement:'+name
+    return labels,reasons
 
 
 def plot_comparison(output, arrays, reference, rows):
@@ -62,8 +132,9 @@ def plot_comparison(output, arrays, reference, rows):
         ax.set_title(name+' (black CAD / orange VSP)');ax.set_aspect('equal');ax.set_xlabel('XYZ'[i]+' [m]');ax.set_ylabel('XYZ'[j]+' [m]')
     ax=axes.ravel()[3]
     for k in rows:
-        d=np.sort(arrays[k+'_forward_m'])*1000; ax.plot(d,np.arange(1,len(d)+1)/len(d),label=k)
-    ax.set_title('CAD → VSP empirical distance CDF');ax.set_xlabel('Distance [mm]');ax.set_ylabel('Fraction of samples');ax.legend(fontsize=8)
+        d=arrays[k+'_forward_m']*1000; w=reference[k+'_weights']; order=np.argsort(d)
+        ax.plot(d[order],np.cumsum(w[order])/w.sum(),label=k)
+    ax.set_title('CAD → VSP empirical distance CDF');ax.set_xlabel('Distance [mm]');ax.set_ylabel('Area-weighted fraction');ax.legend(fontsize=8)
     fig.savefig(output/'comparison.png',dpi=160);plt.close(fig)
 
 
@@ -78,12 +149,20 @@ def main():
     if not report['reloaded'] or '3.50.5' not in report['native_version']:raise ValueError('Native saved/reloaded candidate required')
     if sha256(args.step)!=STEP_HASH or sha256(candidate/report['model'])!=report['model_sha256'] or sha256(data/'manifest.json')!=report['data_manifest_sha256'] or sha256(data/'reference_samples.npz')!=report['reference_samples_sha256']:
         raise ValueError('CAD, model or extraction data hash mismatch')
+    if report.get('input_fingerprint')!=input_fingerprint(data) or report.get('samples_sha256')!=sha256(candidate/'candidate_samples.npz'):
+        raise ValueError('Candidate data or builder fingerprint mismatch; regenerate with this version')
     output.mkdir(parents=True,exist_ok=False)
     faces,bounds,_=read_cad(args.step.resolve())
     fingerprints=np.array(json.loads(Path(__file__).with_name('face_signatures.json').read_text())['bbox_m']); order=match_faces(bounds,fingerprints)
     faces=[faces[i] for i in order]; bounds=bounds[order]
     rng=np.random.default_rng(731); results={}; table=[]; reverse={}
     with np.load(data/'reference_samples.npz') as reference, np.load(candidate/'candidate_samples.npz') as arrays:
+        shells={}
+        grid=report['grid']
+        for key in report['components']:
+            shells[key]=[mesh_shell(g.reshape(grid,2*grid+1,3)) for g in arrays[key+'_grid']]
+        full=set(shells)==set(COMPONENTS)
+        shell_status={key:[s['closed'] for s in group] for key,group in shells.items()}
         for key,meta in report['components'].items():
             print('Validating '+key,flush=True)
             ids=GROUPS[key]+(GROUPS['seal'] if key=='fuselage' else [])
@@ -97,17 +176,54 @@ def main():
             p,w=p[keep],w[keep]
             if len(p)==0:raise RuntimeError('Missing candidate surface samples')
             idx=rng.choice(len(p),size=args.reverse_count,replace=True,p=w/w.sum()); points=p[idx]
-            d=exact_distances(points,[faces[i-1] for i in ids],bounds[np.array(ids)-1]); rev=statistics(d)
+            d,nearest=exact_distances(points,[faces[i-1] for i in ids],bounds[np.array(ids)-1],return_faces=True); rev=statistics(d)
+            nearest=np.asarray(ids)[nearest]
+            if full:
+                others=[(f'{k}:{i}',shell) for k,group in shells.items() if k!=key for i,shell in enumerate(group)]
+                labels,reasons=classify_exposure(points,others)
+            else:
+                labels=np.full(len(points),'unknown',dtype='<U12');reasons=np.full(len(points),'standalone_missing_other_components',dtype='<U100')
+            # Nearest inner CAD face is a provisional flowpath label, not a
+            # proof of channel continuity. Never override junction/unknown.
+            if key=='nacelle':
+                mask=(labels=='exposed')&np.isin(nearest,[54,56]);labels[mask]='flowpath';reasons[mask]='nearest_inner_cad_face'
+            reverse[key+'_classification']=labels;reverse[key+'_reason']=reasons;reverse[key+'_nearest_face']=nearest
+            # CAD reference exposure is not certified; preserve all forward points.
+            cad_labels=np.full(len(reference[key+'_points']),'unknown',dtype='<U12')
+            if key=='nacelle': cad_labels[np.isin(reference[key+'_faces'],[54,56])]='flowpath'
+            reverse[key+'_forward_classification']=cad_labels
+            reverse[key+'_forward_points']=reference[key+'_points']
+            reverse[key+'_forward_distance_m']=arrays[key+'_forward_m']
+            reverse[key+'_forward_face']=reference[key+'_faces']
+            regions={}
+            for region in ('exposed','flowpath','internal','junction','unknown'):
+                mask=labels==region
+                regions[region]=dict(count=int(mask.sum()),area_fraction_estimate=float(mask.mean()),statistics=statistics(d[mask]) if mask.any() else None)
+            exposed=np.isin(labels,['exposed','flowpath','junction'])
+            external=statistics(d[exposed]) if exposed.any() else None
+            fwd_faces={str(int(i)):statistics(arrays[key+'_forward_m'][reference[key+'_faces']==i],reference[key+'_weights'][reference[key+'_faces']==i]) for i in np.unique(reference[key+'_faces'])}
             reverse[key+'_points']=points;reverse[key+'_distance_m']=d
             limits=aircraft['tolerances_m'][key]
             def passed(s): return all(s[k]<=limit for k,limit in zip(('rms','p95','max'),limits))
             preliminary='PASS' if passed(fwd) and passed(rev) else 'FAIL'
             symmetry=meta['mirror_grid_max_m']; sym_status='NOT_VERIFIED' if symmetry is None else ('PASS' if symmetry<=aircraft['local_tolerances']['symmetry_m'] else 'FAIL')
-            results[key]=dict(status='NOT_VERIFIED',diagnostic_threshold_status=preliminary,forward=fwd,reverse=rev,symmetry_grid=sym_status,mirror_grid_max_m=symmetry,reason='Exposure/hidden closures, local feature verification and sampling convergence outstanding')
-            for direction,s in [('cad_to_vsp',fwd),('vsp_to_cad',rev)]:
-                table.append(dict(component=key,direction=direction,**s))
+            results[key]=dict(status='NOT_VERIFIED',diagnostic_threshold_status=preliminary,forward=fwd,reverse=rev,reverse_regions=regions,reverse_external_diagnostic=external,external_diagnostic_threshold_status=('FAIL' if not passed(fwd) or (external is not None and not passed(external)) else ('NOT_VERIFIED' if external is None or regions['unknown']['count'] else 'PASS')),forward_by_face=fwd_faces,symmetry_grid=sym_status,mirror_grid_max_m=symmetry,reason='Sampled exposure is provisional; CAD exposure, shell validity, local features and sampling convergence outstanding')
+            forward_regions={r:statistics(arrays[key+'_forward_m'][cad_labels==r],reference[key+'_weights'][cad_labels==r]) for r in np.unique(cad_labels)}
+            results[key]['forward_regions']=forward_regions
+            for direction,region,s in [('cad_to_vsp','all',fwd),('vsp_to_cad','all',rev),*[("vsp_to_cad",r,v['statistics']) for r,v in regions.items() if v['statistics'] is not None]]:
+                table.append(dict(component=key,direction=direction,region=region,**s))
         plot_comparison(output,arrays,reference,results)
     np.savez_compressed(output/'reverse_distances.npz',**reverse)
+    # Localize the forward deviations without hiding small-area high errors.
+    import matplotlib.pyplot as plt
+    fig,axes=plt.subplots(len(results),2,figsize=(10,3*len(results)),squeeze=False,constrained_layout=True)
+    for row,key in enumerate(results):
+        points=reverse[key+'_forward_points']; distances=reverse[key+'_forward_distance_m']*1000
+        for ax,j,label in zip(axes[row],[1,2],['Y','Z']):
+            im=ax.scatter(points[:,0],points[:,j],c=distances,s=8,cmap='viridis',vmin=0)
+            ax.set_aspect('equal');ax.set_title(f'{key}: X-{label}');ax.set_xlabel('X [m]');ax.set_ylabel(f'{label} [m]')
+            fig.colorbar(im,ax=ax,label='CAD → VSP [mm]')
+    fig.savefig(output/'error_locations.png',dpi=150);plt.close(fig)
     with (output/'geometry_errors.csv').open('w',newline='',encoding='utf-8') as stream:
         writer=csv.DictWriter(stream,fieldnames=list(table[0]));writer.writeheader();writer.writerows(table)
     dim={}; b=np.array(aircraft['bbox_m']); refs=dict(length=b[3]-b[0],span=2*b[4],height=b[5]-b[2],tail_span=aircraft['tail_span_m'])
@@ -116,11 +232,11 @@ def main():
         tail=np.array(report['components']['horizontal_tail']['bbox_sampled_m']); actual=dict(length=box[3]-box[0],span=box[4]-box[1],height=box[5]-box[2],tail_span=tail[4]-tail[1])
         for k,v in refs.items():
             error=abs(actual[k]-v)/v;dim[k]=dict(reference_m=float(v),sampled_m=float(actual[k]),relative_error=float(error),diagnostic_threshold_status='PASS' if error<=aircraft['dimension_tolerances'][k] else 'FAIL',status='NOT_VERIFIED',reason='sampled extrema; convergence not established')
-    write_json(output/'summary.json',dict(status='NOT_VERIFIED',components=results,dimensions=dim,
+    write_json(output/'summary.json',dict(status='NOT_VERIFIED',components=results,dimensions=dim,exposure_method='two-ray parity on topologically closed sampled shells; conservative triangle-box guard; NOT certified',sampled_shell_closed=shell_status,
         model_sha256=report['model_sha256'],reference_samples_sha256=report['reference_samples_sha256'],
         not_run=['Independent section/feature comparisons','Nacelle flowpath areas and analysis meshes','Trimmed wetted area','Intersection curves','Sampling convergence','GUI review','VSPAERO/6-force smoke'],
         notes=['Distances are in metres; RMS and percentiles use area weights for forward samples. Reverse draws are area-weighted.',
-               'No automatic promotion: unresolved exposure and hidden CAD closures are retained in the diagnostic reverse distances.']))
+               'All distances are retained. Internal classification uses sampled other-component material only; no coordinate cutoffs. Forward CAD exposure is unresolved and all reference points remain in evaluation.']))
     print('Diagnostic comparison complete; formal acceptance NOT_VERIFIED.',flush=True)
 
 if __name__=='__main__':main()
