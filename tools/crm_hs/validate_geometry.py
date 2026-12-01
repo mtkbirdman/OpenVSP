@@ -178,6 +178,23 @@ def triangle_section(tri, origin, normal):
     return np.array(segments)
 
 
+def body_projection_diagnostic(primary, alternate, primary_labels, alternate_labels, weights):
+    """Compare only the two available native feet; not constrained union projection.
+
+    An unresolved point is never silently omitted from a reported full statistic.
+    Junction is a provisional boundary classification, not certified exposure.
+    """
+    d=np.asarray([primary,alternate],float)
+    labels=np.asarray([primary_labels,alternate_labels])
+    accepted=np.isin(labels,['exposed','junction'])
+    options=np.where(accepted,d,np.inf)
+    best=options.min(0);known=np.isfinite(best);w=np.asarray(weights,float)
+    return dict(status='NOT_VERIFIED',unrestricted_min=statistics(d.min(0),w),
+                admissible_candidate_statistics=statistics(best[known],w[known]) if known.any() else None,
+                unresolved_count=int((~known).sum()),unresolved_area_fraction=float(w[~known].sum()/w.sum()),
+                reason='Min of two unconstrained native feet classified by sampled shells; hidden feet rejected. Not exact nearest exposed union; incomplete coverage cannot pass.'),best
+
+
 def sparse_geometry_diagnostics(key,grids,faces,data,aircraft):
     """Sampled smoothness and intermediate flow areas, not CAD acceptance."""
     rows=[]
@@ -187,6 +204,18 @@ def sparse_geometry_diagnostics(key,grids,faces,data,aircraft):
         rows.append(dict(adjacent_normal_angle_p95_deg=float(np.quantile(angles,.95)) if len(angles) else None,adjacent_normal_angle_max_deg=float(angles.max()) if len(angles) else None,
                          negative_axial_steps=int(np.sum(du[:,:,0]<-1e-6)) if key in ('fuselage','fairing') else None))
     result=dict(status='NOT_VERIFIED',sampled_smoothness=rows,reason='Grid-dependent normal changes; no CAD smoothness or self-intersection proof')
+    if key=='fuselage':
+        tri=mesh_shell(grids[0])['tri']; cuts=[]
+        for x in (53.,57.,60.,61.8,62.5,63.,63.634213,64.,64.5,65.,65.09):
+            seg=triangle_section(tri,np.array([x,0.,0.]),np.array([1.,0.,0.]))
+            if seg is None or not len(seg):
+                cuts.append(dict(x_m=x,status='NOT_VERIFIED'));continue
+            p=seg.reshape(-1,3);cuts.append(dict(x_m=x,width_m=float(np.ptp(p[:,1])),height_m=float(np.ptp(p[:,2]))))
+        result['aft_section_dimensions']=cuts
+        # Diagnostic only, not strict acceptance of native extrema.
+        if all('width_m' in row for row in cuts):
+            result['aft_width_max_increase_m']=float(max(0.,np.diff([row['width_m'] for row in cuts]).max()))
+            result['aft_height_max_increase_m']=float(max(0.,np.diff([row['height_m'] for row in cuts]).max()))
     if key=='nacelle':
         from extract_geometry import section_curves
         design=json.loads((data/'nacelle.json').read_text());records=[]
@@ -305,6 +334,17 @@ def main():
             d=np.concatenate([arrays[k+'_forward_m'] for k in keys]);w=np.concatenate([reference[k+'_weights'] for k in keys]);fwd=statistics(d,w)
             d=np.concatenate([reverse[k+'_distance_m'] for k in keys]);w=np.concatenate([np.full(len(reverse[k+'_distance_m']),float(reverse[k+'_half_sampled_area_m2'])/len(reverse[k+'_distance_m'])) for k in keys]);labels=np.concatenate([reverse[k+'_classification'] for k in keys]);external=np.isin(labels,['exposed','junction','flowpath'])
             logical_groups['body']=dict(members=list(keys),forward=fwd,reverse_all=statistics(d,w),reverse_external=statistics(d[external],w[external]) if external.any() else None,status='NOT_VERIFIED',reason='Area-weighted aggregation of assigned CAD-face/Geom distances; not certified nearest external union or intersection-line evaluation')
+        if full and all(k+'_alternate_forward_m' in arrays for k in ('fuselage','fairing')):
+            keys=('fuselage','fairing');alt_labels=[]
+            for source,target in [('fuselage','fairing'),('fairing','fuselage')]:
+                feet=arrays[source+'_alternate_forward_foot'];others=[(f'{k}:{i}',sh) for k,group in shells.items() if k!=target for i,sh in enumerate(group)]
+                label,reason=classify_exposure(feet,others);alt_labels.append(label)
+                reverse[source+'_alternate_forward_foot']=feet;reverse[source+'_alternate_forward_distance_m']=arrays[source+'_alternate_forward_m'];reverse[source+'_alternate_forward_classification']=label;reverse[source+'_alternate_forward_reason']=reason
+            diag,best=body_projection_diagnostic(np.concatenate([arrays[k+'_forward_m'] for k in keys]),np.concatenate([arrays[k+'_alternate_forward_m'] for k in keys]),np.concatenate([reverse[k+'_forward_foot_classification'] for k in keys]),np.concatenate(alt_labels),np.concatenate([reference[k+'_weights'] for k in keys]))
+            logical_groups['body']['alternate_projection_diagnostic']=diag
+            # Unresolved entries remain explicit NaN, never silently included as zero.
+            reverse['body_admissible_candidate_distance_m']=np.where(np.isfinite(best),best,np.nan)
+            reverse['body_admissible_candidate_resolved']=np.isfinite(best)
         plot_comparison(output,arrays,reference,results)
     np.savez_compressed(output/'reverse_distances.npz',**reverse)
     # Localize the forward deviations without hiding small-area high errors.

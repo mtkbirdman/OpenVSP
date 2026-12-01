@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import time
 
 COMPONENTS=('wing','horizontal_tail','fuselage','nacelle','pylon','fairing')
 HERE=Path(__file__).resolve().parent
@@ -25,17 +26,28 @@ def input_fingerprint(data):
     return hashlib.sha256(json.dumps(hashes,sort_keys=True).encode()).hexdigest()
 
 
-def reusable(folder, key, fingerprint, grid, fit_evals=0, pylon_blend=False):
+def reusable(folder, key, fingerprint, grid, pylon_blend=False):
     try:
         report=json.loads((folder/'candidate.json').read_text(encoding='utf-8'))
         return (report['component']==key and report['grid']==grid and report['reloaded'] is True
-                and '3.50.5' in report['native_version'] and report['input_fingerprint']==fingerprint and report.get('fit_evals',0)==fit_evals and report.get('pylon_blend',False)==pylon_blend
+                and '3.50.5' in report['native_version'] and report['input_fingerprint']==fingerprint and report.get('pylon_blend',False)==pylon_blend
                 and set(report['components'])==({key} if key!='all' else set(COMPONENTS))
                 and report['model']=='CRM-HS-candidate.vsp3'
                 and sha256(folder/report['model'])==report['model_sha256']
                 and sha256(folder/'candidate_samples.npz')==report['samples_sha256'])
     except (OSError, ValueError, KeyError, TypeError):
         return False
+
+
+def replace_with_retry(temp, target):
+    """Retain atomic replacement; tolerate temporary Windows file locks."""
+    for attempt in range(8):
+        try:
+            temp.replace(target)
+            return
+        except PermissionError:
+            if attempt==7: raise
+            time.sleep(min(.1*2**attempt,2.))
 
 
 def main(argv=None):
@@ -52,11 +64,10 @@ def main(argv=None):
     ap.add_argument('--heartbeat',type=float,default=30)
     ap.add_argument('--build-timeout',type=float,default=900)
     ap.add_argument('--validate-timeout',type=float,default=1800)
-    ap.add_argument('--fit-evals',type=int,default=0,help='Optional native skinning refinement budget per body/nacelle')
     ap.add_argument('--pylon-blend',action='store_true',help='Experimental pylon edge blending (off by default)')
     ap.add_argument('--resume',action='store_true')
     args=ap.parse_args(argv)
-    if args.fit_evals<0 or min(args.heartbeat,args.build_timeout,args.validate_timeout)<=0 or args.grid<17 or args.reverse_count<100:
+    if min(args.heartbeat,args.build_timeout,args.validate_timeout)<=0 or args.grid<17 or args.reverse_count<100:
         ap.error('positive deadlines, grid>=17, reverse-count>=100 required')
     data=args.data.resolve(); out=args.output.resolve(); step=args.step.resolve()
     fingerprint=input_fingerprint(data)
@@ -73,7 +84,7 @@ def main(argv=None):
     cad=[str(args.cad_python.resolve())]
     if args.cad_conda_env:
         cad=[args.conda_exe,'run','--no-capture-output','-n',args.cad_conda_env,*cad]
-    manifest=dict(input_fingerprint=fingerprint,step_sha256=sha256(step),grid=args.grid,fit_evals=args.fit_evals,pylon_blend=args.pylon_blend,reverse_count=args.reverse_count,components=list(keys),builder_python=sys.executable,cad_command=cad)
+    manifest=dict(input_fingerprint=fingerprint,step_sha256=sha256(step),grid=args.grid,pylon_blend=args.pylon_blend,reverse_count=args.reverse_count,components=list(keys),builder_python=sys.executable,cad_command=cad)
     # Keep previous metadata when resuming, just as we keep previous logs.
     for filename in ('run_manifest.json','run_status.json'):
         old=out/filename
@@ -87,7 +98,7 @@ def main(argv=None):
         status_file=out/'run_status.json'
         temp=status_file.with_suffix('.tmp')
         temp.write_text(json.dumps(dict(pipeline_status=pipeline_status,formal_acceptance='NOT_VERIFIED',stages=records),indent=2),encoding='utf-8')
-        temp.replace(status_file)
+        replace_with_retry(temp,status_file)
     def stage(label,command,timeout):
         print('[START] '+label,flush=True)
         # Never overwrite an earlier diagnostic log on resume.
@@ -112,12 +123,12 @@ def main(argv=None):
             while folder.with_name(folder.name+f'.previous{i}').exists(): i+=1
             folder.rename(folder.with_name(folder.name+f'.previous{i}'))
     def build(key,folder,extra=()):
-        if args.resume and key!='all' and reusable(folder,key,fingerprint,args.grid,args.fit_evals,args.pylon_blend):
+        if args.resume and key!='all' and reusable(folder,key,fingerprint,args.grid,args.pylon_blend):
             records['build_'+key]=dict(status='REUSED');save_status();return True
         preserve(folder)
         label='build_'+key
-        ok=stage(label,[sys.executable,'-u',str(HERE/'build_model.py'),'--data',str(data),'--component',key,'--output',str(folder),'--grid',str(args.grid),'--fit-evals',str(args.fit_evals),*(['--pylon-blend'] if args.pylon_blend else []),*extra],args.build_timeout)
-        if ok and not reusable(folder,key,fingerprint,args.grid,args.fit_evals,args.pylon_blend):
+        ok=stage(label,[sys.executable,'-u',str(HERE/'build_model.py'),'--data',str(data),'--component',key,'--output',str(folder),'--grid',str(args.grid),*(['--pylon-blend'] if args.pylon_blend else []),*extra],args.build_timeout)
+        if ok and not reusable(folder,key,fingerprint,args.grid,args.pylon_blend):
             records[label].update(status='FAILED',reason='Missing or invalid candidate artifacts');save_status();return False
         return ok
     def validate(key,folder):

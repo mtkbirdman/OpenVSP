@@ -215,7 +215,7 @@ v20261130.1 の Windows 実行（添付 `CRM_HS_v20261130.1_retry_20261130_22331
 
 `fit_fuselage.py` のGeneralFuse式は OpenVSP 3.50.5 `XSecCurve.cpp` の `GeneralFuseXSec::UpdateCurve` に基づく。代表断面の上・側・下のPCHIP微分をSkinning初期値とし、`XSec.cpp` の `GetRib/GetScale/GetTanNormCrv` に従い区間幅と正規化を考慮。非等間隔の区間を同一U速度に固定しないため初期値はC0（方向を一致させるG1狙い、厳密な連続性は未証明）。円筒ではAngle/Slew/Curvature=0、All Sym。非円筒は上下独立・RL Sym。C1/C2と明示Curvatureを設定できるが一律適用しない。`StackGeom.cpp` の閉鎖・第1/最終断面のL側制約を考慮する。設計JSONの数値は初期推定であり、ネイティブの符号・正規化・曲面精度を未確認。
 
-`--fit-evals 0`（既定）は初期モデルの独立生成・検証。Windowsで生成と保存を確認後、同じCLIの新しい出力に `--fit-evals 24` を指定し、胴体とナセルの限定的なネイティブフィッティングを試せる。最大240点の別fitサンプルを使い、Angle/Strength/Slew/Curvatureの小変化を評価し、目的関数が改善した設定のみ保持。履歴と最終設定を `fit_history.json` / `fitted_design.json` に出力する。断面追加、自動トポロジー変更、全変数の大域最適化はしない。予算、初期値、局所解に依存するため全CAD精度を保証しない。fit-evalsの異なる候補は再利用しない。
+（旧版の履歴）当時は別途ネイティブ反復最適化を実装していたが、実運用では未使用。v20261202.1で廃止した。
 
 検証: 従来の双方向距離と露出分類に加え、保存後のXSec数、断面タイプ、隣接法線の変化、胴体の逆向きUステップ、ナセル中間平面での流路面積診断を記録。断面ループを作れない場合はNOT_VERIFIED。入口・出口・最小流路面積、厳密な流路貫通性、曲率連続性、自己交差、真の露出面分類、接合線、解析用メッシュは未実証。BORの完全な曲面フィット、EDIT_CURVE/CST代替・独立フェアリング比較、断面位置の適応的追加/削減も今回の実装範囲外。
 
@@ -243,7 +243,7 @@ v20261130.1 の Windows 実行（添付 `CRM_HS_v20261130.1_retry_20261130_22331
 - 胴体/Fairingの局所微分は、代表断面周辺±0.04 mと±0.08 mのCAD切断を比較。不安定ならPCHIPへ明示的にフォールバック。D1/D2の厳密な基底変換ではない。機尾はFace 29基底面の縮退境界から高さ・中心を取得し、片側差分で端点勾配を推定。非円筒のC0/G1初期値を維持し、C1/C2および非ゼロCurvatureを強制しない。
 - ナセルのAngleは物理的に同一方向の±180°跨ぎを±360°の許容範囲で連続化。周方向巻き数が不適切な場合は拒否。SlewのBottom/Left符号反転を明示。端点L側はそれぞれの実隣接区間で正規化。リング姿勢変化を含む微分の初期値。出口の自由条件は維持。ネイティブの継ぎ目微分一致は未実証。
 - パイロンは観測された側面を優先し、未観測側のみ限定した基底面を利用。補完点の出典と二側カバレッジを保存。`--pylon-blend` は前後縁勾配に基づく明示的Wing Blendingの実験スイッチ（既定OFF）。形状精度を保証しない。低い断面の二側情報が不足するため、補完と接合は重点検証事項。
-- `--fit-evals` は基本胴体/Fairing/ナセルに適用。別fitデータをFace別に層化して最大240点を抽出。未拘束Curvatureを最適化のために勝手に全周ゼロ拘束へ変更しない。限定的な一変数・順方向探索であり、真の双方向局所最適化ではない。初回は `--fit-evals 0`、比較候補を別フォルダで実行する。
+- （旧版の履歴）ネイティブ反復最適化機能はv20261202.1で廃止した。
 
 ### 検証と残課題
 
@@ -251,4 +251,55 @@ v20261130.1 の Windows 実行（添付 `CRM_HS_v20261130.1_retry_20261130_22331
 - 旧胴体の許容値10/30/60 mmを胴体とFairingの両方に適用。元の形状公差を緩和しない。6部品が生成できた場合のみ全機統合する。
 - 今回の環境にOpenVSP native APIなし。新候補の実際のVSP3、Skinningの符号/微分一致、機尾Capの健全性、Fairingの接合線・法線・隙間・交差、パイロンの内部補完、ナセル貫通性、性能、CompGeom/CFD Mesh/VSPAEROはNOT_RUN/NOT_VERIFIED。独立Fairingと一体型とのネイティブ比較も未実施。旧VSP3を置換しない。
 
-実行例は第7節。少数断面のベース候補を先に生成して結果を診断し、必要に応じて別の出力に `--pylon-blend` または `--fit-evals 24` を追加する。両オプションは候補再利用条件に含む。正式受入は別工程。
+旧版の実行履歴。現行の実行方法は第14節を参照。
+
+## 14. v20261202.1 — 自動フィッティング＋設計意図による調整
+
+二段階に限定する。CADの断面抽出・GENERAL_FUSEの数値近似等は第1段階の自動フィッティングとして維持する。第3段階としてのネイティブ反復探索 `refine_skinning`、`--fit-evals`、探索履歴とその出力機能は廃止した。従来の実測モデルの `fit_evals=0` / `fit_report=null` は履歴証拠であり、現行CLIではない。Wing Blendingは既定OFF。自動的な候補選別は行わない。
+
+### 第1段階：固定CAD初期設計
+
+`examples/models/CRM-HS/data/` の全ファイルは v20261201.1 と同一。既存の公式CAD・独立評価点・shape seed を維持する。再抽出する場合は既存 `extract_geometry.py` を利用できるが、手動設計は特定のseedに紐づくため、再抽出して値が変わった場合は意図的に再レビューすること。独立fit点は既存計測資料として保持し、新たな反復探索には使用しない。元の初期生成スクリプトには、機尾の最大幅点の微分という既知の限界がある。今回は第2段階の明示的な置換で修正する。初期seedを成功済みの実測結果と比較できるように保つためである。
+
+### 第2段階：手動の設計意図
+
+`design_intent/manifest.json` に変更理由、初期seed全ファイルのハッシュ、最新実測全機VSP3のSHA256、変更する部品、維持する部品を明記する。`fuselage.json` と `fairing.json` はレビュー対象となる完全な部品設計値。Pythonはその値を決定論的に適用するだけで、ネイティブ曲面を反復最適化しない。JSONのハッシュはLFに正規化（GitのCRLF対応）、NPZはバイト同一。レビュー済み変更値を更新する場合はmanifestの対象ハッシュも意図的に更新する。旧VSP3のXML編集やID依存の書換えは行わない。
+
+- Fuselage: 9断面のまま、61.8 mと機尾65.097228 mの微分のみを変更。Face 29の基底面を実際に切断し、幅が退化する境界の最大幅位置ではなく正規化高さ0.5の対応点を使用。機尾Right側Angle -8.066→-26.341 deg、Slew 73.413→-4.170 deg、Strength 3.390→1.072。有限高さのELLIPSEは保持。9断面の他の位置、形状、円筒部を変更しない。非単調な膨張の抑制はネイティブ検証が必要。
+- Fairing: 独立FUSELAGEを維持。前後端のPOINTを半径3.0388 mの円筒内の有限円形断面とFlat Capに変更（半径方向60 mmの埋没余裕は設計仮説）。元の25/31.5/38 mに加え、前後遷移23/40 mを明示的に追加。7断面、全機73断面。Face 10/21の実際の径方向断面を採用。上側は基準円筒内部に戻す。翼による欠落角度区間は暫定的な線形補完であり、埋没の証明ではない。中間断面は96点FILE_FUSE、4象限対応を維持。周方向Slewは0を試験値とし、端点は軸方向接線。CADの法線角度差を正確に再現する保証なし。重複体積、閉殻、露出、交差線を検証すること。
+- Wing、Horizontal Tail、Nacelle、Pylon: 設計ファイルはバイト一致で保持。ナセルの内面形状・継ぎ目を不用意に変更せず、実微分を測る。パイロンはOFFを基準に、局所接合の形状表現を次に判断する。
+
+### 現行CLI（Windows、既存conda環境）
+
+PowerShell例（リポジトリを更新してから実行。結果はOneDrive外の新規ディレクトリに作成）。
+
+```powershell
+$repo = Join-Path $HOME 'OneDrive\Documents\OpenVSP'
+Set-Location $repo
+$conda = Join-Path $HOME 'miniconda3\Scripts\conda.exe'
+$cadPython = Join-Path $HOME 'miniconda3\envs\crm-cad\python.exe'
+$step = Join-Path $HOME 'Downloads\CRM03_DPW4_wbt_ih+0_n+p_v04.stp'
+$run = Join-Path $env:LOCALAPPDATA ('OpenVSP\results\crm_hs\CRM_HS_v20261202.2_' + (Get-Date -Format 'yyyyMMdd_HHmmss_fff'))
+$seed = Join-Path $repo 'examples\models\CRM-HS\data'
+$intent = Join-Path $repo 'examples\models\CRM-HS\design_intent'
+$data = Join-Path $run 'data'
+$env:CONDA_REPORT_ERRORS = 'false'
+& $conda run --no-capture-output -n vsppytools.3.50.5 python -u tools/crm_hs/apply_design_intent.py --data $seed --intent $intent --output $data
+if ($LASTEXITCODE -ne 0) { throw 'Intent application failed' }
+& $conda run --no-capture-output -n vsppytools.3.50.5 python -u tools/crm_hs/run_pipeline.py --data $data --step $step --output (Join-Path $run 'pipeline') --components all --cad-python $cadPython --cad-conda-env crm-cad --conda-exe $conda --grid 65 --reverse-count 500 --heartbeat 30 --build-timeout 1800 --validate-timeout 1800
+$rc = $LASTEXITCODE
+Compress-Archive -LiteralPath $run -DestinationPath (Join-Path $HOME ('Downloads\' + (Split-Path $run -Leaf) + '.zip'))
+if ($rc -ne 0) { throw "Pipeline failed: $rc" }
+```
+
+以前の `Run_CRM_HS_v20261201*.ps1` は廃止したCLI引数を渡すため使用不可。初期seedのみ比較したい場合は `run_pipeline.py --data $seed` を別出力へ実行する。前版の候補のFingerprintを書換えて再利用してはならない。
+
+### 検証
+
+新たに実曲面からナセル継ぎ目の `CompTanU01/CompNorm01` を2つの片側オフセットで取得（`nacelle_seam.json`）。基本胴体の後胴断面幅・高さをサンプル面切断から比較。全機時はBODYのCAD点を元の割当Geomだけでなく他方へも投影し、両投影足の埋没分類を保持。単純minと、露出/junctionと分類された候補足のみの距離・未解決点数/面積率を区別する。これは厳密な露出Boolean和集合への最近接投影ではない。内部点を無視した合格判定を禁止する。既存の部品別曲面距離・公差は変更しない。JSONの置換で一時PermissionErrorが発生する場合は上限付きリトライを実施。
+
+新しい設計値・CAD切断結果は `validation/design_intent_evidence_v20261202.1.json` と断面比較画像を参照。今回はネイティブOpenVSP環境なし。調整後のVSP3、厳密な交差線、接合の健全性、解析適合性は未検証。正式モデル `CRM-HS.vsp3` は変更せず、結果をNOT_VERIFIEDとする。
+
+### v20261202.2 統合版
+
+基準を v20261201.2 に変更し、v20261202.1 の CRM-HS の二段階設計を再適用した。多点From Point視認性解析の実装・Notebook・テストを保持する。CAD seed、Design Intentの数値、manifestの設計リビジョン v20261202.1 および当時の証拠ファイル名は変更しない。新たなCAD抽出・ネイティブ形状生成は行っていない。上記の実行例が現行CLIである。

@@ -68,3 +68,21 @@ def test_sparse_skinning_native_controls(native_openvsp,continuity):
     assert np.isfinite([p.x(),p.y(),p.z()]).all()
     # Right-side meridian: positive Angle should produce outward Y derivative.
     assert p.y()>0
+
+
+@pytest.mark.native_openvsp
+@pytest.mark.slow
+@pytest.mark.parametrize('component,count',[('fuselage',9),('fairing',7),('nacelle',14)])
+def test_crm_manual_intent_candidate(native_openvsp,native_workspace,component,count):
+    # Native validation intentionally runs on Windows, not an offline mock.
+    data=native_workspace/'effective';output=native_workspace/'candidate'
+    subprocess.run([sys.executable,str(BUILD.with_name('apply_design_intent.py')),'--data',str(DATA),'--intent',str(DATA.parent/'design_intent'),'--output',str(data)],check=True,timeout=60)
+    subprocess.run([sys.executable,str(BUILD),'--data',str(data),'--component',component,'--output',str(output),'--grid','65'],check=True,timeout=1800)
+    report=json.loads((output/'candidate.json').read_text())
+    assert report['design_stage']=='manual_design_intent' and report['reloaded']
+    assert report['components'][component]['xsec_count']==count
+    if component=='nacelle':
+        seam=json.loads((output/'nacelle_seam.json').read_text())
+        assert len(seam['samples'])==4
+        for row in seam['samples']:
+            assert np.isfinite(row['tangent_max_deg']) and np.isfinite(row['plane_max_deg'])
