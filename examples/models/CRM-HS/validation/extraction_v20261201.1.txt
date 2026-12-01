@@ -1,0 +1,28 @@
+STEP/IGES SHA256 matched fixed v04. STEP reopened and face fingerprints matched.
+REBUILD fuselage
+  body station 1/9 x=2.349500
+  body station 2/9 x=3.429000
+  body station 3/9 x=4.979000
+  body station 4/9 x=6.147000
+  body station 5/9 x=12.573000
+  body station 6/9 x=43.524652
+  body station 7/9 x=53.000000
+  body station 8/9 x=61.800000
+  body station 9/9 x=65.097228
+REBUILD fairing
+  fairing station 1/5 x=21.7
+  fairing station 2/5 x=25.0
+  fairing station 3/5 x=31.5
+  fairing station 4/5 x=38.0
+  fairing station 5/5 x=42.16
+REBUILD nacelle
+CAD body/fairing/nacelle complete
+REBUILD pylon
+  pylon plane z=3.17
+  pylon plane z=3.24
+  pylon plane z=3.4
+  pylon plane z=3.7
+  pylon plane z=4.3
+CAD body/fairing/nacelle complete
+Reference and fitting arrays: exact previous values, split original body points by Face 10/21 only.
+Wing/tail JSON: byte-identical. IGES not re-imported in this revision.

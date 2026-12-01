@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 from scipy.optimize import linear_sum_assignment
 
-COMPONENTS = ('wing', 'horizontal_tail', 'fuselage', 'nacelle', 'pylon')
+COMPONENTS = ('wing', 'horizontal_tail', 'fuselage', 'nacelle', 'pylon', 'fairing')
 STEP_HASH = 'e9fa944f0161587088d025a90d28b346467a44c667176e53ceee58e1c260ab3d'
 IGES_HASH = 'cd99b1184429d2002858cd2d9d98380d475824470ab9ebab88daf2480441f27b'
 NASA_URL = 'https://www.nasa.gov/common_research_model/high-speed-crm/geometry/'
@@ -26,11 +26,13 @@ GROUPS = {'wing': [2,8,12,15,18,19,43,46,48,51],
           'pylon': [1,4,9,26,27,32,34,35,37,39,40,44,47,49,50,58,60],
           'seal': [33]}
 GROUPS['fuselage'] = [i for i in range(1,62) if not any(i in v for v in GROUPS.values())]
+GROUPS['fairing'] = [10,21]
+GROUPS['fuselage'] = [i for i in GROUPS['fuselage'] if i not in GROUPS['fairing']]
 WING_ETA = np.array([0,.10,.15,.20,.25,.30,.35,.37,.40,.45,.50,.55,.60,.65,.70,.75,.80,.85,.90,.95,1.])
 # Table 2, AIAA 2008-6919, first two defining sections (inch, degree).
 ROOT = [(0.,904.294,174.126,536.181,6.7166,.1542,.0003,.0010),
         (.10,989.505,175.722,468.511,4.4402,.1380,.0012,.0011)]
-NAMES = dict(zip(COMPONENTS, ('Main Wing','Horizontal Tail','Fuselage','Nacelle','Pylon')))
+NAMES = dict(zip(COMPONENTS, ('Main Wing','Horizontal Tail','Fuselage','Nacelle','Pylon','Wing-Body Fairing')))
 
 
 def write_json(path, data):
@@ -239,7 +241,8 @@ def reference_samples(faces, bounds, output, *, seed=302, density=10, filename="
     rng=np.random.default_rng(seed)
     data={}
     for key in keys:
-        ids=GROUPS[key]+(GROUPS['seal'] if key=='fuselage' else [])
+        if key=='fairing': continue
+        ids=(sorted(GROUPS[key]+GROUPS['fairing']) if key=='fuselage' else GROUPS[key])+(GROUPS['seal'] if key=='fuselage' else [])
         # The wing's root closure is not OML; other faces still need exposure review.
         if key=='wing': ids=[i for i in ids if i!=51]
         pts=[]; weights=[]; labels=[]
@@ -262,6 +265,10 @@ def reference_samples(faces, bounds, output, *, seed=302, density=10, filename="
                 q=np.einsum('ij,ijk->ik',w,p[idx])
             pts.extend(q); weights.extend(np.full(n,total/n)); labels.extend([i]*n)
         data[key+'_points']=np.array(pts); data[key+'_weights']=np.array(weights); data[key+'_faces']=np.array(labels)
+    if 'fuselage' in keys:
+        mask=np.isin(data['fuselage_faces'],GROUPS['fairing'])
+        for suffix in ('points','weights','faces'):
+            a=data['fuselage_'+suffix];data['fairing_'+suffix]=a[mask];data['fuselage_'+suffix]=a[~mask]
     np.savez_compressed(output/filename,**data)
     return {key:len(data[key+'_points']) for key in keys}
 
@@ -284,13 +291,13 @@ def main():
     bbox=np.r_[bounds[:,:3].min(0),bounds[:,3:].max(0)]
     aircraft=dict(schema_version=1,units='m',coordinates='NASA X aft, Y starboard, Z up',configuration='WBNPH',ih_deg=0.,
         reference=dict(Sref=594720*.0254**2,bref=2313.5*.0254,cref=275.8*.0254,Xcg=1325.9*.0254,Ycg=0.,Zcg=177.95*.0254,original_Yref_m=468.75*.0254,mach=.85,cl=.5,re=4e7),
-        bbox_m=bbox.tolist(), names=NAMES, tolerances_m={k:([.010,.030,.060] if k=='fuselage' else [.005,.015,.030]) for k in COMPONENTS},
+        bbox_m=bbox.tolist(), names=NAMES, logical_groups={'body':['fuselage','fairing']}, tolerances_m={k:([.010,.030,.060] if k in ('fuselage','fairing') else [.005,.015,.030]) for k in COMPONENTS},
         dimension_tolerances=dict(length=.0001,span=.0001,height=.0005,tail_span=.0005,barrel_diameter=.0005),
         local_tolerances=dict(chord_relative=.0005,airfoil_rms_relative=.0005,twist_deg=.05,thickness_ratio=.0005,te_relative=.05,te_absolute_m=.001,flow_area_relative=.005,symmetry_m=.0001,wet_area_relative=.005),
         barrel_diameter_m=244*.0254,tail_span_m=float(2*max(bounds[i-1,4] for i in GROUPS['horizontal_tail'])))
     write_json(output/'aircraft.json',aircraft)
     import OCP
-    manifest=dict(schema_version=2,status='PARTIAL',source_url=NASA_URL,source_units='inch (OCCT imports mm)',output_units='m',
+    manifest=dict(schema_version=3,design_version='v20261201.1',status='PARTIAL',source_url=NASA_URL,source_units='inch (OCCT imports mm)',output_units='m',
         inputs=[dict(role='primary',name=step.name,sha256=STEP_HASH),dict(role='crosscheck',name=iges.name,sha256=IGES_HASH)],
         ocp_version=getattr(OCP,'__version__','unknown'),face_count=len(faces),iges_face_count=len(ig_faces),
         bbox_crosscheck_max_m=float(np.abs(ig_bounds[ig_order]-bounds).max()),
@@ -300,14 +307,16 @@ def main():
     from fit_fuselage import fit_fuselage
     from fit_nacelle import fit_nacelle
     from fit_pylon import fit_pylon
+    from fit_fairing import fit_fairing
     for key,fn in [('wing',lambda:extract_wing(faces,bounds)),('horizontal_tail',lambda:extract_wing(faces,bounds,True)),
-                   ('fuselage',lambda:fit_fuselage(faces,bounds)),('nacelle',lambda:fit_nacelle(faces,bounds)),('pylon',lambda:fit_pylon(faces,bounds))]:
-        print('Extracting '+key,flush=True); data=fn(); data['component']=key; data['schema_version']=2 if key in ('fuselage','nacelle','pylon') else 1; write_json(output/(key+'.json'),data)
+                   ('fuselage',lambda:fit_fuselage(faces,bounds)),('nacelle',lambda:fit_nacelle(faces,bounds)),('pylon',lambda:fit_pylon(faces,bounds)),('fairing',lambda:fit_fairing(faces,bounds))]:
+        print('Extracting '+key,flush=True); data=fn(); data['component']=key; data['schema_version']=3 if key in ('fuselage','nacelle','pylon','fairing') else 1; write_json(output/(key+'.json'),data)
     print('Sampling independent CAD reference points',flush=True)
     manifest['reference_sample_counts']=reference_samples(faces,bounds,output)
-    manifest['fit_sample_counts']=reference_samples(faces,bounds,output,seed=1201,density=2,filename='fit_samples.npz',keys=('fuselage','nacelle','pylon'))
+    manifest['fit_sample_counts']=reference_samples(faces,bounds,output,seed=1201,density=2,filename='fit_samples.npz',keys=('fuselage','nacelle','pylon','fairing'))
     manifest['design_status']='PROVISIONAL'
     manifest['fit_sampling']='Independent seed 1201, not the held-out reference points (seed 302)'
+    manifest['reference_partition']='Face 10/21 separated into fairing; draw order retains original body and seal sampling.'
     manifest['reference_sampling']='OCCT 2 mm linear deflection, 0.15 rad angular; area-weighted UV samples; not certified surface error'
     manifest['status']='PARTIAL'; manifest['extraction_completed']=True
     write_json(output/'manifest.json',manifest)

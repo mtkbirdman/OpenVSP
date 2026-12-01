@@ -1,10 +1,10 @@
 # NASA High-Speed CRM — 全機モデル生成・実装仕様
 
-対象ベース: OpenVSP-main v20261130.4 / OpenVSP 3.50.5。v20261201 は胴体・ナセル・パイロンの少数断面再構築の初期試作スナップショット。本書は実装のベースラインであり、完成・検証済みモデルを宣言するものではない。
+対象ベース: OpenVSP-main v20261201 / OpenVSP 3.50.5。v20261201.1 は6 Geomの局所形状修正版。本書は実装のベースラインであり、完成・検証済みモデルを宣言するものではない。
 
 ## 1. 目的・対象
 
-NASA High-Speed CRM の公称1G巡航形状、WBNPH、iH=0°、実機スケール、m単位、NASA原点（X後方、Y右舷、Z上方）を、ネイティブのWING/FUSELAGE/STACK/BORで再構築する。垂直尾翼、ファン面、降着装置、翼端装置は追加しない。左右対称、基本5 Geom。公式CADの露出OMLとナセル内面を最優先し、内部補完形状・CAD修復は明示する。形状忠実度、編集性、解析適合性を別々に評価する。
+NASA High-Speed CRM の公称1G巡航形状、WBNPH、iH=0°、実機スケール、m単位、NASA原点（X後方、Y右舷、Z上方）を、ネイティブのWING/FUSELAGE/STACK/BORで再構築する。垂直尾翼、ファン面、降着装置、翼端装置は追加しない。左右対称、基本胴体と翼胴フェアリングを分離した6 Geom。公式CADの露出OMLとナセル内面を最優先し、内部補完形状・CAD修復は明示する。形状忠実度、編集性、解析適合性を別々に評価する。
 
 既存CRM-HSは近似モデル。XML上のVehicle名はB777-9x、FuselageGeom/WingGeom/WingBodyFairing/HTailGeom/VTailGeomの5 Geom。ナセル・パイロンなし。保存済み .vspaero の Sref=415.50831178037123、Cref=8.3533481148123858、Bref=59.275654533451188、Mach=0.6、Re=1e7。旧モデルを正解として用いない。既存のBoeing_777-9x_modは別モデルであり変更しない。
 
@@ -117,9 +117,9 @@ JSONは部品ごとに1ファイルを原則とし、各断面に station_m、LE
 
 既存汎用関数の改名・統合は今回行わない。CRM固有の関数をcore.utilに追加しない。汎用化は他のモデルでも同じ責務が実際に必要になった時点で行う。
 
-## 7. 実行インターフェース（v20261201）
+## 7. 実行インターフェース（v20261201.1）
 
-Windows PowerShell、既存の `crm-cad` と `vsppytools.3.50.5` を使用する。作業ディレクトリはリポジトリのルート。旧密断面データ（schema 1）は今回の入力に使用しない。収録の schema 2 データを使用するか、公式CADから新規抽出する。
+Windows PowerShell、既存の `crm-cad` と `vsppytools.3.50.5` を使用する。作業ディレクトリはリポジトリのルート。旧 schema 1/2 データは使用しない。収録の schema 3 データを使用するか、公式CADから新規抽出する。旧版PowerShell更新用スクリプトはハッシュとファイル一覧が異なるため再利用しない。
 
 ```powershell
 $repo = Join-Path $HOME 'OneDrive\Documents\OpenVSP'
@@ -131,7 +131,7 @@ $data = Join-Path $repo 'examples\models\CRM-HS\data'
 # conda run --no-capture-output -n crm-cad python -u tools/crm_hs/extract_geometry.py --step $step --iges $iges --output results/crm_hs/data_new
 $conda = Join-Path $HOME 'miniconda3\Scripts\conda.exe'
 $cadPython = Join-Path $HOME 'miniconda3\envs\crm-cad\python.exe'
-$run = Join-Path $repo ('results\crm_hs\CRM_HS_v20261201_' + (Get-Date -Format 'yyyyMMdd_HHmmss_fff'))
+$run = Join-Path $repo ('results\crm_hs\CRM_HS_v20261201.1_' + (Get-Date -Format 'yyyyMMdd_HHmmss_fff'))
 $oldReport = $env:CONDA_REPORT_ERRORS
 try {
     $env:CONDA_REPORT_ERRORS = 'false'
@@ -151,7 +151,7 @@ try {
 Write-Host "Pipeline exit code: $exitCode"
 ```
 
-個別部品のみを実行する場合は `--components fuselage` 等を指定する。タイムアウトは秒単位、検証の全機段階のみ部品上限の5倍。`--resume` は同一 `$run` を指定し、入力全ファイル・生成コード・grid・モデルとサンプルのSHA256が一致する部品だけを再利用する。検証は再実行し、以前の出力・ログ・マニフェストは `.previousN` 等で保持する。形状診断がFAILでもプロセスが正常終了すれば他部品の診断を続ける。生成できなかった部品があれば統合しない。コンソールはステージとハートビート、各 `logs/build_*.log` は断面/API単位のSTART/END、`components/<part>/timings.csv` は完了したAPIの時間を記録する。別のPowerShellで `Get-Content -LiteralPath '<log path>' -Tail 20 -Wait` を実行すれば処理位置を確認できる。ハートビートだけで正常進捗とは判断しない。
+個別部品のみを実行する場合は `--components fuselage` 等を指定する。タイムアウトは秒単位、検証の全機段階のみ部品上限の6倍。`--resume` は同一 `$run` を指定し、入力全ファイル・生成コード・grid・モデルとサンプルのSHA256が一致する部品だけを再利用する。検証は再実行し、以前の出力・ログ・マニフェストは `.previousN` 等で保持する。形状診断がFAILでもプロセスが正常終了すれば他部品の診断を続ける。生成できなかった部品があれば統合しない。コンソールはステージとハートビート、各 `logs/build_*.log` は断面/API単位のSTART/END、`components/<part>/timings.csv` は完了したAPIの時間を記録する。別のPowerShellで `Get-Content -LiteralPath '<log path>' -Tail 20 -Wait` を実行すれば処理位置を確認できる。ハートビートだけで正常進捗とは判断しない。
 
 単体生成CLIも利用可能:
 
@@ -160,7 +160,7 @@ conda run --no-capture-output -n vsppytools.3.50.5 python -u tools/crm_hs/build_
 conda run --no-capture-output -n crm-cad python -u tools/crm_hs/validate_geometry.py --step $step --data $data --candidate results/crm_hs/fuselage_trial --output results/crm_hs/fuselage_validation --reverse-count 500
 ```
 
-全機を手動統合する場合は5つの単体候補がある親フォルダを `build_model.py --component all --parts <components>` に渡す。旧 `--component all` の逐次一括生成は廃止。v20261130.1 の候補は新しい入力・サンプル指紋を持たないため新CLIの再利用対象外（旧結果はそのまま保全）。CAD再抽出は不要だが元STEPは形状検証に必要。新規出力は上書きしない。OCPを既存OpenVSP環境やpyprojectの必須依存に追加しない。
+全機を手動統合する場合は6つの単体候補がある親フォルダを `build_model.py --component all --parts <components>` に渡す。旧 `--component all` の逐次一括生成は廃止。v20261130.1 の候補は新しい入力・サンプル指紋を持たないため新CLIの再利用対象外（旧結果はそのまま保全）。CAD再抽出は不要だが元STEPは形状検証に必要。新規出力は上書きしない。OCPを既存OpenVSP環境やpyprojectの必須依存に追加しない。
 
 ## 8. V&Vと受入基準（暫定）
 
@@ -220,3 +220,35 @@ v20261130.1 の Windows 実行（添付 `CRM_HS_v20261130.1_retry_20261130_22331
 検証: 従来の双方向距離と露出分類に加え、保存後のXSec数、断面タイプ、隣接法線の変化、胴体の逆向きUステップ、ナセル中間平面での流路面積診断を記録。断面ループを作れない場合はNOT_VERIFIED。入口・出口・最小流路面積、厳密な流路貫通性、曲率連続性、自己交差、真の露出面分類、接合線、解析用メッシュは未実証。BORの完全な曲面フィット、EDIT_CURVE/CST代替・独立フェアリング比較、断面位置の適応的追加/削減も今回の実装範囲外。
 
 初回のネイティブ試験を優先し、旧95/106/27断面モデルを自動フォールバックさせない。失敗時は候補・ログを収集して個別に診断する。形状公差は変更しない。旧CRM-HS.vsp3は置換しない。
+
+
+## 13. v20261201.1 — 局所形状・独立フェアリング修正
+
+ベース: v20261201。前版fit0のWindows実績は `baseline_v20261201_fit0.json` に明示して保存。新候補の実測結果ではない。今回の設計データは公式STEPから再生成し、STEP/IGESのSHA256を照合した。IGESは今回再読み込みしていない。旧CAD参照点およびfit点をそのまま保持し、Face 10/21の点のみ fairing に移した（全座標・重み・Faceラベルの配列一致を確認）。主翼・水平尾翼の設計JSONはバイト一致。旧VSP3も変更なし。
+
+| 部品 | XSec | 概要 |
+|---|---:|---|
+| Wing | 26 | 前版のまま |
+| Horizontal Tail | 11 | 前版のまま |
+| Fuselage | 9 | 基本円筒の独立化、局所CAD切断微分、機尾は幅1 mm・高さ1.230625 mのELLIPSEとFlat Capの試作 |
+| Wing-Body Fairing | 5 | Face 10/21を基準に3内部断面・2 POINT端部。上側とトリムギャップは補完仮説 |
+| Nacelle | 14 | 13独立リング＋複製。局所CAD isocurveから中心・半径・姿勢を含む微分、角度周期分岐、実端点Scale |
+| Pylon | 6 | 面ごとの内外舷区分、trim優先、限定基底面補完。Face 37の下部接合を狙いZ=3.24 mへ1断面移動。上端補完は未確定 |
+
+合計71断面、6 Geom。`BODY` SetはFuselageとWing-Body Fairingを含む。`WB/WBT/WBNP/WBNPH`にもFairingを含める。個別FUSELAGE/FAIRING Setを残す。断面増設は自動実施しない。
+
+### Skinningと形状の修正
+
+- FILE_FUSEの周方向を4象限ごとに等数再サンプル。Right/Bottom/Left/Top index=0/16/32/48、鏡像対応を保証する入力点列。実曲面の鏡像一致は要ネイティブ確認。EDIT_CURVEへの置換は今回は未実装。
+- 胴体/Fairingの局所微分は、代表断面周辺±0.04 mと±0.08 mのCAD切断を比較。不安定ならPCHIPへ明示的にフォールバック。D1/D2の厳密な基底変換ではない。機尾はFace 29基底面の縮退境界から高さ・中心を取得し、片側差分で端点勾配を推定。非円筒のC0/G1初期値を維持し、C1/C2および非ゼロCurvatureを強制しない。
+- ナセルのAngleは物理的に同一方向の±180°跨ぎを±360°の許容範囲で連続化。周方向巻き数が不適切な場合は拒否。SlewのBottom/Left符号反転を明示。端点L側はそれぞれの実隣接区間で正規化。リング姿勢変化を含む微分の初期値。出口の自由条件は維持。ネイティブの継ぎ目微分一致は未実証。
+- パイロンは観測された側面を優先し、未観測側のみ限定した基底面を利用。補完点の出典と二側カバレッジを保存。`--pylon-blend` は前後縁勾配に基づく明示的Wing Blendingの実験スイッチ（既定OFF）。形状精度を保証しない。低い断面の二側情報が不足するため、補完と接合は重点検証事項。
+- `--fit-evals` は基本胴体/Fairing/ナセルに適用。別fitデータをFace別に層化して最大240点を抽出。未拘束Curvatureを最適化のために勝手に全周ゼロ拘束へ変更しない。限定的な一変数・順方向探索であり、真の双方向局所最適化ではない。初回は `--fit-evals 0`、比較候補を別フォルダで実行する。
+
+### 検証と残課題
+
+- `candidate_samples.npz` に順方向のネイティブ投影足も保存。全機検証で他Geomに埋もれる足を診断分類し、内部点/未分類点を隠して外部合格としない。全距離は保存する。`summary.json` の `forward_target_regions`、`forward_squared_error_fraction_by_face`、`logical_groups.body` を確認する。BODY集計は対応面/Geomの面積重み付き集約であり、厳密な外部Boolean unionの最近接距離ではない。
+- 旧胴体の許容値10/30/60 mmを胴体とFairingの両方に適用。元の形状公差を緩和しない。6部品が生成できた場合のみ全機統合する。
+- 今回の環境にOpenVSP native APIなし。新候補の実際のVSP3、Skinningの符号/微分一致、機尾Capの健全性、Fairingの接合線・法線・隙間・交差、パイロンの内部補完、ナセル貫通性、性能、CompGeom/CFD Mesh/VSPAEROはNOT_RUN/NOT_VERIFIED。独立Fairingと一体型とのネイティブ比較も未実施。旧VSP3を置換しない。
+
+実行例は第7節。少数断面のベース候補を先に生成して結果を診断し、必要に応じて別の出力に `--pylon-blend` または `--fit-evals 24` を追加する。両オプションは候補再利用条件に含む。正式受入は別工程。

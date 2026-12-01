@@ -29,7 +29,8 @@
     "horizontal_tail": "Horizontal Tail",
     "fuselage": "Fuselage",
     "nacelle": "Nacelle",
-    "pylon": "Pylon"
+    "pylon": "Pylon",
+    "fairing": "Wing-Body Fairing"
   },
   "tolerances_m": {
     "wing": [
@@ -56,6 +57,11 @@
       0.005,
       0.015,
       0.03
+    ],
+    "fairing": [
+      0.01,
+      0.03,
+      0.06
     ]
   },
   "dimension_tolerances": {
@@ -77,5 +83,11 @@
     "wet_area_relative": 0.005
   },
   "barrel_diameter_m": 6.1975999999999996,
-  "tail_span_m": 21.443972692014725
+  "tail_span_m": 21.443972692014725,
+  "logical_groups": {
+    "body": [
+      "fuselage",
+      "fairing"
+    ]
+  }
 }

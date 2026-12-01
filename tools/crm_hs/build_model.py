@@ -247,7 +247,8 @@ def build_fuselage(vsp,data,name):
                 assign_parms(vsp,[(vsp.GetXSecParm(xid,k),v) for k,v in s['shape_parms'].items()])
     apply_skinning(vsp,gid,surf,sections)
     with timed('fuselage.final_update'):
-        set_checked(vsp,[(vsp.GetParm(gid,'OrderPolicy','Design'),0),(vsp.GetParm(gid,'Tess_W','Shape'),81)],gid)
+        set_checked(vsp,[(vsp.GetParm(gid,'OrderPolicy','Design'),0),(vsp.GetParm(gid,'Tess_W','Shape'),81),
+                         (vsp.GetParm(gid,'CapUMaxOption','EndCap'),vsp.FLAT_END_CAP if data.get('end_cap')=='FLAT' else vsp.NO_END_CAP)],gid)
         check_parms(vsp,expected)
     return gid
 
@@ -281,7 +282,7 @@ def build_nacelle(vsp,data,name):
     return gid
 
 
-def build_pylon(vsp,data,name):
+def build_pylon(vsp,data,name,blend=False):
     # Build in a wing frame, then rotate +90deg about X: local Y -> global Z,
     # local Z -> -global Y. Set symmetry in the aircraft-global frame.
     gid=build_wing(vsp,data,name,pylon=True)
@@ -292,10 +293,24 @@ def build_pylon(vsp,data,name):
                      (vsp.GetParm(gid,'X_Rel_Rotation','XForm'),90),
                      (vsp.GetParm(gid,'Sym_Ancestor','Sym'),0),
                      (vsp.GetParm(gid,'Sym_Planar_Flag','Sym'),vsp.SYM_XZ)],gid)
+    if blend:
+        # Optional pylon-only edge-blend experiment. A slope seed from the CAD
+        # station planform is not a validated native tangent; retain baseline.
+        surf=vsp.GetXSecSurf(gid,0);assignments=[]
+        for i,section in enumerate(data['sections']):
+            xid=vsp.GetXSec(surf,i)
+            for prefix,active in [('In',i>0),('Out',i<len(data['sections'])-1)]:
+                if not active:continue
+                for edge in ('LE','TE'):
+                    seed=section['blend_seed'][edge];stem=prefix+edge
+                    for parm,value in [('Mode',vsp.BLEND_ANGLES),('Sweep',seed['sweep_deg']),('Dihedral',0.),('Strength',seed['strength'])]:
+                        assignments.append((vsp.GetXSecParm(xid,stem+parm),value))
+        with timed('pylon.blending_update'):
+            set_checked(vsp,assignments,gid)
     return gid
 
 
-def refine_skinning(vsp,gid,data,key,fit_points,output,max_evals):
+def refine_skinning(vsp,gid,data,key,fit_points,output,max_evals,fit_faces=None):
     """Bounded native coordinate trials, using only the separate CAD fit set.
 
     No hidden-point exclusion or formal acceptance here. The full validation
@@ -306,7 +321,17 @@ def refine_skinning(vsp,gid,data,key,fit_points,output,max_evals):
     from copy import deepcopy
     surf=vsp.GetXSecSurf(gid,0);sections=deepcopy(data['sections'])
     # Fixed subsample keeps iteration cost bounded and reproducible.
-    rng=np.random.default_rng(61201);ix=rng.choice(len(fit_points),min(240,len(fit_points)),replace=False)
+    rng=np.random.default_rng(61201)
+    if fit_faces is None:
+        ix=rng.choice(len(fit_points),min(240,len(fit_points)),replace=False)
+    else:
+        # Guarantee representation of small CAD patches before filling the
+        # remaining budget; independent reference samples remain untouched.
+        faces=np.asarray(fit_faces);unique=np.unique(faces);quota=max(1,120//len(unique));chosen=[]
+        for face in unique:
+            group=np.flatnonzero(faces==face);chosen.extend(rng.choice(group,min(quota,len(group)),replace=False))
+        remaining=np.setdiff1d(np.arange(len(fit_points)),chosen)
+        ix=np.r_[np.asarray(chosen,int),rng.choice(remaining,min(max(0,240-len(chosen)),len(remaining)),replace=False)]
     points=np.asarray(fit_points)[ix];vec=[vsp.vec3d(*map(float,p)) for p in points]
     def evaluate():
         _,_,d=vsp.ProjVecPnt01(gid,0,vec);d=np.asarray(d,float)
@@ -315,7 +340,7 @@ def refine_skinning(vsp,gid,data,key,fit_points,output,max_evals):
         return float(np.sqrt(np.mean(d*d))+.2*np.quantile(d,.95)),d
     score,d=evaluate();history=[dict(eval=0,score_m=score,accepted=True,operation='seed')]
     best=deepcopy(sections)
-    centres=np.array([[s['station_m'],*s['centre_2d_m']] if key=='fuselage' else s['centre_m'] for s in sections])
+    centres=np.array([[s['station_m'],*s['centre_2d_m']] if key in ('fuselage','fairing') else s['centre_m'] for s in sections])
     # Focus on stations near large residuals, but do not adjust exact barrel or
     # loop duplicate independently. Use small deterministic one-variable moves.
     candidates=[i for i,s in enumerate(best) if s['skinning']['sides'] and s['type']!='POINT' and s['skinning']['symmetry']!='ALL' and (key!='nacelle' or i not in (0,len(best)-1))]
@@ -324,13 +349,13 @@ def refine_skinning(vsp,gid,data,key,fit_points,output,max_evals):
         distances=np.linalg.norm(points[:,None,:]-centres[None,candidates,:],axis=2);nearest=np.argmin(distances,axis=1)
         priority=np.array([np.sum(d[nearest==i]**2) for i in range(len(candidates))]);rank=np.argsort(-priority);i=candidates[rank[(j//8)%len(rank)]]
         trial=deepcopy(best);sk=trial[i]['skinning'];sides=sk['sides'];n=len(sides['L']['angle']);card=(j//2)%n
-        stage=(j//(2*n))%4;field=('angle','strength','slew','curvature')[stage];sign=1 if j%2==0 else -1
+        fields=('angle','strength','slew','curvature') if all(v.get('curvature') is not None for v in sides.values()) else ('angle','strength','slew');stage=(j//(2*n))%len(fields);field=fields[stage];sign=1 if j%2==0 else -1
         for side in sides.values():
-            if field=='angle': side[field][card]=float(np.clip(side[field][card]+sign*3,-180,180))
-            elif field=='slew': side[field][card]=float(np.clip(side[field][card]+sign*2,-180,180))
+            if field=='angle': side[field][card]=float(np.clip(side[field][card]+sign*3,-360,360))
+            elif field=='slew': side[field][card]=float(np.clip(side[field][card]+sign*2,-360,360))
             elif field=='strength': side[field][card]=float(np.clip(side[field][card]*(1+sign*.15),.02,20))
             else:
-                side.setdefault('curvature',[0.]*n);side['curvature'][card]=float(np.clip(side['curvature'][card]+sign*.15,-5,5))
+                side['curvature'][card]=float(np.clip(side['curvature'][card]+sign*.15,-5,5))
         with timed('fit.trial',j+1):
             apply_skinning(vsp,gid,surf,trial)
             value,errors=evaluate()
@@ -365,14 +390,17 @@ def measure(vsp, ids, reference, output, grid):
         arrays[key+'_grid']=np.array(nodes); arrays[key+'_points']=np.concatenate(samples); arrays[key+'_weights']=np.concatenate(weights)
         # CAD -> VSP nearest point on corresponding native surface(s).
         points=reference[key+'_points']; vec=[vsp.vec3d(*map(float,p)) for p in points]
-        distances=[]
+        distances=[]; feet=[]
         for i in range(n):
             with timed(f"{key}.project_reference",i):
-                _,_,dist=vsp.ProjVecPnt01(gid,i,vec)
-            distances.append(np.asarray(dist,float))
+                pu,pw,dist=vsp.ProjVecPnt01(gid,i,vec)
+                foot=np.array([(v.x(),v.y(),v.z()) for v in vsp.CompVecPnt01(gid,i,list(pu),list(pw))])
+            distances.append(np.asarray(dist,float));feet.append(foot)
         distances=np.asarray(distances)
         if not np.all(np.isfinite(distances)) or np.any(distances<0): raise RuntimeError(f'Invalid native projection: {key}')
         arrays[key+'_forward_m']=distances.min(axis=0)
+        best=np.argmin(distances,axis=0);arrays[key+'_forward_foot']=np.asarray(feet)[best,np.arange(len(points))]
+        if not np.isfinite(arrays[key+'_forward_foot']).all():raise RuntimeError(f'Invalid projected foot: {key}')
         p=np.concatenate(nodes); bbox=np.r_[p.min(0),p.max(0)]
         # Compare corresponding mirrored points only if the native indexing
         # yields two congruent surface arrays. Otherwise remain NOT_VERIFIED.
@@ -393,13 +421,14 @@ def main():
     parser.add_argument('--data',type=Path,required=True); parser.add_argument('--component',choices=(*COMPONENTS,'all'),default='wing')
     parser.add_argument('--parts',type=Path,help='Directory of saved component candidates; required with --component all')
     parser.add_argument('--output',type=Path,required=True); parser.add_argument('--grid',type=int,default=65)
-    parser.add_argument('--fit-evals',type=int,default=0,help='Optional bounded native skinning trials for body/nacelle')
+    parser.add_argument('--fit-evals',type=int,default=0,help='Optional bounded native skinning trials for body/fairing/nacelle')
+    parser.add_argument('--pylon-blend',action='store_true',help='Experimental explicit pylon edge blending (off by default)')
     args=parser.parse_args(); data=args.data.resolve(); output=args.output.resolve()
     if args.fit_evals<0: parser.error('--fit-evals must be nonnegative')
     if args.grid<17: parser.error('--grid must be at least 17')
     aircraft=json.loads((data/'aircraft.json').read_text()); manifest=json.loads((data/'manifest.json').read_text())
-    if manifest.get('schema_version')!=2:
-        raise ValueError('Sparse CRM design schema 2 required; use bundled new data or re-extract CAD')
+    if manifest.get('schema_version')!=3:
+        raise ValueError('Split CRM design schema 3 required; use bundled new data or re-extract CAD')
     if aircraft['units']!='m' or aircraft['schema_version']!=1 or not manifest.get('extraction_completed'):
         raise ValueError('Input must be a completed CRM extraction dataset in metres')
     if (args.component=='all') != (args.parts is not None):
@@ -423,7 +452,7 @@ def main():
                 saved=json.loads((folder/'candidate.json').read_text())
                 model=folder/saved['model']
                 if (saved['component']!=key or saved['grid']!=args.grid or not saved['reloaded'] or
-                    saved.get('input_fingerprint')!=fingerprint or saved.get('fit_evals',0)!=args.fit_evals or
+                    saved.get('input_fingerprint')!=fingerprint or saved.get('fit_evals',0)!=args.fit_evals or saved.get('pylon_blend',False)!=args.pylon_blend or
                     saved['model_sha256']!=sha256(model) or saved.get('samples_sha256')!=sha256(folder/'candidate_samples.npz')):
                     raise RuntimeError(f'Incompatible component candidate: {key}')
                 vsp.InsertVSPFile(str(model),'')
@@ -431,19 +460,19 @@ def main():
                 gid=find_one_geom(vsp,name)
             else:
                 part=json.loads((data/(key+'.json')).read_text())
-                if key in ('fuselage','nacelle','pylon') and part.get('schema_version')!=2:
+                if key in ('fuselage','nacelle','pylon','fairing') and part.get('schema_version')!=3:
                     raise ValueError(f'Old dense design is not supported: {key}')
                 if key in ('wing','horizontal_tail'): gid=build_wing(vsp,part,name)
-                elif key=='fuselage': gid=build_fuselage(vsp,part,name)
+                elif key in ('fuselage','fairing'): gid=build_fuselage(vsp,part,name)
                 elif key=='nacelle': gid=build_nacelle(vsp,part,name)
-                else: gid=build_pylon(vsp,part,name)
-                if args.fit_evals and key in ('fuselage','nacelle'):
+                else: gid=build_pylon(vsp,part,name,args.pylon_blend)
+                if args.fit_evals and key in ('fuselage','nacelle','fairing'):
                     with np.load(data/'fit_samples.npz') as fitting:
-                        fit_report=refine_skinning(vsp,gid,part,key,fitting[key+'_points'],output,args.fit_evals)
+                        fit_report=refine_skinning(vsp,gid,part,key,fitting[key+'_points'],output,args.fit_evals,fitting[key+'_faces'])
         ids[key]=gid
-    sets={'WB':('wing','fuselage'),'WBT':('wing','fuselage','horizontal_tail'),
-          'WBNP':('wing','fuselage','nacelle','pylon'),'WBNPH':COMPONENTS,
-          **{k.upper():(k,) for k in COMPONENTS}}
+    sets={'WB':('wing','fuselage','fairing'),'WBT':('wing','fuselage','fairing','horizontal_tail'),
+          'WBNP':('wing','fuselage','fairing','nacelle','pylon'),'WBNPH':COMPONENTS,
+          **{k.upper():(k,) for k in COMPONENTS}, 'BODY':('fuselage','fairing')}
     for index,(name,keys_in_set) in enumerate(sets.items(),start=3):
         vsp.SetSetName(index,name)
         for key,gid in ids.items(): vsp.SetSetFlag(gid,index,key in keys_in_set)
@@ -484,7 +513,7 @@ def main():
                     if not np.isfinite(delta) or delta>0.0001:
                         raise RuntimeError(f'Integrated {key} changed geometry: {delta} m')
                     meta[key]['integration_grid_max_m']=float(delta)
-    report=dict(fit_evals=args.fit_evals,fit_report=fit_report, input_fingerprint=fingerprint,samples_sha256=sha256(output/'candidate_samples.npz'),status='NOT_VERIFIED' ,model_sha256=sha256(candidate),data_manifest_sha256=sha256(data/'manifest.json'),native_version=version,component=args.component,model=candidate.name,
+    report=dict(pylon_blend=args.pylon_blend,fit_evals=args.fit_evals,fit_report=fit_report, input_fingerprint=fingerprint,samples_sha256=sha256(output/'candidate_samples.npz'),status='NOT_VERIFIED' ,model_sha256=sha256(candidate),data_manifest_sha256=sha256(data/'manifest.json'),native_version=version,component=args.component,model=candidate.name,
                 reloaded=True,components=meta,grid=args.grid,reference=ref,inputs=manifest['inputs'],reference_samples_sha256=sha256(data/'reference_samples.npz'),
                 outstanding=['CAD reverse distance and exposure classification','Local features, intersections and flowpath','CompGeom, CFD Mesh, VSPAERO and visual review'])
     (output/'candidate.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')

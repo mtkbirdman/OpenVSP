@@ -35,6 +35,22 @@ def half_section(points):
     return zc,half,float(np.degrees(np.diff(angles).max()))
 
 
+def quadrant_ring(half, count=16):
+    """Right-bottom-left-top with exact cardinal indices and mirror symmetry.
+
+    half is ordered bottom->top. Resample each quadrant separately by length.
+    """
+    half=np.asarray(half,float); k=int(np.argmax(half[:,0]))
+    if not 0<k<len(half)-1: raise ValueError('Missing side landmark')
+    def segment(p):
+        d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))]
+        if d[-1]<=0: raise ValueError('Degenerate quadrant')
+        return np.column_stack([np.interp(np.linspace(0,d[-1],count+1),d,p[:,j]) for j in range(2)])
+    rb=segment(half[k::-1]); tr=segment(half[:k-1:-1])
+    # tr is Top->Right. Reflect the two corresponding quadrants.
+    return np.vstack([rb[:-1],rb[::-1][:-1]*[-1,1],tr[::-1][:-1]*[-1,1],tr[:-1]])
+
+
 def fit_section(points, station, faces):
     zc,half,gap=half_section(points); width=2*half[:,0].max();height=np.ptp(half[:,1]);
     target=half
@@ -57,13 +73,9 @@ def fit_section(points, station, faces):
     elif err.max()>.008:
         # Local exception: a compact measured outline rather than adding axial stations.
         kind='FILE_FUSE';parms={}
-    # FileFuse convention starts at +Y, then clockwise (toward -Z).
-    ring=np.vstack((half[40::-1],half[1:]*[-1,1],half[-2:40:-1]))
-    # Remove the duplicate closure point, if present.
-    if np.linalg.norm(ring[0]-ring[-1])<1e-9: ring=ring[:-1]
-    # Arc-length resampling preserves Cartesian gap closure; 64 points only.
-    closed=np.vstack((ring,ring[0])); dist=np.r_[0,np.cumsum(np.linalg.norm(np.diff(closed,axis=0),axis=1))]
-    t=np.linspace(0,dist[-1],64,endpoint=False);ring=np.column_stack([np.interp(t,dist,closed[:,j]) for j in range(2)])
+    # Four equal-count quadrants are required by FileXSec::UpdateCurve:
+    # ileft=2*ibot. Use the actual maximum-width landmark, not half arc length.
+    ring=quadrant_ring(half)
     # Anchor cardinal features exactly for derivative initialization.
     anchors=np.array([[0,height/2],[half[:,0].max(),half[np.argmax(half[:,0]),1]],[0,-height/2]])
     return dict(station_m=float(station),centre_2d_m=[0.,float(zc)],width_m=float(width),height_m=float(height),type=kind,shape_parms=parms,
@@ -77,6 +89,8 @@ def skinning(sections):
     Native derivative checks are required before accepting the seed.
     """
     x=np.array([s['station_m'] for s in sections]); anchor=np.array([s['anchors_yz_m'] for s in sections]); d=PchipInterpolator(x,anchor,axis=0).derivative()(x)
+    for i,s in enumerate(sections):
+        if 'local_derivative_yz' in s: d[i]=s['local_derivative_yz']
     centre=np.array([[s['station_m'],*s['centre_2d_m']] for s in sections]); wh=np.array([[s['width_m'],s['height_m']] for s in sections]); scales=np.sqrt(np.sum(np.diff(centre,axis=0)**2,axis=1)+np.max(np.diff(wh,axis=0)**2,axis=1)/4)
     for i,s in enumerate(sections):
         scale=max(1e-4,min(scales[max(0,i-1):min(len(scales),i+1)])); radial=np.array([d[i,0,1],d[i,1,0],-d[i,2,1]])
@@ -86,36 +100,70 @@ def skinning(sections):
         for side,dx in [('L',x[i]-x[i-1] if i else x[1]-x[0]),('R',x[i+1]-x[i] if i<len(x)-1 else x[-1]-x[-2])]:
             sides[side]=dict(angle=angles.tolist(),slew=slews.tolist(),strength=(dx*np.sqrt(1+radial**2+cross**2)/scale).tolist())
         # Exact barrel has zero slope and zero curvature; keep both segment speeds.
-        if 12.573-1e-5<=x[i]<=19.78866+1e-5:
+        if s.get('exact_barrel'):
             for side in sides.values():
                 side['angle']=[0.]*3;side['slew']=[0.]*3;side['strength']=[side['strength'][0]]*3;side['curvature']=[0.]*3
             symmetry='ALL'
         else: symmetry='RL'
         s['skinning']=dict(continuity=0,symmetry=symmetry,sides=sides,curvature=None)
-        if s['type']=='POINT':
+        if s['type']=='POINT' and s.get('nose'):
             # Tangent at smooth nose/tail lies in the cross-section plane. Seed only.
             sign=1 if i==0 else -1
             for side in sides.values(): side['angle']=[90.*sign]*3;side['slew']=[0.]*3;side['strength']=[1.]*3
     return sections
 
 
+def cardinal(points):
+    zc,half,gap=half_section(points)
+    return np.array([[0,half[-1,1]+zc], [half[:,0].max(),half[np.argmax(half[:,0]),1]+zc], [0,half[0,1]+zc]])
+
+
+def local_derivative(cut, x, h=.04):
+    """Physical-X derivatives from independent nearby CAD cuts, not sparse ribs.
+    Reject unstable topology/landmark changes rather than silently overconstrain.
+    """
+    try:
+        a=(cardinal(cut(x+h))-cardinal(cut(x-h)))/(2*h)
+        b=(cardinal(cut(x+2*h))-cardinal(cut(x-2*h)))/(4*h)
+        if np.max(abs(a-b))>.15 or np.max(abs(a))>5: return None
+        return a.tolist()
+    except (ValueError,RuntimeError):
+        return None
+
+
 def fit_fuselage(faces,bounds):
     from extract_geometry import GROUPS, section_curves, base_face
+    from OCP.BRep import BRep_Tool
     ids=GROUPS['fuselage']; xmin=min(bounds[i-1,0] for i in ids);xmax=max(bounds[i-1,3] for i in ids)
     working={i:(base_face(faces[i-1]) if i==29 else faces[i-1]) for i in ids}
-    stations=[xmin,3.429,4.979,6.147,12.573,19.78866,23.093,31.5,40.918,43.525,53.,61.8,xmax]
+    def cut(x):
+        use=[i for i in ids if bounds[i-1,0]-.0002<=x<=bounds[i-1,3]+.0002]
+        curves=section_curves([working[i] for i in use],[x,0,0],[1,0,0],161)
+        if not curves: raise ValueError(f'No body cut at {x}')
+        return np.concatenate(curves)[:,1:]
+    stations=[xmin,3.429,4.979,6.147,12.573,43.52465158,53.,61.8,xmax]
     sections=[]
     for j,x in enumerate(stations):
-        print(f'  sparse body station {j+1}/{len(stations)} x={x:.4f}',flush=True)
-        cut=np.clip(x,xmin+.0005,xmax-.0005)
-        use=[i for i in ids if bounds[i-1,0]-.0002<=cut<=bounds[i-1,3]+.0002]
-        if 12.573-1e-5<=x<=19.78866+1e-5:
-            r=3.0988;zc=5.616956; s=dict(station_m=x,centre_2d_m=[0,zc],width_m=2*r,height_m=2*r,type='CIRCLE',shape_parms={},points_2d_m=[],anchors_yz_m=[[0,zc+r],[r,zc],[0,zc-r]],source_faces=[30],provenance='cad',exposure='exposed')
+        print(f'  body station {j+1}/{len(stations)} x={x:.6f}',flush=True)
+        if j in (4,5):
+            r=3.0988;zc=5.616956;s=dict(station_m=x,centre_2d_m=[0,zc],width_m=2*r,height_m=2*r,type='CIRCLE',shape_parms={},points_2d_m=[],anchors_yz_m=[[0,zc+r],[r,zc],[0,zc-r]],source_faces=[30,52],provenance='cad',exposure='exposed',exact_barrel=True)
+        elif j==len(stations)-1:
+            # Read actual degenerate CAD boundary. A finite-height line, not a point.
+            surf=BRep_Tool.Surface_s(faces[28]);u0,u1,v0,v1=surf.Bounds()
+            edges=[np.array([surf.Value(float(u),float(v)).Coord() for u,v in pairs])/1000 for pairs in [[(u,np.linspace(v0,v1,101)[k]) for k in range(101)] for u in (u0,u1)]+[[(np.linspace(u0,u1,101)[k],v) for k in range(101)] for v in (v0,v1)]]
+            edge=min(edges,key=lambda a:np.max(abs(a[:,0]-xmax)))
+            if np.max(abs(edge[:,0]-xmax))>1e-4 or np.ptp(edge[:,1])>1e-4: raise ValueError('Tail boundary is not the expected vertical line')
+            lo,hi=edge[:,2].min(),edge[:,2].max();zc=(lo+hi)/2; width=.001
+            s=dict(station_m=x,centre_2d_m=[0,zc],width_m=width,height_m=float(hi-lo),type='ELLIPSE',shape_parms={},points_2d_m=[],anchors_yz_m=[[0,float(hi)],[width/2,zc],[0,float(lo)]],source_faces=[29],provenance='reconstructed',exposure='unknown',tail_line=dict(height_m=float(hi-lo),regularization_width_m=width))
+            # One-sided near-tail derivative; avoid degenerate exact CAD cut.
+            a=cardinal(cut(x-.01));b=cardinal(cut(x-.03));s['local_derivative_yz']=((a-b)/.02).tolist()
         else:
-            curves=section_curves([working[i] for i in use],[cut,0,0],[1,0,0],201)
-            if not curves: raise RuntimeError(f'No body cut at {cut}')
-            s=fit_section(np.concatenate(curves)[:,1:],x,use)
-            if j in (0,len(stations)-1):
-                z=s['centre_2d_m'][1];s.update(type='POINT',width_m=0.,height_m=0.,points_2d_m=[],shape_parms={},anchors_yz_m=[[0,z]]*3,provenance='reconstructed')
+            at=max(x,xmin+.0005);s=fit_section(cut(at),x,[i for i in ids if bounds[i-1,0]-.0002<=at<=bounds[i-1,3]+.0002])
+            if j==0:
+                z=s['centre_2d_m'][1];s.update(type='POINT',width_m=0.,height_m=0.,points_2d_m=[],shape_parms={},anchors_yz_m=[[0,z]]*3,provenance='reconstructed',nose=True)
+            else:
+                derivative=local_derivative(cut,x)
+                if derivative is not None:s['local_derivative_yz']=derivative
+                s['derivative_source']='local CAD cuts' if derivative is not None else 'sparse PCHIP fallback (unstable cut)'
         sections.append(s)
-    return dict(sections=skinning(sections),representation='sparse_fuselage_v2',notes=['13 representative CAD cuts; Face 29 underlying surface used for hidden continuation; seal remains independent reference. End closure and gap interpolation provisional.'])
+    return dict(sections=skinning(sections),representation='split_barrel_v3',end_cap='FLAT',notes=['Nine basic body stations; separate fairing. Tail line uses 1 mm finite width, flat cap trial. Local cut derivatives when stable; fallback recorded.'])

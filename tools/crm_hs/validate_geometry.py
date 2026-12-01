@@ -185,7 +185,7 @@ def sparse_geometry_diagnostics(key,grids,faces,data,aircraft):
         du=np.diff(grid,axis=0);dw=np.diff(grid,axis=1);n=np.cross(du[:,:-1],dw[:-1]);mag=np.linalg.norm(n,axis=2);valid=mag>1e-10
         n=n/np.maximum(mag[:,:,None],1e-10);cos=np.sum(n[:-1]*n[1:],axis=2);mask=valid[:-1]&valid[1:];angles=np.degrees(np.arccos(np.clip(cos[mask],-1,1)))
         rows.append(dict(adjacent_normal_angle_p95_deg=float(np.quantile(angles,.95)) if len(angles) else None,adjacent_normal_angle_max_deg=float(angles.max()) if len(angles) else None,
-                         negative_axial_steps=int(np.sum(du[:,:,0]<-1e-6)) if key=='fuselage' else None))
+                         negative_axial_steps=int(np.sum(du[:,:,0]<-1e-6)) if key in ('fuselage','fairing') else None))
     result=dict(status='NOT_VERIFIED',sampled_smoothness=rows,reason='Grid-dependent normal changes; no CAD smoothness or self-intersection proof')
     if key=='nacelle':
         from extract_geometry import section_curves
@@ -225,7 +225,7 @@ def main():
     faces,bounds,_=read_cad(args.step.resolve())
     fingerprints=np.array(json.loads(Path(__file__).with_name('face_signatures.json').read_text())['bbox_m']); order=match_faces(bounds,fingerprints)
     faces=[faces[i] for i in order]; bounds=bounds[order]
-    rng=np.random.default_rng(731); results={}; table=[]; reverse={}
+    rng=np.random.default_rng(731); results={}; table=[]; reverse={}; logical_groups={}
     with np.load(data/'reference_samples.npz') as reference, np.load(candidate/'candidate_samples.npz') as arrays:
         shells={}
         grid=report['grid']
@@ -244,6 +244,7 @@ def main():
             fwd=statistics(arrays[key+'_forward_m'],reference[key+'_weights'])
             p=arrays[key+'_points']; w=arrays[key+'_weights']; keep=(p[:,1]>=-1e-7)&(w>0)
             p,w=p[keep],w[keep]
+            reverse[key+'_half_sampled_area_m2']=np.array(float(w.sum()))
             if len(p)==0:raise RuntimeError('Missing candidate surface samples')
             idx=rng.choice(len(p),size=args.reverse_count,replace=True,p=w/w.sum()); points=p[idx]
             d,nearest=exact_distances(points,[faces[i-1] for i in ids],bounds[np.array(ids)-1],return_faces=True); rev=statistics(d)
@@ -258,6 +259,15 @@ def main():
             if key=='nacelle':
                 mask=(labels=='exposed')&np.isin(nearest,[54,56]);labels[mask]='flowpath';reasons[mask]='nearest_inner_cad_face'
             reverse[key+'_classification']=labels;reverse[key+'_reason']=reasons;reverse[key+'_nearest_face']=nearest
+            # Check whether the *target* of the corresponding native projection
+            # is buried by another Geom. Retain all distances; a hidden foot
+            # cannot be used as evidence of successful external reproduction.
+            feet=arrays[key+'_forward_foot']
+            if full:
+                foot_labels,foot_reasons=classify_exposure(feet,others)
+            else:
+                foot_labels=np.full(len(feet),'unknown',dtype='<U12');foot_reasons=np.full(len(feet),'standalone',dtype='<U100')
+            reverse[key+'_forward_foot']=feet;reverse[key+'_forward_foot_classification']=foot_labels;reverse[key+'_forward_foot_reason']=foot_reasons
             # CAD reference exposure is not certified; preserve all forward points.
             cad_labels=np.full(len(reference[key+'_points']),'unknown',dtype='<U12')
             if key=='nacelle': cad_labels[np.isin(reference[key+'_faces'],[54,56])]='flowpath'
@@ -280,11 +290,21 @@ def main():
             results[key]=dict(status='NOT_VERIFIED',diagnostic_threshold_status=preliminary,forward=fwd,reverse=rev,reverse_regions=regions,reverse_external_diagnostic=external,external_diagnostic_threshold_status=('FAIL' if not passed(fwd) or (external is not None and not passed(external)) else ('NOT_VERIFIED' if external is None or regions['unknown']['count'] else 'PASS')),forward_by_face=fwd_faces,symmetry_grid=sym_status,mirror_grid_max_m=symmetry,reason='Sampled exposure is provisional; CAD exposure, shell validity, local features and sampling convergence outstanding')
             forward_regions={r:statistics(arrays[key+'_forward_m'][cad_labels==r],reference[key+'_weights'][cad_labels==r]) for r in np.unique(cad_labels)}
             results[key]['forward_regions']=forward_regions
-            if key in ('fuselage','nacelle','pylon'):
+            results[key]['forward_target_regions']={r:dict(count=int(np.sum(foot_labels==r)),area_fraction=float(reference[key+'_weights'][foot_labels==r].sum()/reference[key+'_weights'].sum())) for r in ('exposed','internal','junction','unknown')}
+            if results[key]['external_diagnostic_threshold_status']=='PASS' and np.any(np.isin(foot_labels,['internal','unknown'])):
+                results[key]['external_diagnostic_threshold_status']='NOT_VERIFIED'
+            sq=arrays[key+'_forward_m']**2*reference[key+'_weights'];total=float(sq.sum())
+            results[key]['forward_squared_error_fraction_by_face']={str(int(i)):float(sq[reference[key+'_faces']==i].sum()/total) if total else 0. for i in np.unique(reference[key+'_faces'])}
+            if key in ('fuselage','nacelle','pylon','fairing'):
                 grids=[g.reshape(grid,2*grid+1,3) for g in arrays[key+'_grid']]
                 results[key]['sparse_geometry_diagnostics']=sparse_geometry_diagnostics(key,grids,faces,data,aircraft)
             for direction,region,s in [('cad_to_vsp','all',fwd),('vsp_to_cad','all',rev),*[("vsp_to_cad",r,v['statistics']) for r,v in regions.items() if v['statistics'] is not None]]:
                 table.append(dict(component=key,direction=direction,region=region,**s))
+        if {'fuselage','fairing'}<=set(results):
+            keys=('fuselage','fairing')
+            d=np.concatenate([arrays[k+'_forward_m'] for k in keys]);w=np.concatenate([reference[k+'_weights'] for k in keys]);fwd=statistics(d,w)
+            d=np.concatenate([reverse[k+'_distance_m'] for k in keys]);w=np.concatenate([np.full(len(reverse[k+'_distance_m']),float(reverse[k+'_half_sampled_area_m2'])/len(reverse[k+'_distance_m'])) for k in keys]);labels=np.concatenate([reverse[k+'_classification'] for k in keys]);external=np.isin(labels,['exposed','junction','flowpath'])
+            logical_groups['body']=dict(members=list(keys),forward=fwd,reverse_all=statistics(d,w),reverse_external=statistics(d[external],w[external]) if external.any() else None,status='NOT_VERIFIED',reason='Area-weighted aggregation of assigned CAD-face/Geom distances; not certified nearest external union or intersection-line evaluation')
         plot_comparison(output,arrays,reference,results)
     np.savez_compressed(output/'reverse_distances.npz',**reverse)
     # Localize the forward deviations without hiding small-area high errors.
@@ -305,11 +325,11 @@ def main():
         tail=np.array(report['components']['horizontal_tail']['bbox_sampled_m']); actual=dict(length=box[3]-box[0],span=box[4]-box[1],height=box[5]-box[2],tail_span=tail[4]-tail[1])
         for k,v in refs.items():
             error=abs(actual[k]-v)/v;dim[k]=dict(reference_m=float(v),sampled_m=float(actual[k]),relative_error=float(error),diagnostic_threshold_status='PASS' if error<=aircraft['dimension_tolerances'][k] else 'FAIL',status='NOT_VERIFIED',reason='sampled extrema; convergence not established')
-    write_json(output/'summary.json',dict(status='NOT_VERIFIED',components=results,dimensions=dim,exposure_method='two-ray parity on topologically closed sampled shells; conservative triangle-box guard; NOT certified',sampled_shell_closed=shell_status,
+    write_json(output/'summary.json',dict(status='NOT_VERIFIED',components=results,logical_groups=logical_groups,dimensions=dim,exposure_method='two-ray parity on topologically closed sampled shells; conservative triangle-box guard; NOT certified',sampled_shell_closed=shell_status,
         model_sha256=report['model_sha256'],reference_samples_sha256=report['reference_samples_sha256'],
         not_run=['Independent section/feature comparisons','Nacelle flowpath areas and analysis meshes','Trimmed wetted area','Intersection curves','Sampling convergence','GUI review','VSPAERO/6-force smoke'],
         notes=['Distances are in metres; RMS and percentiles use area weights for forward samples. Reverse draws are area-weighted.',
-               'All distances are retained. Internal classification uses sampled other-component material only; no coordinate cutoffs. Forward CAD exposure is unresolved and all reference points remain in evaluation.']))
+               'All distances are retained. Internal classification uses sampled other-component material only; no coordinate cutoffs. Forward CAD exposure remains unresolved; native projection foot classification is diagnostic and no point is dropped.']))
     print('Diagnostic comparison complete; formal acceptance NOT_VERIFIED.',flush=True)
 
 if __name__=='__main__':main()

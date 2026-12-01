@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "status": "PARTIAL",
   "source_url": "https://www.nasa.gov/common_research_model/high-speed-crm/geometry/",
   "source_units": "inch (OCCT imports mm)",
@@ -158,7 +158,7 @@
         5.209916364109973
       ],
       "type": "GeomAbs_BSplineSurface",
-      "component": "fuselage",
+      "component": "fairing",
       "exposure": "unknown"
     },
     {
@@ -312,7 +312,7 @@
         2.732207388099999
       ],
       "type": "GeomAbs_BSplineSurface",
-      "component": "fuselage",
+      "component": "fairing",
       "exposure": "unknown"
     },
     {
@@ -882,14 +882,16 @@
     "Pylon closure/concavity",
     "Nacelle outlet trim, plane approximation and BOR decision",
     "Fuselage end closure/seal",
-    "Official wetted-area baseline"
+    "Official wetted-area baseline",
+    "Split body/fairing intersection and native closure; local derivative seeds and pylon edge blending not yet natively verified"
   ],
   "reference_sample_counts": {
     "wing": 3516,
     "horizontal_tail": 867,
-    "fuselage": 5385,
+    "fuselage": 4537,
     "nacelle": 1326,
-    "pylon": 310
+    "pylon": 310,
+    "fairing": 848
   },
   "reference_sampling": "OCCT 2 mm linear deflection, 0.15 rad angular; area-weighted UV samples; not certified surface error",
   "extraction_completed": true,
@@ -897,9 +899,12 @@
   "design_status": "PROVISIONAL",
   "reference_reused": "Verified original v04 CAD samples and wing/tail designs retained unchanged. Three sparse designs re-extracted from hash-verified STEP.",
   "fit_sample_counts": {
-    "fuselage": 1204,
+    "fuselage": 1033,
     "nacelle": 276,
-    "pylon": 272
+    "pylon": 272,
+    "fairing": 171
   },
-  "fit_sampling": "Independent seed 1201; held-out reference seed 302"
+  "fit_sampling": "Independent seed 1201; held-out reference seed 302",
+  "design_version": "v20261201.1",
+  "reference_partition": "Unchanged v20261201 sampled coordinates and weights, partitioned by CAD Face 10/21 into fairing; remaining fuselage and seal unchanged."
 }
