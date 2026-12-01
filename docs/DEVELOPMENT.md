@@ -139,7 +139,7 @@ python -m pytest -q -m native_openvsp tests/test_comp_geom.py
 
 ## Visibilityの実装
 
-`geometry/AnalysisVisibility.py` は公開関数2つと共有のケース管理用 context manager 1つで構成する。`vsp_from_point_visibility(vsp, point, geom_set=None, *, geom_ids=None, verbose=1)` は `(boundaries, summary)`、`vsp_look_at_visibility(vsp, azimuth, elevation, geom_set=None, *, geom_ids=None, verbose=1)` は `(surfaces, subsurfaces, tags, summary)` を返す。角度は度、座標と面積はモデル単位。`verbose=0` は Python stdout と概要出力を抑制するが、ネイティブの stdout が残る場合がある。Look AtのWARNINGはstderrに無条件出力するため、verboseに依存しない。
+単一点From PointとLook Atの既存公開関数は共有のケース管理用 context manager を利用する。v20261201.2の追加3関数は本書末尾を参照。`vsp_from_point_visibility(vsp, point, geom_set=None, *, geom_ids=None, verbose=1)` は `(boundaries, summary)`、`vsp_look_at_visibility(vsp, azimuth, elevation, geom_set=None, *, geom_ids=None, verbose=1)` は `(surfaces, subsurfaces, tags, summary)` を返す。角度は度、座標と面積はモデル単位。`verbose=0` は Python stdout と概要出力を抑制するが、ネイティブの stdout が残る場合がある。Look AtのWARNINGはstderrに無条件出力するため、verboseに依存しない。
 
 共有 context manager の責務は、一時 Set・Blank Geom・Geometry Analysis Case・Results・Analysis Manager の CaseID 入力の管理に限定する。`ExecAnalysis("GeometryAnalysis")` は各公開関数で実行し、Results 数と返却 ID を確認してから解析固有の結果を読み出す。元のケース・Results・Set名・個数は維持する。一時 Set は既存ユーザー Set を利用し、所属を復元する。ネイティブクラッシュ、復元API自体の失敗、同一モデルへの並行操作は保護対象外。GUI選択や内部タグキャッシュは復元対象外。
 
@@ -177,3 +177,11 @@ v20261128.6では一時診断 `tools/diagnose_visibility.py` と視認性専用�
 基準は `OpenVSP-main_v20261130.1.zip`。CRM-HS関係を含む既存ファイルは保持。`VSPAEROComponentForces.py` で `_wake_reference_scale()`、`_wake_solver_context()`、`_correct_wake_group_rows()` と既存 `_group_rows()` を使用する。補正判定は同一ケースの全機HistoryとGroup 0の全反復を用いる。確認済みバイナリのSHA256リストを更新するには、該当ソース・バージョン、保存生出力のH0/H1、個別Group補正・回帰結果を確認すること。SHA256不明のソルバーをバージョンだけで許可しない。公開APIへの補正スイッチは導入しない。
 
 `tests/fixtures/wake_correction/` は小規模の合成入力とWindows第二次診断の生出力を収録（来歴は同README）。ネイティブ試験用のバイナリは配布しない。`python -m pytest -q`、`python -m pytest -q -m native_solver tests/test_vspaero_component_forces_native.py -k wake_correction` を実行。VSP3 APIの自由Wake試験は `python -m pytest -q -m native_vspaero tests/test_vspaero_component_forces_native.py`。公式C++の3行修正との比較は正式リポジトリ外の一時的なソース・バイナリで実施し、配布物へ含めない。実施済みと未実施はVERIFICATIONに記載する。
+
+## v20261201.2 多点From Pointの実装
+
+開発ベースは利用者添付 `OpenVSP-main_v20261201.1.zip`（Git履歴なし、HEAD未確認）。`AnalysisVisibility.py` に3公開関数を追加し、既存単一点関数・ケース管理・Look Atは変更しない。`vsp_from_points_visibility` は座標列を順に処理して `Sample_ID` 付き境界表と座標・状態・全Summary・時間・Cached列のサンプル表を返す。面積重みはサンプル表の行順で渡す。`calc_visibility_area_fraction` はOpenVSP不要のNumPy走査線積算、`plot_visibility_area_contour` はpcolormeshと任意等値線を描画し(fig, ax)を返す。角度範囲幅は刻みの整数倍。描画は各軸2セル以上を要求する。
+
+保存先は単一writer専用。manifestはschema・現在のmodel_key・OpenVSP版・Setと対象IDを照合する。点別JSONは一時ファイルから置換し、成功点の座標・リング・Summaryを保持する。失敗点を記録して例外終了し、再開時は再試行する。ネイティブクラッシュ時は直前の成功点まで保持。CSVは全点成功時の集約出力であり再開元ではない。モデルキーは利用者の責任で現在の全解析条件を識別すること。異なる対象IDや座標を拒否するため、再読込でIDが変化した場合も再利用しない。並列化、ケース再利用、自動適応分割は行わない。
+
+テスト: `python -m pytest -q tests/test_visibility.py`（オフライン）。Windowsの隔離ネイティブ試験は `python tools/run_native_pytest.py --marker native_openvsp --list-only` でIDを確認後、例として `python tools/run_native_pytest.py --marker native_openvsp --nodeid "tests/test_visibility.py::test_native_multi_point[StraightDuct-64]" --timeout 3600`。Nacelle-64、Engine-4も別プロセスで実行する。ネイティブ実行時間・収束指標・状態復元を確認し、StraightDuctには暫定理論誤差ゲートを設定。長時間実行時のメモリ安定性は実測後に判断する。OpenVSPがない環境でネイティブ合格とは記録しない。

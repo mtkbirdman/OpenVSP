@@ -553,3 +553,22 @@ QuadTree等の追加出力制約の適正化、後流荷重の数理補正、純
 - STEP/IGESの固定SHA256照合、STEPから基本胴体9・独立Fairing 5・ナセル14・パイロン6断面の再抽出実施。旧参照点/fit点の配列一致（Face 10/21の分割のみ）、主翼・尾翼のJSONバイト一致を検査した。
 - オフライン回帰 **157 passed, 41 deselected in 12.42s**。テストログ、設計断面図、旧版ネイティブ基準値は `examples/models/CRM-HS/validation/` を参照。
 - 新版のネイティブ生成、曲面微分、精度、処理時間、6 Geom統合、接合、解析適合性はNOT_RUN。正式受入NOT_VERIFIED。
+
+## v20261201.2 多点From Point（Python実装・オフライン検証）
+
+基準ZIP: `OpenVSP-main_v20261201.1.zip`、SHA-256 `3adc6a7b03ce4302341befe4d76cb3de431b4c767ad6032d2dc747c0f5ab6327`、232ファイル。Git HEADはZIPに履歴がなく未確認。変更対象はAnalysisVisibility.py、Visibility Notebook、README、モデルREADME、THEORY、DEVELOPMENT、VERIFICATION、pyproject.tomlの8ファイルと、新規tests/test_visibility.py。既存VSP3・CRM-HS・他の解析コードをバイト同一で保持する。C++は変更しない。
+
+- Linux/Python 3.13で `python -m pytest tests/test_visibility.py -q -s`: 21 passed, 3 deselected (7.21 s)。既存を含む `python -m pytest -q`: 178 passed, 44 deselected (20.01 s)。ネイティブ試験は未実施。
+- 全可視・全遮蔽、面積重み、穴・島・重複リング、継ぎ目・極近傍、法線、入力不正、失敗・保存・再開・条件不一致、理想円筒、描画を検証。チェックポイント試験は模擬単一点APIによるもの。Notebookはnbformat検証と全コードセルの構文検査を実施。実機全セル実行ではない。
+- 理想直線円筒 R=1、評価点面までのL=2.999、Scrambled Sobol seed=42、入口円周720頂点の解析的角度ポリゴンを生成。Az/El ±40°（1°中心格子）、部分可視領域RMSと全評価方向最大絶対誤差を真値と比較。ネイティブ視認性の誤差は含まない。各点の解析的開口判定とも比較した。
+
+| N | RMS [pt] | Max [pt] | 暫定ゲート |
+|---:|---:|---:|---|
+| 32 | 2.5642 | 9.5355 | PASS (4 / 15) |
+| 64 | 1.5538 | 5.9039 | PASS (2 / 8) |
+| 128 | 0.9134 | 3.9511 | PASS (1.2 / 5) |
+| 256 | 0.5400 | 2.6125 | PASS (0.8 / 3.5) |
+
+同じ64点の合成境界を全球0.5°格子 (360×720) に積算した単回のPython側時間は0.454 s、部分可視RMS 1.5573 pt、最大7.1358 pt。実際に生成したMatplotlibコンターを目視確認。これは面積積算の性能でありOpenVSPの計算時間を含まない。等値線は離散サンプリングによる局所的な凹凸・近接が残る。平滑化は行わない。表示の0%や100%は点サンプリングの結果であって厳密な完全遮蔽・完全可視の保証ではない。
+
+OpenVSP 3.50.5ネイティブAPIは作成環境に存在しない。WindowsのStraightDuct-64（16/32/64の先頭部分比較）、Nacelle-64、Engine-4の選択実行テストを収録したが未実行。ネイティブの長時間メモリ安定性、オフセット感度、全機モデルの計算時間、等値線の位置精度、実機の保存・再開は未検証。既存単一点の極付近偽可視領域の制約を引き継ぐ。Look AtのExperimental警告は維持。収束指標と理論値の許容値は暫定であり、実機合格を主張しない。

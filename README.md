@@ -111,7 +111,22 @@ boundaries, point_summary = vsp_from_point_visibility(vsp, (2.999, 0, 0), geom_s
 
 **WARNING: Look At Visibility は実験的機能（Experimental Feature）です。** 同じ低密度直線流路で正面0°のファン可視面積が0（理論π）、1°では3.017059（理論3.036874）となる誤判定を確認しました。信頼性を必要とする定量評価には使用しないでください。`verbose=0` を含む全呼び出しで標準エラー出力にWARNINGを出し、ネイティブ結果は改変しません。新しいOpenVSPでも再検証前には警告を解除しません。OpenVSP本体の修正、独自視認性計算、角度補正は行いません。
 
-単純形状3種類と汎用軸対称ナセル（`Visibility_Nacelle.vsp3`）の計4種類のVSP3、[利用例Notebook](examples/notebooks/visibility/example_visibility.ipynb)を収録しています。ナセルはWindows/OpenVSP 3.50.5で生成・再読込・数値検査・外観確認済みのFineモデルをそのまま採用しました。単一Stackの前後 `TO_FACE` と `FanFace` タグを使用します。従来の視認性試験・モデル生成・一時診断スクリプトは撤去済みです。詳細は [Visibility models](examples/models/Visibility/README.md)、[VERIFICATION](docs/VERIFICATION.md)、[THEORY](docs/THEORY.md#visibility) を参照してください。
+単純形状3種類と汎用軸対称ナセル（`Visibility_Nacelle.vsp3`）の計4種類のVSP3、[利用例Notebook](examples/notebooks/visibility/example_visibility.ipynb)を収録しています。ナセルはWindows/OpenVSP 3.50.5で生成・再読込・数値検査・外観確認済みのFineモデルをそのまま採用しました。単一Stackの前後 `TO_FACE` と `FanFace` タグを使用します。旧一時診断・モデル生成スクリプトは撤去済みです。v20261201.2では多点積分用の恒久テストを新設しました。詳細は [Visibility models](examples/models/Visibility/README.md)、[VERIFICATION](docs/VERIFICATION.md)、[THEORY](docs/THEORY.md#visibility) を参照してください。
+
+**多点From Point（v20261201.2、新規・ネイティブ定量精度未検証）**：対象面上の等面積点（NotebookではScrambled Sobol）で既存の単一点解析を逐次実行します。角度方向のSweepやLook Atは不要です。
+
+```python
+from openvsppy.geometry.AnalysisVisibility import (
+    vsp_from_points_visibility, calc_visibility_area_fraction,
+    plot_visibility_area_contour,
+)
+# points: 呼び出し側で生成した N×3 の自由空間側評価点
+boundaries, samples = vsp_from_points_visibility(vsp, points, geom_set=3)
+az, el, percent = calc_visibility_area_fraction(boundaries, samples, normal=(-1, 0, 0))
+fig, ax = plot_visibility_area_contour(az, el, percent)
+```
+
+面積率は可視実面積/対象実面積の推定値です。任意の面積重み、0.5°既定の角度格子、穴を含む非ゼロwinding積算、任意の片面法線、保存・再開に対応します。中心点の解析は不要です。64点は初期候補であって精度保証ではありません。全点完了が集計の前提で、偽可視領域の補正は行いません。詳細とSobol生成例は[利用例Notebook](examples/notebooks/visibility/example_visibility.ipynb)を参照してください。
 
 ## 4. Notebookの利用
 
@@ -119,7 +134,7 @@ boundaries, point_summary = vsp_from_point_visibility(vsp, (2.999, 0, 0), geom_s
 
 | 例 | 内容 |
 |---|---|
-| [visibility](examples/notebooks/visibility/) | 点の視認性、実験的な面視認性、Engine Representation |
+| [visibility](examples/notebooks/visibility/) | 点の視認性、多点面積率コンター、実験的な面視認性、Engine Representation |
 | [comp_geom](examples/notebooks/comp_geom/) | 表面積・体積、単体・和集合・積集合・差集合・XOR |
 | [component_forces](examples/notebooks/component_forces/) | 全機・Geom別6分力、ステディ安定微係数、ADB集約 |
 | [trimmed_polar](examples/notebooks/trimmed_polar/) | 縦トリム・滑空ポーラー |
