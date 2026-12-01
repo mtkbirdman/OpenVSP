@@ -138,6 +138,76 @@ def plot_comparison(output, arrays, reference, rows):
     fig.savefig(output/'comparison.png',dpi=160);plt.close(fig)
 
 
+def section_loop_areas(segments, origin, normal, weld=2e-5):
+    """Areas of closed polylines from section segments. No invented closure."""
+    segments=np.asarray(segments,float)
+    if len(segments)==0:return None
+    nodes=segments.reshape(-1,3);_,first,inv=np.unique(np.round(nodes/weld).astype(np.int64),axis=0,return_index=True,return_inverse=True)
+    edges=np.unique(np.sort(inv.reshape(-1,2),axis=1),axis=0);edges=edges[edges[:,0]!=edges[:,1]]
+    neighbours={}
+    for a,b in edges:
+        neighbours.setdefault(int(a),[]).append(int(b));neighbours.setdefault(int(b),[]).append(int(a))
+    if not neighbours or any(len(n)!=2 for n in neighbours.values()):return None
+    normal=np.asarray(normal,float);normal/=np.linalg.norm(normal);axis=np.eye(3)[np.argmin(abs(normal))];u=np.cross(normal,axis);u/=np.linalg.norm(u);v=np.cross(normal,u)
+    visited=set();areas=[]
+    for start in neighbours:
+        if start in visited:continue
+        loop=[start];prev=-1;current=start
+        while True:
+            nxt=next(i for i in neighbours[current] if i!=prev)
+            if nxt==start:break
+            if nxt in loop:return None
+            loop.append(nxt);prev,current=current,nxt
+        visited.update(loop);p=nodes[first[loop]]-origin;x=p@u;y=p@v
+        areas.append(float(abs(np.dot(x,np.roll(y,-1))-np.dot(y,np.roll(x,-1)))/2))
+    return sorted(areas)
+
+
+def triangle_section(tri, origin, normal):
+    """Triangle-plane intersection; coplanar triangles are unresolved."""
+    d=(tri-origin)@normal;segments=[]
+    for p,s in zip(tri,d):
+        if s.min()>1e-10 or s.max()<-1e-10:continue
+        if np.all(abs(s)<1e-10):return None
+        hits=[]
+        for a,b in ((0,1),(1,2),(2,0)):
+            if abs(s[a])<1e-10:hits.append(p[a])
+            elif s[a]*s[b]<0:hits.append(p[a]+(p[b]-p[a])*s[a]/(s[a]-s[b]))
+        if len(hits)==2 and np.linalg.norm(hits[0]-hits[1])>1e-9:segments.append(hits)
+        elif len(hits)>2:return None
+    return np.array(segments)
+
+
+def sparse_geometry_diagnostics(key,grids,faces,data,aircraft):
+    """Sampled smoothness and intermediate flow areas, not CAD acceptance."""
+    rows=[]
+    for grid in grids:
+        du=np.diff(grid,axis=0);dw=np.diff(grid,axis=1);n=np.cross(du[:,:-1],dw[:-1]);mag=np.linalg.norm(n,axis=2);valid=mag>1e-10
+        n=n/np.maximum(mag[:,:,None],1e-10);cos=np.sum(n[:-1]*n[1:],axis=2);mask=valid[:-1]&valid[1:];angles=np.degrees(np.arccos(np.clip(cos[mask],-1,1)))
+        rows.append(dict(adjacent_normal_angle_p95_deg=float(np.quantile(angles,.95)) if len(angles) else None,adjacent_normal_angle_max_deg=float(angles.max()) if len(angles) else None,
+                         negative_axial_steps=int(np.sum(du[:,:,0]<-1e-6)) if key=='fuselage' else None))
+    result=dict(status='NOT_VERIFIED',sampled_smoothness=rows,reason='Grid-dependent normal changes; no CAD smoothness or self-intersection proof')
+    if key=='nacelle':
+        from extract_geometry import section_curves
+        design=json.loads((data/'nacelle.json').read_text());records=[]
+        # Interior ring planes only, avoiding exact lip/outlet singularities.
+        right=max(grids,key=lambda g:float(g[:,:,1].mean()));tri=mesh_shell(right)['tri']
+        for s in design['sections']:
+            if s['region']!='inner' or not (0.05<s['source_u'][1]<.95*max(r['source_u'][1] for r in design['sections'] if r['region']=='inner')):continue
+            origin=np.array(s['centre_m']);from scipy.spatial.transform import Rotation
+            normal=Rotation.from_euler('XYZ',s['rotation_deg'],degrees=True).apply([1.,0.,0.])
+            curves=section_curves([faces[53],faces[55]],origin,normal,401)
+            seg=np.concatenate([np.stack((c[:-1],c[1:]),axis=1) for c in curves]) if curves else []
+            cad=section_loop_areas(seg,origin,normal);vs=triangle_section(tri,origin,normal);candidate=section_loop_areas(vs,origin,normal) if vs is not None else None
+            record=dict(origin_m=origin.tolist(),cad_loop_areas_m2=cad,candidate_loop_areas_m2=candidate,status='NOT_VERIFIED')
+            if cad and candidate and len(cad)==1 and len(candidate)==2:
+                err=abs(candidate[0]-cad[0])/cad[0];record.update(relative_error=err,diagnostic_threshold_status='PASS' if err<=aircraft['local_tolerances']['flow_area_relative'] else 'FAIL')
+            records.append(record)
+        result['intermediate_flow_area_planes']=records
+        result['flow_area_note']='Only intermediate planes; sampled VSP mesh smaller loop assumed inner. Inlet/outlet/minimum and passage connectivity NOT_VERIFIED.'
+    return result
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--data',type=Path,required=True);parser.add_argument('--candidate',type=Path,required=True)
@@ -210,6 +280,9 @@ def main():
             results[key]=dict(status='NOT_VERIFIED',diagnostic_threshold_status=preliminary,forward=fwd,reverse=rev,reverse_regions=regions,reverse_external_diagnostic=external,external_diagnostic_threshold_status=('FAIL' if not passed(fwd) or (external is not None and not passed(external)) else ('NOT_VERIFIED' if external is None or regions['unknown']['count'] else 'PASS')),forward_by_face=fwd_faces,symmetry_grid=sym_status,mirror_grid_max_m=symmetry,reason='Sampled exposure is provisional; CAD exposure, shell validity, local features and sampling convergence outstanding')
             forward_regions={r:statistics(arrays[key+'_forward_m'][cad_labels==r],reference[key+'_weights'][cad_labels==r]) for r in np.unique(cad_labels)}
             results[key]['forward_regions']=forward_regions
+            if key in ('fuselage','nacelle','pylon'):
+                grids=[g.reshape(grid,2*grid+1,3) for g in arrays[key+'_grid']]
+                results[key]['sparse_geometry_diagnostics']=sparse_geometry_diagnostics(key,grids,faces,data,aircraft)
             for direction,region,s in [('cad_to_vsp','all',fwd),('vsp_to_cad','all',rev),*[("vsp_to_cad",r,v['statistics']) for r,v in regions.items() if v['statistics'] is not None]]:
                 table.append(dict(component=key,direction=direction,region=region,**s))
         plot_comparison(output,arrays,reference,results)

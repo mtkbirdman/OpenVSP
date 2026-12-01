@@ -121,7 +121,7 @@ def allocate_sections(vsp, gid, shapes, kind):
     return surf
 
 
-def build_wing(vsp, data, name):
+def build_wing(vsp, data, name, pylon=False):
     sections=data['sections']; gid=vsp.AddGeom('WING','')
     vsp.SetGeomName(gid,name)
     surf=allocate_sections(vsp,gid,[vsp.XS_FILE_AIRFOIL]*len(sections),kind='wing')
@@ -162,128 +162,186 @@ def build_wing(vsp, data, name):
     # tip reproduction. Native sampled bbox and local surface errors decide.
     tip=sections[-1]; thick=tip['chord_m']*float(np.ptp(np.r_[np.array(tip['upper'])[:,1],np.array(tip['lower'])[:,1]]))
     cap_length=data['cap_extension_m']/max(.5*thick,1e-5)
+    if pylon:
+        set_checked(vsp,[(vsp.GetParm(gid,'CapUMinOption','EndCap'),vsp.FLAT_END_CAP),
+                         (vsp.GetParm(gid,'CapUMaxOption','EndCap'),vsp.FLAT_END_CAP),
+                         (vsp.GetParm(gid,'Tess_W','Shape'),81)])
+        return gid
     set_checked(vsp,[(vsp.GetParm(gid,'CapUMaxOption','EndCap'),vsp.ROUND_END_CAP),
                      (vsp.GetParm(gid,'CapUMaxLength','EndCap'),cap_length),
                      (vsp.GetParm(gid,'Tess_W','Shape'),161)])
     return gid
 
 
+def apply_skinning(vsp, gid, surf, sections):
+    """Apply explicit derivative constraints after all stations and dimensions.
+
+    SkinXSec::GetRib uses L for both physical end stations. At unequal station
+    distances we retain G1 seeds with independent derivative magnitudes (C0).
+    C1/C2 can be selected explicitly in the design, with equal side values.
+    """
+    assignments=[]
+    for i,s in enumerate(sections):
+        xid=vsp.GetXSec(surf,i); spec=s['skinning']; sides=spec['sides']
+        vsp.ResetXSecSkinParms(xid)
+        vsp.SetXSecContinuity(xid,spec['continuity'])
+        for side,api_side in [('L',vsp.XSEC_LEFT_SIDE),('R',vsp.XSEC_RIGHT_SIDE)]:
+            if side not in sides: continue
+            v=sides[side]
+            def four(key):
+                a=list(v[key]); return a if len(a)==4 else a+[a[1]]
+            vsp.SetXSecTanAngles(xid,api_side,*four('angle'))
+            vsp.SetXSecTanSlews(xid,api_side,*four('slew'))
+            vsp.SetXSecTanStrengths(xid,api_side,*four('strength'))
+            if v.get('curvature') is not None:
+                vsp.SetXSecCurvatures(xid,api_side,*four('curvature'))
+        # Setters clear symmetry. Eq must not overwrite independent strengths.
+        sym=spec['symmetry']; values=[('AllSym',sym=='ALL'),('TBSym',False),('RLSym',sym=='RL')]
+        if sides:
+            for j,cardinal in enumerate(('Top','Right','Bottom','Left')):
+                k=j if len(sides['L']['angle'])==4 or j<3 else 1
+                for field,key in [('Angle','angle'),('Slew','slew'),('Strength','strength'),('Curve','curvature')]:
+                    l=sides.get('L',{}).get(key);r=sides.get('R',{}).get(key)
+                    equal=l is not None and r is not None and abs(l[k]-r[k])<1e-9
+                    values.append((cardinal+'LR'+field+'Eq',equal))
+        assignments.extend((vsp.GetXSecParm(xid,k),v) for k,v in values)
+    with timed('skinning.update'):
+        assign_parms(vsp,assignments)
+        vsp.UpdateGeom(gid)
+    # Eq and Sym are normalized by ValidateParms; verify active values below.
+    # Check only active constraints, since the native library fills unset values.
+    for i,s in enumerate(sections):
+        xid=vsp.GetXSec(surf,i);spec=s['skinning']
+        for flag,expected in [('AllSym',spec['symmetry']=='ALL'),('TBSym',False),('RLSym',spec['symmetry']=='RL')]:
+            check_parms(vsp,[(vsp.GetXSecParm(xid,flag),expected)])
+        for side,params in spec['sides'].items():
+            if side=='R' and i in (0,len(sections)-1): continue
+            for j,card in enumerate(('Top','Right','Bottom','Left')):
+                for field,key in [('Angle','angle'),('Slew','slew'),('Strength','strength'),('Curve','curvature')]:
+                    values=params.get(key)
+                    if values is not None:
+                        k=j if len(values)==4 or j<3 else 1
+                        check_parms(vsp,[(vsp.GetXSecParm(xid,card+side+field),values[k])])
+
+
 def build_fuselage(vsp,data,name):
-    sections=data['sections']; gid=vsp.AddGeom('FUSELAGE',''); vsp.SetGeomName(gid,name)
-    x0=sections[0]['station_m']; length=sections[-1]['station_m']-x0
-    # Only the exact CAD barrel region gets analytic circle sections.
-    shapes=[vsp.XS_POINT if not s['points_2d_m'] else
-            (vsp.XS_CIRCLE if 12.573<=s['station_m']<=19.78866 else vsp.XS_FILE_FUSE) for s in sections]
+    sections=data['sections'];gid=vsp.AddGeom('FUSELAGE','');vsp.SetGeomName(gid,name)
+    x0=sections[0]['station_m'];length=sections[-1]['station_m']-x0
+    shapes=[getattr(vsp,'XS_'+s['type']) for s in sections]
     surf=allocate_sections(vsp,gid,shapes,kind='fuselage')
-    with timed('fuselage.free_order'):
-        set_checked(vsp,[(vsp.GetParm(gid,'Length','Design'),length),
-                         (vsp.GetParm(gid,'OrderPolicy','Design'),2),
-                         (vsp.GetParm(gid,'X_Rel_Location','XForm'),x0),
-                         (vsp.GetParm(gid,'Sym_Planar_Flag','Sym'),0)],gid)
+    set_checked(vsp,[(vsp.GetParm(gid,'Length','Design'),length),(vsp.GetParm(gid,'OrderPolicy','Design'),2),
+                     (vsp.GetParm(gid,'X_Rel_Location','XForm'),x0),(vsp.GetParm(gid,'Sym_Planar_Flag','Sym'),0)],gid)
     expected=[]
     for i,s in enumerate(sections):
-        xid=vsp.GetXSec(surf,i); cy,cz=s['centre_2d_m']
+        xid=vsp.GetXSec(surf,i);cy,cz=s['centre_2d_m']
         expected.extend([(vsp.GetXSecParm(xid,'XLocPercent'),(s['station_m']-x0)/length),
-                         (vsp.GetXSecParm(xid,'YLocPercent'),cy/length),
-                         (vsp.GetXSecParm(xid,'ZLocPercent'),cz/length)])
-    with timed('fuselage.assign_positions'):
-        set_checked(vsp,expected,gid)
+                         (vsp.GetXSecParm(xid,'YLocPercent'),cy/length),(vsp.GetXSecParm(xid,'ZLocPercent'),cz/length)])
+    set_checked(vsp,expected,gid)
     for i,(s,shape) in enumerate(zip(sections,shapes)):
         with timed('fuselage.shape',i):
-            vsp.ChangeXSecShape(surf,i,shape)
-        xid=vsp.GetXSec(surf,i)
-        with timed('fuselage.points',i):
-            if shape==vsp.XS_FILE_FUSE:
+            vsp.ChangeXSecShape(surf,i,shape);xid=vsp.GetXSec(surf,i)
+            if s['type']=='FILE_FUSE':
                 vsp.SetXSecPnts(xid,[vsp.vec3d(float(y),float(z),0.) for y,z in s['points_2d_m']])
-            elif shape==vsp.XS_CIRCLE:
-                # Preserve native circle driver handling; only seven stations.
-                vsp.SetXSecWidthHeight(xid,6.1976,6.1976)
+            elif s['type']!='POINT':
+                vsp.SetXSecWidthHeight(xid,s['width_m'],s['height_m'])
+                assign_parms(vsp,[(vsp.GetXSecParm(xid,k),v) for k,v in s['shape_parms'].items()])
+    apply_skinning(vsp,gid,surf,sections)
     with timed('fuselage.final_update'):
-        set_checked(vsp,[(vsp.GetParm(gid,'OrderPolicy','Design'),0),
-                         (vsp.GetParm(gid,'Tess_W','Shape'),161)],gid)
-        # Shape changes can replace curve IDs, so re-read the section IDs.
-        for i,s in enumerate(sections):
-            xid=vsp.GetXSec(surf,i); cy,cz=s['centre_2d_m']
-            check_parms(vsp,[(vsp.GetXSecParm(xid,'XLocPercent'),(s['station_m']-x0)/length),
-                             (vsp.GetXSecParm(xid,'YLocPercent'),cy/length),
-                             (vsp.GetXSecParm(xid,'ZLocPercent'),cz/length)])
-            if shapes[i]==vsp.XS_CIRCLE and not np.isclose(vsp.GetXSecWidth(xid),6.1976,atol=1e-7):
-                raise RuntimeError('Circle diameter changed')
-    return gid
-
-
-def build_stack(vsp,sections,name,loop=False,pylon=False):
-    """Common STACK setup for closed-section sequences in absolute local frames.
-
-    Pylon: local X points up, local Y right, local Z forward. Nacelle: local
-    X/Y/Z equal NASA axes. Using absolute section locations avoids accumulation
-    of small relative transform errors. Loop endpoints are the same ring.
-    """
-    from scipy.spatial.transform import Rotation
-    gid=vsp.AddGeom('STACK',''); vsp.SetGeomName(gid,name)
-    surf=allocate_sections(vsp,gid,[vsp.XS_FILE_FUSE]*len(sections),kind='stack')
-    # StackGeom::EnforceOrder pins the first XSec's translation/rotation to 0.
-    # Place the Geom at that station, and express all later frames relative to it.
-    if pylon:
-        first=sections[0]; origin=np.array([*first['centre_2d_m'],first['station_m']])
-        geom_rot=Rotation.from_euler('XYZ',[0.,-90.,0.],degrees=True)
-    else:
-        origin=np.array(sections[0]['centre_m']); geom_rot=Rotation.from_euler('XYZ',sections[0]['rotation_deg'],degrees=True)
-    xform=[(vsp.GetParm(gid,f'{a}_Rel_Location','XForm'),v) for a,v in zip('XYZ',origin)]
-    xform += [(vsp.GetParm(gid,f'{a}_Rel_Rotation','XForm'),v) for a,v in zip('XYZ',[0.,-90.,0.] if pylon else sections[0]['rotation_deg'])]
-    set_checked(vsp,xform+[(vsp.GetParm(gid,'Sym_Ancestor','Sym'),0),
-                     (vsp.GetParm(gid,'Sym_Planar_Flag','Sym'),vsp.SYM_XZ),
-                     (vsp.GetParm(gid,'OrderPolicy','Design'),0)],gid)
-    expected=[]
-    point_arrays=[]
-    for i,s in enumerate(sections):
-        xid=vsp.GetXSec(surf,i)
-        p=np.asarray(s['points_2d_m'])
-        if pylon:
-            centre=np.array([*s['centre_2d_m'],s['station_m']]); section_rot=geom_rot
-            # (global X,Y) -> (local Y,-global X), preserve clockwise ordering.
-            p=np.column_stack((p[:,1],-p[:,0])); p=np.roll(p,-3*len(p)//4,axis=0)
-        else:
-            centre=np.asarray(s['centre_m']); section_rot=Rotation.from_euler('XYZ',s['rotation_deg'],degrees=True)
-        local=geom_rot.inv().apply(centre-origin)
-        rotation=(geom_rot.inv()*section_rot).as_euler('XYZ',degrees=True)
-        point_arrays.append(p)
-        assignments=[(vsp.GetXSecParm(xid,'XSAbsRelFlag'),vsp.ABS)]
-        assignments += [(vsp.GetXSecParm(xid,f'{a}Abs'),v) for a,v in zip('XYZ',local)]
-        assignments += [(vsp.GetXSecParm(xid,f'{a}RotateAbs'),v) for a,v in zip('XYZ',rotation)]
-        expected.extend(assignments)
-    # Adjacent ring centres may approach each other at a lip, but must not
-    # coincide. The first and final ring of a loop intentionally coincide.
-    centres=np.array([s['centre_m'] if not pylon else [*s['centre_2d_m'],s['station_m']] for s in sections])
-    if np.any(np.linalg.norm(np.diff(centres,axis=0),axis=1)<=1e-8):
-        raise RuntimeError('Coincident adjacent STACK ring centres')
-    with timed('stack.assign_positions'):
-        set_checked(vsp,expected,gid)
-    for i,p in enumerate(point_arrays):
-        with timed('stack.shape',i):
-            vsp.ChangeXSecShape(surf,i,vsp.XS_FILE_FUSE)
-        xid=vsp.GetXSec(surf,i)
-        with timed('stack.points',i):
-            vsp.SetXSecPnts(xid,[vsp.vec3d(float(u),float(v),0.) for u,v in p])
-    # StackGeom.h: STACK_FREE=0, STACK_LOOP=1 (internal enum not in public API).
-    with timed('stack.final_update'):
-        set_checked(vsp,[(vsp.GetParm(gid,'OrderPolicy','Design'),1 if loop else 0),
-                    (vsp.GetParm(gid,'CapUMinOption','EndCap'),vsp.NO_END_CAP if loop else vsp.FLAT_END_CAP),
-                    (vsp.GetParm(gid,'CapUMaxOption','EndCap'),vsp.NO_END_CAP if loop else vsp.FLAT_END_CAP),
-                    (vsp.GetParm(gid,'Tess_W','Shape'),161)],gid)
-    for pid,val in expected:
-        if not np.isclose(vsp.GetParmVal(pid),val,rtol=1e-7,atol=1e-8):
-            raise RuntimeError(f'Stack loop changed {vsp.GetParmName(pid)}')
+        set_checked(vsp,[(vsp.GetParm(gid,'OrderPolicy','Design'),0),(vsp.GetParm(gid,'Tess_W','Shape'),81)],gid)
+        check_parms(vsp,expected)
     return gid
 
 
 def build_nacelle(vsp,data,name):
-    # Outer path downstream, inner path upstream, return to initial ring.
-    # The supplied data includes CAD lip rings where available, otherwise the
-    # two turnarounds are explicitly provisional (not an accepted flowpath).
-    outer,inner,lip=data['outer'],data['inner'],data['lip']
-    sections=outer+list(reversed(inner))+lip[1:-1]+[outer[0]]
-    return build_stack(vsp,sections,name,loop=True)
+    """Analytic circle STACK_LOOP with independent absolute ring frames."""
+    from scipy.spatial.transform import Rotation
+    sections=data['sections'];gid=vsp.AddGeom('STACK','');vsp.SetGeomName(gid,name)
+    surf=allocate_sections(vsp,gid,[vsp.XS_CIRCLE]*len(sections),kind='stack')
+    origin=np.array(sections[0]['centre_m']);rot=Rotation.from_euler('XYZ',sections[0]['rotation_deg'],degrees=True)
+    xform=[(vsp.GetParm(gid,f'{a}_Rel_Location','XForm'),v) for a,v in zip('XYZ',origin)]
+    xform += [(vsp.GetParm(gid,f'{a}_Rel_Rotation','XForm'),v) for a,v in zip('XYZ',sections[0]['rotation_deg'])]
+    set_checked(vsp,xform+[(vsp.GetParm(gid,'Sym_Ancestor','Sym'),0),(vsp.GetParm(gid,'Sym_Planar_Flag','Sym'),vsp.SYM_XZ),(vsp.GetParm(gid,'OrderPolicy','Design'),0)],gid)
+    expected=[]
+    for i,s in enumerate(sections):
+        xid=vsp.GetXSec(surf,i);local=rot.inv().apply(np.array(s['centre_m'])-origin)
+        angles=(rot.inv()*Rotation.from_euler('XYZ',s['rotation_deg'],degrees=True)).as_euler('XYZ',degrees=True)
+        expected.append((vsp.GetXSecParm(xid,'XSAbsRelFlag'),vsp.ABS))
+        expected.extend((vsp.GetXSecParm(xid,f'{a}Abs'),v) for a,v in zip('XYZ',local))
+        expected.extend((vsp.GetXSecParm(xid,f'{a}RotateAbs'),v) for a,v in zip('XYZ',angles))
+    set_checked(vsp,expected,gid)
+    for i,s in enumerate(sections):
+        with timed('nacelle.circle',i):
+            vsp.ChangeXSecShape(surf,i,vsp.XS_CIRCLE);xid=vsp.GetXSec(surf,i)
+            vsp.SetXSecWidthHeight(xid,2*s['radius_m'],2*s['radius_m'])
+    apply_skinning(vsp,gid,surf,sections)
+    with timed('nacelle.loop'):
+        set_checked(vsp,[(vsp.GetParm(gid,'OrderPolicy','Design'),1),(vsp.GetParm(gid,'CapUMinOption','EndCap'),vsp.NO_END_CAP),
+                         (vsp.GetParm(gid,'CapUMaxOption','EndCap'),vsp.NO_END_CAP),(vsp.GetParm(gid,'Tess_W','Shape'),81)],gid)
+        check_parms(vsp,expected)
+    return gid
+
+
+def build_pylon(vsp,data,name):
+    # Build in a wing frame, then rotate +90deg about X: local Y -> global Z,
+    # local Z -> -global Y. Set symmetry in the aircraft-global frame.
+    gid=build_wing(vsp,data,name,pylon=True)
+    x,y,z=data['sections'][0]['le_m']
+    set_checked(vsp,[(vsp.GetParm(gid,'X_Rel_Location','XForm'),x),
+                     (vsp.GetParm(gid,'Y_Rel_Location','XForm'),-z),
+                     (vsp.GetParm(gid,'Z_Rel_Location','XForm'),y),
+                     (vsp.GetParm(gid,'X_Rel_Rotation','XForm'),90),
+                     (vsp.GetParm(gid,'Sym_Ancestor','Sym'),0),
+                     (vsp.GetParm(gid,'Sym_Planar_Flag','Sym'),vsp.SYM_XZ)],gid)
+    return gid
+
+
+def refine_skinning(vsp,gid,data,key,fit_points,output,max_evals):
+    """Bounded native coordinate trials, using only the separate CAD fit set.
+
+    No hidden-point exclusion or formal acceptance here. The full validation
+    set remains unused until measure(). Keep every trial and restore the best
+    skinning, even when the budget is exhausted. Native failures are isolated
+    by run_pipeline.py. This is an optional local refinement, not a global fit.
+    """
+    from copy import deepcopy
+    surf=vsp.GetXSecSurf(gid,0);sections=deepcopy(data['sections'])
+    # Fixed subsample keeps iteration cost bounded and reproducible.
+    rng=np.random.default_rng(61201);ix=rng.choice(len(fit_points),min(240,len(fit_points)),replace=False)
+    points=np.asarray(fit_points)[ix];vec=[vsp.vec3d(*map(float,p)) for p in points]
+    def evaluate():
+        _,_,d=vsp.ProjVecPnt01(gid,0,vec);d=np.asarray(d,float)
+        if np.any(~np.isfinite(d)) or np.any(d<0): raise RuntimeError('Invalid fitting projection')
+        # Penalize both overall and worst mismatch; do not hide any fit points.
+        return float(np.sqrt(np.mean(d*d))+.2*np.quantile(d,.95)),d
+    score,d=evaluate();history=[dict(eval=0,score_m=score,accepted=True,operation='seed')]
+    best=deepcopy(sections)
+    centres=np.array([[s['station_m'],*s['centre_2d_m']] if key=='fuselage' else s['centre_m'] for s in sections])
+    # Focus on stations near large residuals, but do not adjust exact barrel or
+    # loop duplicate independently. Use small deterministic one-variable moves.
+    candidates=[i for i,s in enumerate(best) if s['skinning']['sides'] and s['type']!='POINT' and s['skinning']['symmetry']!='ALL' and (key!='nacelle' or i not in (0,len(best)-1))]
+    if not candidates: return dict(status='NOT_RUN',reason='No active parameters')
+    for j in range(max_evals):
+        distances=np.linalg.norm(points[:,None,:]-centres[None,candidates,:],axis=2);nearest=np.argmin(distances,axis=1)
+        priority=np.array([np.sum(d[nearest==i]**2) for i in range(len(candidates))]);rank=np.argsort(-priority);i=candidates[rank[(j//8)%len(rank)]]
+        trial=deepcopy(best);sk=trial[i]['skinning'];sides=sk['sides'];n=len(sides['L']['angle']);card=(j//2)%n
+        stage=(j//(2*n))%4;field=('angle','strength','slew','curvature')[stage];sign=1 if j%2==0 else -1
+        for side in sides.values():
+            if field=='angle': side[field][card]=float(np.clip(side[field][card]+sign*3,-180,180))
+            elif field=='slew': side[field][card]=float(np.clip(side[field][card]+sign*2,-180,180))
+            elif field=='strength': side[field][card]=float(np.clip(side[field][card]*(1+sign*.15),.02,20))
+            else:
+                side.setdefault('curvature',[0.]*n);side['curvature'][card]=float(np.clip(side['curvature'][card]+sign*.15,-5,5))
+        with timed('fit.trial',j+1):
+            apply_skinning(vsp,gid,surf,trial)
+            value,errors=evaluate()
+        accepted=value<score-1e-8
+        history.append(dict(eval=j+1,score_m=value,accepted=accepted,section=i,operation=field,cardinal=card,sign=sign))
+        if accepted:best,score,d=trial,value,errors
+    apply_skinning(vsp,gid,surf,best)
+    report=dict(status='TRIAL_ONLY',evaluations=max_evals,fit_count=len(points),initial_score_m=history[0]['score_m'],final_score_m=score,history=history)
+    (output/'fit_history.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
+    (output/'fitted_design.json').write_text(json.dumps(dict(data,sections=best),indent=2)+'\n',encoding='utf-8')
+    return report
 
 
 def measure(vsp, ids, reference, output, grid):
@@ -335,9 +393,13 @@ def main():
     parser.add_argument('--data',type=Path,required=True); parser.add_argument('--component',choices=(*COMPONENTS,'all'),default='wing')
     parser.add_argument('--parts',type=Path,help='Directory of saved component candidates; required with --component all')
     parser.add_argument('--output',type=Path,required=True); parser.add_argument('--grid',type=int,default=65)
+    parser.add_argument('--fit-evals',type=int,default=0,help='Optional bounded native skinning trials for body/nacelle')
     args=parser.parse_args(); data=args.data.resolve(); output=args.output.resolve()
+    if args.fit_evals<0: parser.error('--fit-evals must be nonnegative')
     if args.grid<17: parser.error('--grid must be at least 17')
     aircraft=json.loads((data/'aircraft.json').read_text()); manifest=json.loads((data/'manifest.json').read_text())
+    if manifest.get('schema_version')!=2:
+        raise ValueError('Sparse CRM design schema 2 required; use bundled new data or re-extract CAD')
     if aircraft['units']!='m' or aircraft['schema_version']!=1 or not manifest.get('extraction_completed'):
         raise ValueError('Input must be a completed CRM extraction dataset in metres')
     if (args.component=='all') != (args.parts is not None):
@@ -350,7 +412,7 @@ def main():
     global TIMINGS, TIMING_FILE
     TIMING_FILE=(output/'timings.csv').open('w',newline='',encoding='utf-8')
     TIMINGS=csv.writer(TIMING_FILE); TIMINGS.writerow(['operation','section','elapsed_seconds','status']); TIMING_FILE.flush()
-    vsp.ClearVSPModel(); ids={}
+    vsp.ClearVSPModel(); ids={};fit_report=None
     keys=COMPONENTS if args.component=='all' else (args.component,)
     for key in keys:
         print('Building '+key,flush=True)
@@ -361,7 +423,7 @@ def main():
                 saved=json.loads((folder/'candidate.json').read_text())
                 model=folder/saved['model']
                 if (saved['component']!=key or saved['grid']!=args.grid or not saved['reloaded'] or
-                    saved.get('input_fingerprint')!=fingerprint or
+                    saved.get('input_fingerprint')!=fingerprint or saved.get('fit_evals',0)!=args.fit_evals or
                     saved['model_sha256']!=sha256(model) or saved.get('samples_sha256')!=sha256(folder/'candidate_samples.npz')):
                     raise RuntimeError(f'Incompatible component candidate: {key}')
                 vsp.InsertVSPFile(str(model),'')
@@ -369,10 +431,15 @@ def main():
                 gid=find_one_geom(vsp,name)
             else:
                 part=json.loads((data/(key+'.json')).read_text())
+                if key in ('fuselage','nacelle','pylon') and part.get('schema_version')!=2:
+                    raise ValueError(f'Old dense design is not supported: {key}')
                 if key in ('wing','horizontal_tail'): gid=build_wing(vsp,part,name)
                 elif key=='fuselage': gid=build_fuselage(vsp,part,name)
                 elif key=='nacelle': gid=build_nacelle(vsp,part,name)
-                else: gid=build_stack(vsp,part['sections'],name,pylon=True)
+                else: gid=build_pylon(vsp,part,name)
+                if args.fit_evals and key in ('fuselage','nacelle'):
+                    with np.load(data/'fit_samples.npz') as fitting:
+                        fit_report=refine_skinning(vsp,gid,part,key,fitting[key+'_points'],output,args.fit_evals)
         ids[key]=gid
     sets={'WB':('wing','fuselage'),'WBT':('wing','fuselage','horizontal_tail'),
           'WBNP':('wing','fuselage','nacelle','pylon'),'WBNPH':COMPONENTS,
@@ -399,6 +466,12 @@ def main():
             raise RuntimeError(f'Reload changed reference {k}')
     with np.load(data/'reference_samples.npz') as reference:
         meta=measure(vsp,ids,reference,output,args.grid)
+    for key,gid in ids.items():
+        part=json.loads((data/(key+'.json')).read_text()); count=vsp.GetNumXSec(vsp.GetXSecSurf(gid,0))
+        if count!=len(part['sections']): raise RuntimeError(f'Reload changed section count: {key}')
+        meta[key]['xsec_count']=int(count)
+        meta[key]['representation']=part.get('representation','wing')
+        meta[key]['design_section_types']=[s.get('type','FILE_AIRFOIL') for s in part['sections']]
     if args.parts is not None:
         with np.load(output/'candidate_samples.npz') as integrated:
             for key in keys:
@@ -411,7 +484,7 @@ def main():
                     if not np.isfinite(delta) or delta>0.0001:
                         raise RuntimeError(f'Integrated {key} changed geometry: {delta} m')
                     meta[key]['integration_grid_max_m']=float(delta)
-    report=dict(input_fingerprint=fingerprint,samples_sha256=sha256(output/'candidate_samples.npz'),status='NOT_VERIFIED' ,model_sha256=sha256(candidate),data_manifest_sha256=sha256(data/'manifest.json'),native_version=version,component=args.component,model=candidate.name,
+    report=dict(fit_evals=args.fit_evals,fit_report=fit_report, input_fingerprint=fingerprint,samples_sha256=sha256(output/'candidate_samples.npz'),status='NOT_VERIFIED' ,model_sha256=sha256(candidate),data_manifest_sha256=sha256(data/'manifest.json'),native_version=version,component=args.component,model=candidate.name,
                 reloaded=True,components=meta,grid=args.grid,reference=ref,inputs=manifest['inputs'],reference_samples_sha256=sha256(data/'reference_samples.npz'),
                 outstanding=['CAD reverse distance and exposure classification','Local features, intersections and flowpath','CompGeom, CFD Mesh, VSPAERO and visual review'])
     (output/'candidate.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')

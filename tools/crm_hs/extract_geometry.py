@@ -225,136 +225,7 @@ def extract_wing(faces,bounds,tail=False):
                 notes=['Root at 0% and 10% reconstructed; additional root-adjacent CAD stations; cap trial required.'])
 
 
-def radial_ring(points, centre=None, half=False, count=160):
-    """Resample a star-shaped section in the local 2-D plane.
-
-    The closure/interpolation of missing angular sectors is explicit in metadata.
-    Start at +u and proceed clockwise, the FileFuse convention.
-    """
-    points=np.asarray(points,float)
-    if half:
-        points=np.concatenate((points,points*[-1,1]))
-    if centre is None:
-        centre=(points.max(0)+points.min(0))/2
-    p=points-centre
-    angle=np.arctan2(p[:,1],p[:,0]); radius=np.linalg.norm(p,axis=1)
-    order=np.argsort(angle); angle,radius=angle[order],radius[order]
-    unique, ix=np.unique(np.round(angle,9),return_index=True)
-    angle,radius=angle[ix],radius[ix]
-    max_gap=float(np.degrees(np.max(np.diff(np.r_[angle,angle[0]+2*np.pi]))))
-    target=-np.linspace(0,2*np.pi,count,endpoint=False)
-    r=np.interp(target,angle,radius,period=2*np.pi)
-    ring=np.column_stack((r*np.cos(target),r*np.sin(target)))
-    # FileFuse requires data centered at bounding-box midpoint.
-    offset=(ring.max(0)+ring.min(0))/2
-    ring-=offset; centre=np.asarray(centre)+offset
-    return dict(centre_2d_m=centre.tolist(),points_2d_m=ring.tolist(),
-                width_m=float(np.ptp(ring[:,0])),height_m=float(np.ptp(ring[:,1])),
-                max_angular_gap_deg=max_gap,
-                provenance='reconstructed' if max_gap>8 else 'cad')
-
-
-def extract_fuselage(faces,bounds):
-    ids=GROUPS['fuselage']+GROUPS['seal']
-    xmin=min(bounds[i-1,0] for i in ids); xmax=max(bounds[i-1,3] for i in ids)
-    # Dense near nose and tail; sample each patch boundary slightly to either side.
-    stations=np.unique(np.r_[np.linspace(xmin+.001,xmax-.001,65),
-        xmin+np.geomspace(.001,3.,15), xmax-np.geomspace(.001,3.,15)])
-    sections=[]
-    for x in stations:
-        use=[i for i in ids if bounds[i-1,0]-.0001<=x<=bounds[i-1,3]+.0001]
-        curves=section_curves([faces[i-1] for i in use],[x,0.,0.],[1.,0.,0.],101)
-        if not curves: continue
-        points=np.concatenate(curves)[:,1:]
-        s=radial_ring(points,centre=np.array([0.,(points[:,1].max()+points[:,1].min())/2]),half=True)
-        s.update(station_m=float(x),source_faces=use,exposure='unknown' if s['provenance']=='reconstructed' else 'exposed')
-        sections.append(s)
-    if len(sections)<30: raise RuntimeError('Too few fuselage sections')
-    # Point closure is a candidate; compare the actual CAD end geometry in V&V.
-    for x,s in [(xmin,sections[0]),(xmax,sections[-1])]:
-        s0=dict(station_m=float(x),centre_2d_m=s['centre_2d_m'],points_2d_m=[],width_m=0.,height_m=0.,
-                source_faces=s['source_faces'],provenance='reconstructed',exposure='unknown',reason='end closure extrapolated from nearest CAD section')
-        sections.append(s0)
-    return dict(sections=sorted(sections,key=lambda s:s['station_m']), notes=['Half-section mirrored; radial closure across missing sectors is provisional; includes seal candidate.'])
-
-
-def circle_fit(points):
-    points=np.asarray(points,float)
-    mat=np.column_stack((2*points,np.ones(len(points))))
-    u,v,k=np.linalg.lstsq(mat,np.sum(points**2,axis=1),rcond=None)[0]
-    centre=np.array([u,v]); r=np.linalg.norm(points-centre,axis=1)
-    return centre,float(r.mean()),float(np.sqrt(np.mean((r-r.mean())**2)))
-
-
-def extract_nacelle(faces,bounds):
-    """Extract full CAD isoparametric rings in fitted local planes.
-
-    Global-X cuts near a tilted lip/outlet can yield only arcs. The two half
-    patches share a circumferential coordinate and their streamwise parameters
-    are oriented oppositely for the lip and inner duct. Retain the full loop,
-    including the actual inlet-lip surface, with measured plane residuals.
-    """
-    from OCP.BRep import BRep_Tool
-    from OCP.BRepTools import BRepTools
-    from scipy.spatial.transform import Rotation
-    outer=[24,36]; inner=[54,56]; lip=[6,31]
-    ids=outer+inner+lip
-    surfaces={i:BRep_Tool.Surface_s(faces[i-1]) for i in ids}
-    xmin=min(bounds[i-1,0] for i in ids); xmax=max(bounds[i-1,3] for i in ids)
-    def ring(group,parameters,region):
-        points=np.concatenate([np.array([surfaces[i].Value(float(u),float(v)).Coord() for v in np.linspace(0,1,241)])/1000. for i,u in zip(group,parameters)])
-        # Planar least-squares section; X-positive normal. Frame orientation
-        # is deterministic and close to the aircraft axes.
-        mean=points.mean(0); _,_,vh=np.linalg.svd(points-mean,full_matrices=False)
-        normal=vh[-1]; normal*=np.sign(normal[0]); ey=np.array([0.,1.,0.]); ey-=normal*np.dot(ey,normal); ey/=np.linalg.norm(ey); ez=np.cross(normal,ey)
-        frame=np.column_stack((normal,ey,ez))
-        local=(points-mean)@frame
-        centre,r,rms=circle_fit(local[:,1:]); s=radial_ring(local[:,1:],centre=centre)
-        centre3=mean+frame[:,1:]@np.array(s['centre_2d_m'])
-        s.update(station_m=float(centre3[0]),centre_m=centre3.tolist(),rotation_deg=Rotation.from_matrix(frame).as_euler('XYZ',degrees=True).tolist(),
-                 plane_normal=normal.tolist(),plane_rms_m=float(np.sqrt(np.mean(local[:,0]**2))),plane_max_m=float(np.max(np.abs(local[:,0]))),
-                 source_faces=group,source_u=list(parameters),exposure='flowpath' if region=='inner' else 'exposed',region=region,
-                 radius_m=r,circle_rms_m=rms)
-        if s['plane_max_m']>.001:
-            s['provenance']='reconstructed';s['reason']='CAD ring projected into fitted planar section; residual recorded'
-        return s
-    rings={}
-    # Outer patch parameters both run from inlet to exit.
-    t=.5-.5*np.cos(np.linspace(0,np.pi,41))
-    rings['outer']=[ring(outer,[u,u],'outer') for u in t]
-    # Use trimmed limits of inner patch, avoiding the untrimmed extension.
-    # Face 54 runs aft-to-forward; face 56 runs forward-to-aft.
-    u54=BRepTools.UVBounds_s(faces[53])[0]; u56=BRepTools.UVBounds_s(faces[55])[1]
-    rings['inner']=[ring(inner,[1-(1-u54)*u,u56*u],'inner') for u in t]
-    # Lip runs from inner inlet back to outer inlet (6: 0->1; 31: 1->0).
-    rings['lip']=[ring(lip,[u,1-u],'lip') for u in .5-.5*np.cos(np.linspace(0,np.pi,25))]
-    all_rings=rings['outer']+rings['inner']+rings['lip']
-    centres=np.array([s['centre_m'] for s in all_rings]); origin=centres.mean(0)
-    _,_,vh=np.linalg.svd(centres-origin,full_matrices=False); axis=vh[0]; axis*=np.sign(axis[0])
-    offsets=np.linalg.norm(np.cross(centres-origin,axis),axis=1)
-    # These residuals alone cannot certify a common-axis BOR, especially at
-    # lip and end trim. Preserve the measured non-axisymmetric STACK rings.
-    return dict(**rings,xmin_m=float(xmin),xmax_m=float(xmax),axis_fit=dict(origin_m=origin.tolist(),direction=axis.tolist(),max_centre_residual_m=float(offsets.max()),status='NOT_VERIFIED'),
-        notes=['Full CAD iso-rings including lip; each ring fitted to a plane. Outlet trim/closure and BOR alternative remain unverified.'])
-
-def extract_pylon(faces,bounds):
-    ids=GROUPS['pylon']; zmin=min(bounds[i-1,2] for i in ids); zmax=max(bounds[i-1,5] for i in ids)
-    sections=[]
-    for z in np.linspace(zmin+.005,zmax-.005,27):
-        use=[i for i in ids if bounds[i-1,2]-.0001<=z<=bounds[i-1,5]+.0001]
-        curves=section_curves([faces[i-1] for i in use],[0.,0.,z],[0.,0.,1.],101)
-        if not curves: continue
-        p=np.concatenate(curves)[:,:2]
-        if len(p)<3 or np.linalg.matrix_rank(p-p.mean(0))<2: continue
-        # Keep observed concavity when a radial representation is possible;
-        # close angular gaps provisionally rather than applying a convex hull.
-        s=radial_ring(p); s.update(station_m=float(z),source_faces=use,provenance='reconstructed',exposure='unknown',reason='angular interpolation across trimmed pylon intersections; multi-valued or missing sectors require review')
-        sections.append(s)
-    if len(sections)<10: raise RuntimeError('Too few pylon sections')
-    return dict(sections=sections,notes=['Provisional radial closure; wing/nacelle intersections and exposed concavity require refinement.'])
-
-
-def reference_samples(faces, bounds, output):
+def reference_samples(faces, bounds, output, *, seed=302, density=10, filename="reference_samples.npz", keys=COMPONENTS):
     """Area-weighted independent points from trimmed CAD triangulations.
 
     Sample exact surface at interpolated UV (when supplied by OCCT), rather than
@@ -365,9 +236,9 @@ def reference_samples(faces, bounds, output):
     from OCP.BRep import BRep_Tool
     from OCP.TopLoc import TopLoc_Location
     from OCP.BRepAdaptor import BRepAdaptor_Surface
-    rng=np.random.default_rng(302)
+    rng=np.random.default_rng(seed)
     data={}
-    for key in COMPONENTS:
+    for key in keys:
         ids=GROUPS[key]+(GROUPS['seal'] if key=='fuselage' else [])
         # The wing's root closure is not OML; other faces still need exposure review.
         if key=='wing': ids=[i for i in ids if i!=51]
@@ -379,7 +250,7 @@ def reference_samples(faces, bounds, output):
             nodes=np.array([tri.Node(j).Transformed(loc.Transformation()).Coord() for j in range(1,tri.NbNodes()+1)])/1000.
             triangles=np.array([tri.Triangle(j).Get() for j in range(1,tri.NbTriangles()+1)])-1
             p=nodes[triangles]; area=np.linalg.norm(np.cross(p[:,1]-p[:,0],p[:,2]-p[:,0]),axis=1)/2
-            total=float(area.sum()); n=max(16,int(np.ceil(total*10)))
+            total=float(area.sum()); n=max(16,int(np.ceil(total*density)))
             idx=rng.choice(len(p),size=n,p=area/total)
             a=rng.random((n,2)); a[a.sum(1)>1]=1-a[a.sum(1)>1]; w=np.column_stack((1-a.sum(1),a))
             if tri.HasUVNodes():
@@ -391,8 +262,8 @@ def reference_samples(faces, bounds, output):
                 q=np.einsum('ij,ijk->ik',w,p[idx])
             pts.extend(q); weights.extend(np.full(n,total/n)); labels.extend([i]*n)
         data[key+'_points']=np.array(pts); data[key+'_weights']=np.array(weights); data[key+'_faces']=np.array(labels)
-    np.savez_compressed(output/'reference_samples.npz',**data)
-    return {key:len(data[key+'_points']) for key in COMPONENTS}
+    np.savez_compressed(output/filename,**data)
+    return {key:len(data[key+'_points']) for key in keys}
 
 
 def main():
@@ -419,18 +290,24 @@ def main():
         barrel_diameter_m=244*.0254,tail_span_m=float(2*max(bounds[i-1,4] for i in GROUPS['horizontal_tail'])))
     write_json(output/'aircraft.json',aircraft)
     import OCP
-    manifest=dict(schema_version=1,status='PARTIAL',source_url=NASA_URL,source_units='inch (OCCT imports mm)',output_units='m',
+    manifest=dict(schema_version=2,status='PARTIAL',source_url=NASA_URL,source_units='inch (OCCT imports mm)',output_units='m',
         inputs=[dict(role='primary',name=step.name,sha256=STEP_HASH),dict(role='crosscheck',name=iges.name,sha256=IGES_HASH)],
         ocp_version=getattr(OCP,'__version__','unknown'),face_count=len(faces),iges_face_count=len(ig_faces),
         bbox_crosscheck_max_m=float(np.abs(ig_bounds[ig_order]-bounds).max()),
         faces=[dict(id=i+1,bbox_m=bounds[i].tolist(),type=types[i],component=next(k for k,v in GROUPS.items() if i+1 in v),exposure='internal' if i+1==51 else 'unknown') for i in range(len(faces))],
         unresolved=['Exposure classification and exact STEP/IGES surface-distance comparison','Original assembly/root airfoil','Pylon closure/concavity','Nacelle outlet trim, plane approximation and BOR decision','Fuselage end closure/seal','Official wetted-area baseline'])
     write_json(output/'manifest.json',manifest)
+    from fit_fuselage import fit_fuselage
+    from fit_nacelle import fit_nacelle
+    from fit_pylon import fit_pylon
     for key,fn in [('wing',lambda:extract_wing(faces,bounds)),('horizontal_tail',lambda:extract_wing(faces,bounds,True)),
-                   ('fuselage',lambda:extract_fuselage(faces,bounds)),('nacelle',lambda:extract_nacelle(faces,bounds)),('pylon',lambda:extract_pylon(faces,bounds))]:
-        print('Extracting '+key,flush=True); data=fn(); data['component']=key; data['schema_version']=1; write_json(output/(key+'.json'),data)
+                   ('fuselage',lambda:fit_fuselage(faces,bounds)),('nacelle',lambda:fit_nacelle(faces,bounds)),('pylon',lambda:fit_pylon(faces,bounds))]:
+        print('Extracting '+key,flush=True); data=fn(); data['component']=key; data['schema_version']=2 if key in ('fuselage','nacelle','pylon') else 1; write_json(output/(key+'.json'),data)
     print('Sampling independent CAD reference points',flush=True)
     manifest['reference_sample_counts']=reference_samples(faces,bounds,output)
+    manifest['fit_sample_counts']=reference_samples(faces,bounds,output,seed=1201,density=2,filename='fit_samples.npz',keys=('fuselage','nacelle','pylon'))
+    manifest['design_status']='PROVISIONAL'
+    manifest['fit_sampling']='Independent seed 1201, not the held-out reference points (seed 302)'
     manifest['reference_sampling']='OCCT 2 mm linear deflection, 0.15 rad angular; area-weighted UV samples; not certified surface error'
     manifest['status']='PARTIAL'; manifest['extraction_completed']=True
     write_json(output/'manifest.json',manifest)

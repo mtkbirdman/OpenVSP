@@ -1,0 +1,25 @@
+FIT fuselage
+  sparse body station 1/13 x=2.3495
+  sparse body station 2/13 x=3.4290
+  sparse body station 3/13 x=4.9790
+  sparse body station 4/13 x=6.1470
+  sparse body station 5/13 x=12.5730
+  sparse body station 6/13 x=19.7887
+  sparse body station 7/13 x=23.0930
+  sparse body station 8/13 x=31.5000
+  sparse body station 9/13 x=40.9180
+  sparse body station 10/13 x=43.5250
+  sparse body station 11/13 x=53.0000
+  sparse body station 12/13 x=61.8000
+  sparse body station 13/13 x=65.0972
+done fuselage 13
+FIT nacelle
+done nacelle 14
+FIT pylon
+  pylon plane z=3.17
+  pylon plane z=3.4
+  pylon plane z=3.7
+  pylon plane z=4.02
+  pylon plane z=4.3
+done pylon 6
+FIT SAMPLES {'fuselage': 1204, 'nacelle': 276, 'pylon': 272}

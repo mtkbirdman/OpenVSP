@@ -1,6 +1,6 @@
 # NASA High-Speed CRM — 全機モデル生成・実装仕様
 
-対象ベース: OpenVSP-main v20261130.2 / OpenVSP 3.50.5。v20261130.3 は CRM 生成・診断の改訂スナップショット。本書は実装のベースラインであり、完成・検証済みモデルを宣言するものではない。
+対象ベース: OpenVSP-main v20261130.4 / OpenVSP 3.50.5。v20261201 は胴体・ナセル・パイロンの少数断面再構築の初期試作スナップショット。本書は実装のベースラインであり、完成・検証済みモデルを宣言するものではない。
 
 ## 1. 目的・対象
 
@@ -97,9 +97,9 @@ JSONは部品ごとに1ファイルを原則とし、各断面に station_m、LE
 |---|---|---|
 | 主翼 | WING + XS_FILE_AIRFOIL | 21設計断面（0,.10,.15,.20,.25,.30,.35,.37,.40,.45,.50,.55,.60,.65,.70,.75,.80,.85,.90,.95,1）、必要な追加断面、Y一定切断、前縁はCAD境界、上下後縁中点、有限後縁厚、翼端キャップ、翼根補完 |
 | 水平尾翼 | 共通WING生成 | iH=0は絶対角0ではない。根約-2°、端約+1°（前回調査値）。2断面と6断面を比較、CAD基底面から抽出、シール露出を確認 |
-| 胴体 | FUSELAGE → 必要時STACK | 円筒はCIRCLE、他はXS_FILE_FUSE/XS_EDIT_CURVE。機首・尾部・フェアリングに密、内部欠落を補完。断面間のスキニングを確認 |
+| 胴体 | FUSELAGE | 13代表断面、円筒はCIRCLE、他はGENERAL_FUSEを優先し局所のみFILE_FUSE。Angle/Slew/Strength/CurvatureとEq/Symで制御 |
 | ナセル | BORの可否評価 → STACK_LOOP | 単一回転軸を全内外断面から推定し残差評価。リップ、流路、出口、断面面積、最小面積。パイロン接続部を補完、貫通を解析形状でも確認 |
-| パイロン | STACK → WING比較 | Z一定断面、曲線連結・隠れ部補完、主翼とナセルへの接合線評価、余分な露出なし |
+| パイロン | WING → 必要時STACK | 5 CAD切断面＋1補完断面。非対称翼型、局所座標を機体座標へ回転。極座標補完廃止、接合線・余分な露出は要検証 |
 
 翼断面はCAD定義LEを原点、TE中点方向を翼弦軸、上面方向を断面法線として正規化する。実翼弦長はLE-TEの距離、角度は符号を明示。Span=sqrt(dY²+dZ²)、Dihedral=atan2(dZ,dY)、LE Sweep=atan2(dX,Span)を初期値とするが、VSP曲面座標で校正する。相対捩り・相対上反角OFF、上反角に合わせた断面回転OFF、XZ内捩りON、LE回転中心・Sweep位置0を試す。翼根断面をジオメトリ回転で表現する必要がある場合も二重回転を検出する。Capは標準→調整→追加断面の順。先に主翼単体で確立する。
 
@@ -117,25 +117,21 @@ JSONは部品ごとに1ファイルを原則とし、各断面に station_m、LE
 
 既存汎用関数の改名・統合は今回行わない。CRM固有の関数をcore.utilに追加しない。汎用化は他のモデルでも同じ責務が実際に必要になった時点で行う。
 
-## 7. 実行インターフェース（v20261130.3）
+## 7. 実行インターフェース（v20261201）
 
-Windows PowerShell、既存の `crm-cad` と `vsppytools.3.50.5` を使用する。作業ディレクトリはリポジトリのルート。v20261130.1 の実行で既に公式CADから抽出したデータは再利用可能である。次の例は前回の実行結果を使用する。
+Windows PowerShell、既存の `crm-cad` と `vsppytools.3.50.5` を使用する。作業ディレクトリはリポジトリのルート。旧密断面データ（schema 1）は今回の入力に使用しない。収録の schema 2 データを使用するか、公式CADから新規抽出する。
 
 ```powershell
 $repo = Join-Path $HOME 'OneDrive\Documents\OpenVSP'
 Set-Location -LiteralPath $repo
 $step = Join-Path $HOME 'Downloads\CRM03_DPW4_wbt_ih+0_n+p_v04.stp'
 $iges = Join-Path $HOME 'Downloads\CRM02_DPW4_wbt_ih0_np_v04_rev_barrel.igs'
-$data = Join-Path $repo 'results\crm_hs\CRM_HS_v20261130.1_retry_20261130_223312_139\data'
-# 前回の data がなければ収録済み抽出データを使う。
-if (-not (Test-Path -LiteralPath "$data\manifest.json")) {
-    $data = Join-Path $repo 'examples\models\CRM-HS\data'
-}
+$data = Join-Path $repo 'examples\models\CRM-HS\data'
 # CADの再抽出が必要な場合だけ、新しい出力ディレクトリを指定して実行する。
 # conda run --no-capture-output -n crm-cad python -u tools/crm_hs/extract_geometry.py --step $step --iges $iges --output results/crm_hs/data_new
 $conda = Join-Path $HOME 'miniconda3\Scripts\conda.exe'
 $cadPython = Join-Path $HOME 'miniconda3\envs\crm-cad\python.exe'
-$run = Join-Path $repo ('results\crm_hs\CRM_HS_v20261130.3_' + (Get-Date -Format 'yyyyMMdd_HHmmss_fff'))
+$run = Join-Path $repo ('results\crm_hs\CRM_HS_v20261201_' + (Get-Date -Format 'yyyyMMdd_HHmmss_fff'))
 $oldReport = $env:CONDA_REPORT_ERRORS
 try {
     $env:CONDA_REPORT_ERRORS = 'false'
@@ -206,3 +202,21 @@ v20261130.1 の Windows 実行（添付 `CRM_HS_v20261130.1_retry_20261130_22331
 ### 未検証と次の段階
 
 サンプリング殻の閉鎖検査は自己交差のない厳密CADソリッドの証明ではない。内部/露出分類は診断用であり、メッシュ収束、CADトリム面の露出、交差部、独立局所特徴、流路面積、正式濡れ面積、解析メッシュ、VSPAERO適合性は未検証。Y座標による除外・公差緩和は行わない。主翼Cap・翼胴接合の具体的フィッティングは新しいネイティブ測定結果を得てから実施する。ネイティブAPIでの性能改善と全機生成の成功をこの版で保証しない。正式受入は引き続きNOT_VERIFIED。
+
+## 12. v20261201 — 少数断面再構築（実装・残課題）
+
+基準 v20261130.4。旧 `radial_ring` と密断面の胴体・ナセル・パイロン生成を廃止した。既存の主翼・水平尾翼データ、公式CAD評価点（seed 302）、汎用API、独立プロセス制御を維持。元STEP/IGESのSHA256は再照合し、STEPから3部品を新規抽出した。収録データは schema 2（aircraft/wing/tail の個別 schema は1）。`fit_samples.npz` は別seed 1201のCADサンプル。参照点と設計点の混同を防ぐため、既存CLIとの整合性を優先して同じdataフォルダ内に設計JSONと参照NPZを別ファイルとして保持する。
+
+| 部品 | 初期試作 | 方針 |
+|---|---:|---|
+| 胴体 | 13 | 2 POINT、2 CIRCLE、4 GENERAL_FUSE、5 FILE_FUSE（局所例外64点）。GeneralFuseの2区間3次BezierをCAD切断面にフィット。Face 29基底面から補完、Sealの評価点は保持。|
+| ナセル | 13独立リング＋閉鎖複製1 | CIRCLEを局所平面と中心にフィット。外面5、内面5、リップ3。BORは共通軸中心偏差の予備評価のみ。|
+| パイロン | 6 | 5切断面＋上端補完1。局所WING・FILE_AIRFOIL。CAD曲線を保存、指定基底B-spline面から局所回復、翼弦方向の側面包絡と欠落部の有界補間。全ての補完露出は未確定。|
+
+`fit_fuselage.py` のGeneralFuse式は OpenVSP 3.50.5 `XSecCurve.cpp` の `GeneralFuseXSec::UpdateCurve` に基づく。代表断面の上・側・下のPCHIP微分をSkinning初期値とし、`XSec.cpp` の `GetRib/GetScale/GetTanNormCrv` に従い区間幅と正規化を考慮。非等間隔の区間を同一U速度に固定しないため初期値はC0（方向を一致させるG1狙い、厳密な連続性は未証明）。円筒ではAngle/Slew/Curvature=0、All Sym。非円筒は上下独立・RL Sym。C1/C2と明示Curvatureを設定できるが一律適用しない。`StackGeom.cpp` の閉鎖・第1/最終断面のL側制約を考慮する。設計JSONの数値は初期推定であり、ネイティブの符号・正規化・曲面精度を未確認。
+
+`--fit-evals 0`（既定）は初期モデルの独立生成・検証。Windowsで生成と保存を確認後、同じCLIの新しい出力に `--fit-evals 24` を指定し、胴体とナセルの限定的なネイティブフィッティングを試せる。最大240点の別fitサンプルを使い、Angle/Strength/Slew/Curvatureの小変化を評価し、目的関数が改善した設定のみ保持。履歴と最終設定を `fit_history.json` / `fitted_design.json` に出力する。断面追加、自動トポロジー変更、全変数の大域最適化はしない。予算、初期値、局所解に依存するため全CAD精度を保証しない。fit-evalsの異なる候補は再利用しない。
+
+検証: 従来の双方向距離と露出分類に加え、保存後のXSec数、断面タイプ、隣接法線の変化、胴体の逆向きUステップ、ナセル中間平面での流路面積診断を記録。断面ループを作れない場合はNOT_VERIFIED。入口・出口・最小流路面積、厳密な流路貫通性、曲率連続性、自己交差、真の露出面分類、接合線、解析用メッシュは未実証。BORの完全な曲面フィット、EDIT_CURVE/CST代替・独立フェアリング比較、断面位置の適応的追加/削減も今回の実装範囲外。
+
+初回のネイティブ試験を優先し、旧95/106/27断面モデルを自動フォールバックさせない。失敗時は候補・ログを収集して個別に診断する。形状公差は変更しない。旧CRM-HS.vsp3は置換しない。

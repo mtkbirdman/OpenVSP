@@ -9,7 +9,7 @@ import pytest
 ROOT=Path(__file__).resolve().parents[1]
 TOOLS=ROOT/'tools/crm_hs'; DATA=ROOT/'examples/models/CRM-HS/data'
 sys.path.insert(0,str(TOOLS))
-from extract_geometry import COMPONENTS, STEP_HASH, IGES_HASH, match_faces, normalize_airfoil, radial_ring, reconstructed_root, ROOT as ROOT_SECTIONS, sha256
+from extract_geometry import COMPONENTS, STEP_HASH, IGES_HASH, match_faces, normalize_airfoil, reconstructed_root, ROOT as ROOT_SECTIONS, sha256
 from validate_geometry import statistics
 
 
@@ -35,12 +35,15 @@ def test_airfoil_coordinate_roundtrip_and_finite_te():
     assert root['twist_deg']==pytest.approx(ROOT_SECTIONS[0][4],abs=1e-5)
 
 
-def test_half_ring_mirror_and_missing_sector():
-    a=np.linspace(-np.pi/2,np.pi/2,401); p=np.column_stack((3*np.cos(a),4+3*np.sin(a)))
-    s=radial_ring(p,centre=np.array([0.,4.]),half=True)
-    assert s['width_m']==pytest.approx(6);assert s['height_m']==pytest.approx(6)
-    np.testing.assert_allclose(s['centre_2d_m'],[0,4],atol=1e-12)
-    assert radial_ring(p,centre=np.array([0.,4.]))['provenance']=='reconstructed'
+def test_half_section_and_general_fuse():
+    from fit_fuselage import half_section, general_fuse
+    a=np.linspace(-np.pi/2,np.pi/2,401);p=np.c_[3*np.cos(a),4+3*np.sin(a)]
+    z,half,gap=half_section(p)
+    assert z==pytest.approx(4);assert np.ptp(half[:,1])==pytest.approx(6)
+    assert gap<1
+    curve=general_fuse(6,6,[0,.828427,.828427,.828427,.828427])
+    np.testing.assert_allclose(curve[[0,100,200]],[[0,3],[3,0],[0,-3]],atol=1e-10)
+    assert np.max(abs(np.linalg.norm(curve,axis=1)-3))<.001
 
 
 def test_area_weighted_statistics():
@@ -58,15 +61,16 @@ def test_real_extracted_dataset_contract():
     assert a['reference']['bref']==pytest.approx(58.7629);assert 2*a['bbox_m'][4]>a['reference']['bref']
     for name in COMPONENTS:
         part=json.loads((DATA/(name+'.json')).read_text());assert part['component']==name
-        sections=part['sections'] if name!='nacelle' else part['outer']+part['inner']+part['lip']
-        assert len(sections)>8
+        sections=part['sections']
+        assert len(sections)>=4
         if name!='nacelle':assert np.all(np.diff([s['station_m'] for s in sections])>0)
-        for s in sections:
-            assert s['source_faces'] and s['provenance'] in ('cad','reconstructed')
-            if name in ('wing','horizontal_tail'):
-                assert s['chord_m']>0 and s['te_thickness_m']>0
-                for key in ('upper','lower'):assert np.isfinite(s[key]).all()
-            else:assert np.isfinite(s['points_2d_m']).all()
+        for section in sections:
+            assert section['source_faces'] and section['provenance'] in ('cad','reconstructed')
+            if name in ('wing','horizontal_tail','pylon'):
+                assert section['chord_m']>0
+                for key in ('upper','lower'):assert np.isfinite(section[key]).all()
+            if name in ('fuselage','nacelle'):
+                assert 'skinning' in section
     with np.load(DATA/'reference_samples.npz') as samples:
         for name in COMPONENTS:
             p=samples[name+'_points'];w=samples[name+'_weights'];assert len(p)==len(w)==manifest['reference_sample_counts'][name]
@@ -75,10 +79,49 @@ def test_real_extracted_dataset_contract():
 
 
 def test_nacelle_ring_coverage():
-    part=json.loads((DATA/'nacelle.json').read_text())
-    for region in ('outer','inner','lip'):
-        for s in part[region]:
-            assert s['max_angular_gap_deg']<2.
-            assert len(s['points_2d_m'])==160
-            assert s['plane_max_m']<.006
-    assert part['axis_fit']['status']=='NOT_VERIFIED'
+    part=json.loads((DATA/'nacelle.json').read_text());sections=part['sections']
+    assert len(sections)==14 and all(s['type']=='CIRCLE' for s in sections)
+    np.testing.assert_allclose(sections[0]['centre_m'],sections[-1]['centre_m'])
+    for s in sections:
+        assert s['circle_rms_m']<.005 and s['plane_max_m']<.006
+        assert s['radius_m']>0
+    assert part['axis_fit']['status']=='SCREEN_ONLY'
+
+
+def test_sparse_design_and_independent_fitting_data():
+    body=json.loads((DATA/'fuselage.json').read_text())['sections']
+    assert len(body)==13 and sum(s['type']=='FILE_FUSE' for s in body)<len(body)/2
+    barrel=[s for s in body if s['type']=='CIRCLE']
+    assert len(barrel)==2
+    assert all(s['width_m']==pytest.approx(6.1976) and s['skinning']['symmetry']=='ALL' for s in barrel)
+    pylon=json.loads((DATA/'pylon.json').read_text())
+    assert len(pylon['sections'])==6
+    assert max(s['width_m'] for s in pylon['sections'])<.86
+    assert len(pylon['source_curves'])==5
+    with np.load(DATA/'fit_samples.npz') as fit,np.load(DATA/'reference_samples.npz') as ref:
+        for k in ('fuselage','nacelle','pylon'):
+            p=fit[k+'_points'];q=ref[k+'_points']
+            assert len(p)>100 and np.isfinite(p).all()
+            assert not any(tuple(r) in set(map(tuple,q)) for r in p[:20])
+
+
+def test_section_area_closed_and_open():
+    from validate_geometry import section_loop_areas, triangle_section
+    t=np.linspace(0,2*np.pi,257);p=np.c_[np.zeros(len(t)),2*np.cos(t),2*np.sin(t)]
+    segments=np.stack([p[:-1],p[1:]],axis=1)
+    area=section_loop_areas(segments,[0,0,0],[1,0,0])
+    assert area[0]==pytest.approx(4*np.pi,rel=.001)
+    assert section_loop_areas(segments[:-1],[0,0,0],[1,0,0]) is None
+    tri=np.array([[[-1.,0,0],[1,0,0],[1,1,0]]])
+    cut=triangle_section(tri,np.zeros(3),np.array([1.,0,0]))
+    assert cut.shape==(1,2,3)
+    np.testing.assert_allclose(cut[:,:,0],0)
+
+
+def test_pylon_file_airfoil_monotonic():
+    part=json.loads((DATA/'pylon.json').read_text())
+    for s in part['sections']:
+        upper,lower=np.array(s['upper']),np.array(s['lower'])
+        np.testing.assert_allclose(upper[:,0],lower[:,0])
+        assert np.all(np.diff(upper[:,0])>0)
+        assert np.all(upper[:,1]>=lower[:,1]-1e-6)

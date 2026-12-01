@@ -44,3 +44,24 @@ def test_crm_saved_candidate(native_openvsp,native_workspace,component):
         rows.to_csv(native_workspace/'comp_geom.csv',index=False)
         (native_workspace/'comp_geom.json').write_text(json.dumps(summary,default=str,indent=2))
         assert len(rows)>0 and float(summary['Total_Wet_Area'])>0
+
+
+@pytest.mark.native_openvsp
+@pytest.mark.parametrize('continuity',[1,2])
+def test_sparse_skinning_native_controls(native_openvsp,continuity):
+    # Small native calibration: no CAD, no aircraft-scale fit. Verify the API
+    # actually accepts explicit equal side constraints and the tangent direction.
+    vsp=native_openvsp;vsp.ClearVSPModel();gid=vsp.AddGeom('FUSELAGE','');surf=vsp.GetXSecSurf(gid,0)
+    xid=vsp.GetXSec(surf,2);vsp.ResetXSecSkinParms(xid);vsp.SetXSecContinuity(xid,continuity)
+    vsp.SetXSecTanAngles(xid,vsp.XSEC_BOTH_SIDES,5.,10.,-3.,10.)
+    vsp.SetXSecTanSlews(xid,vsp.XSEC_BOTH_SIDES,0.,0.,0.,0.)
+    vsp.SetXSecTanStrengths(xid,vsp.XSEC_BOTH_SIDES,1.,1.,1.,1.)
+    if continuity==2:vsp.SetXSecCurvatures(xid,vsp.XSEC_BOTH_SIDES,0.,0.,0.,0.)
+    for name,val in [('AllSym',0),('TBSym',0),('RLSym',1)]:vsp.SetParmVal(vsp.GetXSecParm(xid,name),val)
+    vsp.UpdateGeom(gid)
+    for name,val in [('TopLAngle',5),('BottomRAngle',-3),('RightLAngle',10),('LeftRAngle',10),('TopLStrength',1)]:
+        assert vsp.GetParmVal(vsp.GetXSecParm(xid,name))==pytest.approx(val)
+    p=vsp.CompTanU01(gid,0,.5,0.)
+    assert np.isfinite([p.x(),p.y(),p.z()]).all()
+    # Right-side meridian: positive Angle should produce outward Y derivative.
+    assert p.y()>0

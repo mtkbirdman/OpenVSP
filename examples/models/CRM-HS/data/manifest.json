@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "status": "PARTIAL",
   "source_url": "https://www.nasa.gov/common_research_model/high-speed-crm/geometry/",
   "source_units": "inch (OCCT imports mm)",
@@ -892,5 +892,14 @@
     "pylon": 310
   },
   "reference_sampling": "OCCT 2 mm linear deflection, 0.15 rad angular; area-weighted UV samples; not certified surface error",
-  "extraction_completed": true
+  "extraction_completed": true,
+  "sparse_design_revision": "20261201",
+  "design_status": "PROVISIONAL",
+  "reference_reused": "Verified original v04 CAD samples and wing/tail designs retained unchanged. Three sparse designs re-extracted from hash-verified STEP.",
+  "fit_sample_counts": {
+    "fuselage": 1204,
+    "nacelle": 276,
+    "pylon": 272
+  },
+  "fit_sampling": "Independent seed 1201; held-out reference seed 302"
 }
