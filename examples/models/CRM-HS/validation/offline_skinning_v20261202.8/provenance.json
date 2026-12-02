@@ -1,0 +1,12 @@
+{
+  "source_zip_sha256": "f6ab402a463149af5e6e1a3ca90b1ba6852310c682f466ce65e94bfd8bcd84aa",
+  "step_sha256": "e9fa944f0161587088d025a90d28b346467a44c667176e53ceee58e1c260ab3d",
+  "native_run": {
+    "archive": "CRM_HS_v20261202.7_native_20261202_210648_666.zip",
+    "archive_sha256": "66504cf43b7c278fe7c08a0167810152d637297135b189e30ce913a15a0cf6b5",
+    "model_sha256": "7f559a3e29953ca6d26deef2902729e3c11a8b21282467c1d1377383e6e629ab",
+    "scope": "v7 native geometry, retained as last native baseline; original automatic seed hashes remain authoritative"
+  },
+  "native_reference_grid_sha256": "f122664ff0f309faeaf0b6ba8d70c3c0e91aef8fcdaf5cbf7cbcd0e45af0df68",
+  "scope": "source compiled Code-Eli and Eigen; native model not generated in this environment"
+}

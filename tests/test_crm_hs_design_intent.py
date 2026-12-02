@@ -39,12 +39,13 @@ def test_crlf_seed_and_reject_changed_data(tmp_path):
 
 def test_body_terminal_intent_is_local():
     old=load(DATA/'fuselage.json')['sections'];new=load(INTENT/'fuselage.json')['sections']
-    assert len(old)==9 and len(new)==14
+    assert len(old)==9 and len(new)==16
     assert [r['station_m'] for r in new][5:12]==[10.,12.573,46.,49.,53.,57.,59.]
     for a,b in [(old[-1],new[-1])]:
         for key in ('station_m','type','width_m','height_m','centre_2d_m','points_2d_m'):assert a[key]==b[key]
     assert new[-1]['skinning']['sides']['L']['slew'][1]==pytest.approx(-4.1696870538)
-    assert new[-1]['skinning']['sides']['L']['strength'][1]==pytest.approx(1.071926455)
+    assert new[-1]['skinning']['sides']['L']['strength'][1]>0
+    assert [s['station_m'] for s in new][-5:]==[59.,60.4,61.8,63.45,new[-1]['station_m']]
 
 def test_fairing_finite_buried_ends_and_mirrored_profiles():
     d=load(INTENT/'fairing.json');s=d['sections'];assert len(s)==15
@@ -89,8 +90,8 @@ def test_status_atomic_retry(monkeypatch,tmp_path):
 
 def test_pylon_intent_is_explicit_and_blend_unaccepted():
     a=load(DATA/'pylon.json');b=load(INTENT/'pylon.json')
-    assert len(a['sections'])==6 and len(b['sections'])==15
-    assert [s['station_m'] for s in b['sections']]==[3.1585,3.165,3.17,3.2,3.24,3.28,3.4,3.6,3.7,3.85,4.0,4.15,4.3,4.38,4.494]
+    assert len(a['sections'])==6 and len(b['sections'])==17
+    assert [s['station_m'] for s in b['sections']]==[3.1585,3.165,3.17,3.2,3.24,3.28,3.4,3.6,3.7,3.85,4.0,4.15,4.25,4.3,4.34,4.38,4.494]
     assert b['sections'][8]['le_m'][0]>a['sections'][3]['le_m'][0]
     for path in b['design_intent_source_cuts']:assert (CRM/path).is_file()
     assert load(INTENT/'manifest.json')['status']=='NOT_VERIFIED'
@@ -102,8 +103,8 @@ def test_v6_cockpit_and_pylon_terminal_choices():
     assert cockpit['type']=='FILE_FUSE' and cockpit['source_faces']==[5,11,16,61]
     p=load(INTENT/'pylon.json')['sections']
     assert p[-2]['station_m']==4.38 and p[-2]['chord_m']==p[-1]['chord_m']
-    assert p[-1]['chord_m']<p[-3]['chord_m']
-    assert load(INTENT/'manifest.json')['revision']=='v20261202.7'
+    assert p[-1]['chord_m']<next(s for s in p if s['station_m']==4.3)['chord_m']
+    assert load(INTENT/'manifest.json')['revision']=='v20261202.8'
 
 
 def test_pylon_terminal_cap_and_driver_limits():
@@ -122,9 +123,28 @@ def test_pylon_terminal_cap_and_driver_limits():
 def test_p20_retains_p14_intermediate_physical_ribs():
     prior=load(CRM/'validation/offline_skinning_v20261202.6/candidates/P14_upper_transition.json')['sections']
     current=load(INTENT/'pylon.json')['sections']
-    for old,new in zip(prior[:-1],current[2:-1]):
+    by_station={s['station_m']:s for s in current}
+    for old in prior[:-1]:
+        new=by_station[old['station_m']]
         for key in ('station_m','le_m','chord_m','twist_deg','upper','lower'):
             assert old[key]==new[key]
     for key in ('chord_m','twist_deg','upper','lower'):
         assert prior[-1][key]==current[-1][key]
     np.testing.assert_allclose(np.array(current[-1]['le_m'])-prior[-1]['le_m'],[0.,.04,0.],atol=1e-12)
+
+
+def test_v8_changes_only_reviewed_components():
+    evidence=CRM/'validation/offline_skinning_v20261202.8';old=evidence/'previous_intent'
+    for name in ('fairing.json','nacelle.json'):
+        assert content_hash(INTENT/name)==content_hash(old/name)
+    assert load(INTENT/'fuselage.json')==load(evidence/'candidates/B12_rear604_base.json')
+    assert load(INTENT/'pylon.json')==load(evidence/'candidates/P26_upper434.json')
+    for k in ('fuselage','pylon'):
+        old_sections=load(old/(k+'.json'))['sections'];new_sections={s['station_m']:s for s in load(INTENT/(k+'.json'))['sections']}
+        for sec in old_sections:
+            new=new_sections[sec['station_m']]
+            if k=='pylon':assert new==sec
+            else:assert {a:b for a,b in new.items() if a!='skinning'}=={a:b for a,b in sec.items() if a!='skinning'}
+    result=load(evidence/'reclassification.json')
+    assert all(all(v) for v in result['sampled_shell_closed'].values())
+    assert sum(v['reverse_regions']['unknown']['count'] for v in result['components'].values())==0

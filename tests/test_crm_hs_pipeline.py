@@ -147,3 +147,27 @@ def test_existing_runner_timeout(tmp_path):
     status,_,code=execute_command([sys.executable,'-u','-c','import time; print("started",flush=True); time.sleep(30)'],tmp_path/'child.log',timeout=3.,heartbeat=.5)
     assert status=='TIMEOUT' and code is not None
     assert 'started' in (tmp_path/'child.log').read_text()
+
+
+def test_weld_across_rounding_boundary():
+    from validate_geometry import weld_vertices
+    p=np.array([[.5e-7-1e-15,0,0],[.5e-7+1e-15,0,0],[2e-7,0,0]])
+    _,inv=weld_vertices(p)
+    assert inv.tolist()==[0,0,1]
+    # A diagonal in the same quantization bin can exceed the tolerance.
+    _,inv=weld_vertices(np.array([[-.49e-7]*3,[.49e-7]*3]))
+    assert inv.tolist()==[0,1]
+
+
+def test_triangle_distance_not_bounding_box():
+    from validate_geometry import triangle_distance_squared
+    tri=np.array([[[0.,0,0],[1,0,0],[0,1,0]]])
+    assert triangle_distance_squared(np.array([.9,.9,0]),tri)[0]==pytest.approx(.32)
+    assert triangle_distance_squared(np.array([.2,.2,.1]),tri)[0]==pytest.approx(.01)
+    assert triangle_distance_squared(np.array([2.,0,0]),tri)[0]==pytest.approx(1)
+    # A closed sampled sphere, with a seam across a rounding boundary.
+    t,p=np.meshgrid(np.linspace(0,np.pi,25),np.linspace(0,2*np.pi,49),indexing='ij')
+    grid=np.stack([np.cos(t),np.sin(t)*np.cos(p),np.sin(t)*np.sin(p)],axis=-1)
+    grid[...,2]+=0.5e-7
+    grid[:,-1,2]-=1e-14
+    assert mesh_shell(grid)['closed']

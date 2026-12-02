@@ -117,7 +117,7 @@ def main():
             if a.step:row['reverse']=reverse_sample(g,ns,ws,faces,bounds)
             result['cases'][name]=row;print(name,row,flush=True)
             del g,ps,loc
-        assert read(o.ROOT/'design_intent/pylon.json')['sections']==read(ev/'candidates/P20.json')['sections']
+        assert read(o.ROOT/'validation/offline_skinning_v20261202.8/previous_intent/pylon.json')['sections']==read(ev/'candidates/P20.json')['sections']
     (a.output/'results.json').write_text(json.dumps(result,indent=2,allow_nan=False)+'\n')
 
 

@@ -50,6 +50,48 @@ def exact_distances(points, faces, bounds, return_faces=False):
     return (np.asarray(result),np.asarray(nearest)) if return_faces else np.asarray(result)
 
 
+def weld_vertices(points, tolerance=1e-7):
+    """Deterministic connected components of actual Euclidean-near pairs.
+
+    Transitive welding is a sampled topology diagnostic, not a CAD repair.
+    """
+    from scipy.spatial import cKDTree
+    points=np.asarray(points,float)
+    if not np.isfinite(points).all() or tolerance<=0:
+        raise ValueError('Invalid weld input')
+    parent=np.arange(len(points))
+    def root(i):
+        while parent[i]!=i:
+            parent[i]=parent[parent[i]];i=parent[i]
+        return i
+    for a,b in cKDTree(points).query_pairs(tolerance, output_type='ndarray'):
+        a,b=root(a),root(b)
+        if a!=b:parent[max(a,b)]=min(a,b)
+    roots=np.array([root(i) for i in range(len(points))])
+    _,first,inv=np.unique(roots,return_index=True,return_inverse=True)
+    return first,inv
+
+
+def triangle_distance_squared(point, tri):
+    """Squared distance to finite triangles, including edges and vertices."""
+    a,b,c=tri[:,0],tri[:,1],tri[:,2]
+    ab=b-a;ac=c-a;ap=point-a
+    n=np.cross(ab,ac);nn=np.einsum('ij,ij->i',n,n)
+    # Barycentric tests of the orthogonal projection using oriented areas.
+    u=np.einsum('ij,ij->i',np.cross(ap,ac),n)
+    v=np.einsum('ij,ij->i',np.cross(ab,ap),n)
+    inside=(nn>0)&(u>=0)&(v>=0)&(u+v<=nn)
+    plane=np.full(len(tri),np.inf)
+    plane[inside]=np.einsum('ij,ij->i',ap[inside],n[inside])**2/nn[inside]
+    for start,end in ((a,b),(b,c),(c,a)):
+        edge=end-start;delta=point-start
+        den=np.einsum('ij,ij->i',edge,edge)
+        t=np.divide(np.einsum('ij,ij->i',delta,edge),den,out=np.zeros_like(den),where=den>0)
+        r=delta-np.clip(t,0,1)[:,None]*edge
+        plane=np.minimum(plane,np.einsum('ij,ij->i',r,r))
+    return plane
+
+
 def mesh_shell(grid):
     """Weld coincident sampled nodes; require every undirected edge twice.
 
@@ -61,7 +103,7 @@ def mesh_shell(grid):
     a,b,c,d=ij[:-1,:-1],ij[1:,:-1],ij[1:,1:],ij[:-1,1:]
     faces=np.concatenate([np.stack([a,b,c],-1).reshape(-1,3),np.stack([a,c,d],-1).reshape(-1,3)])
     points=grid.reshape(-1,3)
-    _,first,inv=np.unique(np.round(points/1e-7).astype(np.int64),axis=0,return_index=True,return_inverse=True)
+    first,inv=weld_vertices(points)
     faces=inv[faces]; faces=faces[(faces[:,0]!=faces[:,1])&(faces[:,1]!=faces[:,2])&(faces[:,2]!=faces[:,0])]
     tri=points[first][faces]
     good=np.linalg.norm(np.cross(tri[:,1]-tri[:,0],tri[:,2]-tri[:,0]),axis=1)>1e-14
@@ -76,8 +118,8 @@ def mesh_shell(grid):
 def classify_exposure(points, other_shells, margin=.005):
     """Conservative sampled-material diagnostic, never a certified Boolean.
 
-    Closed shells only; two ray directions must agree. Triangle AABB proximity
-    is a conservative boundary guard. A tube's air passage remains outside
+    Closed shells only; two ray directions must agree. Triangle AABB is only a lower-bound filter; actual point-to-triangle
+    distance determines proximity. A tube's air passage remains outside
     its material; no filling of open ends or hull-based containment.
     """
     labels=np.full(len(points),'exposed',dtype='<U12')
@@ -101,8 +143,9 @@ def classify_exposure(points, other_shells, margin=.005):
                 if labels[i]!='junction': labels[i]='unknown';reasons[i]='open_sampled_shell:'+name
                 continue
             lower=np.maximum(np.maximum(shell['tri_lo']-p,p-shell['tri_hi']),0.)
-            if np.any(np.einsum('ij,ij->i',lower,lower)<=margin**2):
-                labels[i]='junction';reasons[i]='near_triangle_bounds:'+name;continue
+            near=np.einsum('ij,ij->i',lower,lower)<=margin**2
+            if near.any() and np.any(triangle_distance_squared(p,tri[near])<=margin**2):
+                labels[i]='junction';reasons[i]='near_sampled_triangle:'+name;continue
             parity=[]
             for ray,h,valid,inv in rays:
                 rel=p-v0; u=inv*np.einsum('ij,ij->i',rel,h)
@@ -365,7 +408,7 @@ def main():
         tail=np.array(report['components']['horizontal_tail']['bbox_sampled_m']); actual=dict(length=box[3]-box[0],span=box[4]-box[1],height=box[5]-box[2],tail_span=tail[4]-tail[1])
         for k,v in refs.items():
             error=abs(actual[k]-v)/v;dim[k]=dict(reference_m=float(v),sampled_m=float(actual[k]),relative_error=float(error),diagnostic_threshold_status='PASS' if error<=aircraft['dimension_tolerances'][k] else 'FAIL',status='NOT_VERIFIED',reason='sampled extrema; convergence not established')
-    write_json(output/'summary.json',dict(status='NOT_VERIFIED',components=results,logical_groups=logical_groups,dimensions=dim,exposure_method='two-ray parity on topologically closed sampled shells; conservative triangle-box guard; NOT certified',sampled_shell_closed=shell_status,
+    write_json(output/'summary.json',dict(status='NOT_VERIFIED',components=results,logical_groups=logical_groups,dimensions=dim,exposure_method='two-ray parity on topologically closed sampled shells; Euclidean vertex weld and finite-triangle distance guard; NOT certified',sampled_shell_closed=shell_status,
         model_sha256=report['model_sha256'],reference_samples_sha256=report['reference_samples_sha256'],
         not_run=['Independent section/feature comparisons','Nacelle flowpath areas and analysis meshes','Trimmed wetted area','Intersection curves','Sampling convergence','GUI review','VSPAERO/6-force smoke'],
         notes=['Distances are in metres; RMS and percentiles use area weights for forward samples. Reverse draws are area-weighted.',

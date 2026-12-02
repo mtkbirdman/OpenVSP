@@ -491,7 +491,7 @@ def main():
                     meta[key]['integration_grid_max_m']=float(delta)
     report=dict(pylon_blend=args.pylon_blend,design_stage=manifest.get('design_stage','automatic_seed'), input_fingerprint=fingerprint,samples_sha256=sha256(output/'candidate_samples.npz'),status='NOT_VERIFIED' ,model_sha256=sha256(candidate),data_manifest_sha256=sha256(data/'manifest.json'),native_version=version,component=args.component,model=candidate.name,
                 reloaded=True,components=meta,grid=args.grid,reference=ref,inputs=manifest['inputs'],reference_samples_sha256=sha256(data/'reference_samples.npz'),
-                outstanding=['CAD reverse distance and exposure classification','Local features, intersections and flowpath','CompGeom, CFD Mesh, VSPAERO and visual review'])
+                outstanding=['CAD reverse distance and exposure classification','Local features, intersections and flowpath','CompGeom, VSPAERO and visual review'])
     (output/'candidate.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
     TIMING_FILE.close()
     print('Candidate saved and sampled; not approved for formal publication.',flush=True)
