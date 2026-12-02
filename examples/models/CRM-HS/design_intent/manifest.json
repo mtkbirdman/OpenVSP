@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "v20261202.1",
+  "revision": "v20261202.7",
   "stage": "manual_design_intent",
   "baseline_model_sha256": "8bdb0fe45881e8c5bdce492e833f2e0725b668b6841ac377c428e71c4c5c1a7c",
   "baseline_result_archive": "CRM_HS_v20261201.1_resume_20261201_230808_633.zip",
@@ -21,21 +21,31 @@
   "overrides": {
     "fuselage": {
       "file": "fuselage.json",
-      "sha256": "248c3a3cd93a4f1c3c78bffbcafc1872427dd5f2a62aebb59c9533586a4a663a",
-      "reason": "Replace unstable argmax-derived side tangent at tail with fixed normalized-height CAD correspondence. Keep nine ribs and closure line."
+      "sha256": "de246efcd4c42e565a965dc1ea7a194b3be6c478a2b111cfbe4932824585d3ee",
+      "reason": "B8: x=4.05 measured cockpit rib, local cardinal slopes at x=4.00 and 4.10, GetScale compensation; other shape regions retained."
     },
     "fairing": {
       "file": "fairing.json",
-      "sha256": "5078f56118a78bcb9c214b7dfef95e13f0440bd0d7252d8652304918dc8718fe",
-      "reason": "Replace spindle with finite buried ends and radial CAD-based contour; explicitly add two transition ribs because prior front/rear envelope was absent."
+      "sha256": "e6671758acb815c51dafa92b044f8854dda32ae76b1de49fb08f38530024f51f",
+      "reason": "F14: measured radial transition ribs at x=22.2 and 40.9, fixed 45 degree landmark and finite buried ends; local side-control updates and GetScale compensation."
+    },
+    "nacelle": {
+      "file": "nacelle.json",
+      "sha256": "5b65ccc2d6a13163d5c14e9b56c264a63429055738784f0f70ca016b003a796a",
+      "reason": "N2: adjust first-interval strengths from CAD midpoint condition, retaining all 14 rings and the internal duct."
+    },
+    "pylon": {
+      "file": "pylon.json",
+      "sha256": "fdc7cdcb6c927c572559a2e6736277bafc3aa808a713041b066029a7cb233f41",
+      "reason": "P20: measured aft terminal ribs at z=3.1585 and 3.165, upper core continuation +40 mm to z=4.494; flat caps, blend OFF. P21-P23 closure trials deferred because portions remain exposed. Sampled overlap is not Boolean acceptance."
     }
   },
   "unchanged": {
     "wing": "keep verified geometry",
-    "horizontal_tail": "keep verified geometry",
-    "nacelle": "retain 14 rings; measure native seam before changing",
-    "pylon": "retain six sections; blending off pending junction topology decision"
+    "horizontal_tail": "keep verified geometry"
   },
   "status": "NOT_VERIFIED",
-  "hash_policy": "JSON LF-normalized, binary NPZ raw bytes"
+  "hash_policy": "JSON LF-normalized, binary NPZ raw bytes",
+  "offline_evidence": "validation/offline_skinning_v20261202.7/README.md",
+  "previous_intent_revision": "v20261202.6"
 }

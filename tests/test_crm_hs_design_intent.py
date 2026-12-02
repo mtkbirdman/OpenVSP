@@ -21,7 +21,7 @@ def test_explicit_intent_preserves_seed_and_reference(tmp_path):
     a=tmp_path/'effective';b=tmp_path/'second';materialize(DATA,INTENT,a);materialize(DATA,INTENT,b)
     assert {p.name:content_hash(p) for p in DATA.iterdir()}==original
     assert input_fingerprint(a)==input_fingerprint(b)!=input_fingerprint(DATA)
-    for name in ('wing.json','horizontal_tail.json','nacelle.json','pylon.json','reference_samples.npz','fit_samples.npz','aircraft.json'):
+    for name in ('wing.json','horizontal_tail.json','reference_samples.npz','fit_samples.npz','aircraft.json'):
         assert content_hash(a/name)==original[name]
     assert load(a/'manifest.json')['design_stage']=='manual_design_intent'
     assert load(a/'design_intent_audit.json')['status']=='NOT_VERIFIED'
@@ -39,24 +39,34 @@ def test_crlf_seed_and_reject_changed_data(tmp_path):
 
 def test_body_terminal_intent_is_local():
     old=load(DATA/'fuselage.json')['sections'];new=load(INTENT/'fuselage.json')['sections']
-    assert len(old)==len(new)==9 and old[:-2]==new[:-2]
-    for a,b in zip(old[-2:],new[-2:]):
+    assert len(old)==9 and len(new)==14
+    assert [r['station_m'] for r in new][5:12]==[10.,12.573,46.,49.,53.,57.,59.]
+    for a,b in [(old[-1],new[-1])]:
         for key in ('station_m','type','width_m','height_m','centre_2d_m','points_2d_m'):assert a[key]==b[key]
     assert new[-1]['skinning']['sides']['L']['slew'][1]==pytest.approx(-4.1696870538)
     assert new[-1]['skinning']['sides']['L']['strength'][1]==pytest.approx(1.071926455)
 
-
 def test_fairing_finite_buried_ends_and_mirrored_profiles():
-    d=load(INTENT/'fairing.json');s=d['sections'];assert len(s)==7
-    assert [r['station_m'] for r in s]==[21.7,23.,25.,31.5,38.,40.,42.16]
+    d=load(INTENT/'fairing.json');s=d['sections'];assert len(s)==15
+    assert [r['station_m'] for r in s]==[21.7,22.2,23.,24.,25.,26.,28.,31.5,34.,36.5,38.,40.,40.9,41.6,42.16]
     assert d['start_cap']==d['end_cap']=='FLAT'
-    for r in (s[0],s[-1]):
-        assert r['type']=='CIRCLE' and r['width_m']/2==pytest.approx(3.0988-.06)
-    for r in s[1:-1]:
-        p=np.asarray(r['points_2d_m']);n=len(p);assert n==96
+    for r in s:
+        p=np.asarray(r['points_2d_m']);n=len(p);assert n==128 and r['type']=='FILE_FUSE'
         np.testing.assert_allclose(p,p[(n//2-np.arange(n))%n]*[-1,1],atol=1e-12)
         assert p[n//4,0]==pytest.approx(0.) and p[3*n//4,0]==pytest.approx(0.)
-        assert r['section_proxy_max_m']<.015
+        y,z=p[0]+r['centre_2d_m'];assert y==pytest.approx(5.616956-z)
+    for r in (s[0],s[-1]):
+        assert np.max(np.linalg.norm(np.asarray(r['points_2d_m']),axis=1))==pytest.approx(3.0988-.06)
+
+def test_nacelle_intent_changes_only_first_interval_strengths():
+    a=load(DATA/'nacelle.json')['sections'];b=load(INTENT/'nacelle.json')['sections']
+    assert len(a)==len(b)==14 and a[2:]==b[2:]
+    for i in (0,1):
+        for k in ('centre_m','radius_m','rotation_deg','path_t'):assert a[i][k]==b[i][k]
+        for side in ('L','R'):
+            for k in ('angle','slew'):assert a[i]['skinning']['sides'][side][k]==b[i]['skinning']['sides'][side][k]
+    assert a[1]['skinning']['sides']['R']==b[1]['skinning']['sides']['R']
+    assert all(np.asarray(b[0]['skinning']['sides']['L']['strength'])<np.asarray(a[0]['skinning']['sides']['L']['strength']))
 
 
 def test_body_projection_never_counts_hidden_or_unresolved_as_zero():
@@ -75,3 +85,46 @@ def test_status_atomic_retry(monkeypatch,tmp_path):
         return original(p,dst)
     monkeypatch.setattr(Path,'replace',flaky);monkeypatch.setattr('run_pipeline.time.sleep',lambda _:None)
     replace_with_retry(source,target);assert len(calls)==3 and target.read_text()=='new'
+
+
+def test_pylon_intent_is_explicit_and_blend_unaccepted():
+    a=load(DATA/'pylon.json');b=load(INTENT/'pylon.json')
+    assert len(a['sections'])==6 and len(b['sections'])==15
+    assert [s['station_m'] for s in b['sections']]==[3.1585,3.165,3.17,3.2,3.24,3.28,3.4,3.6,3.7,3.85,4.0,4.15,4.3,4.38,4.494]
+    assert b['sections'][8]['le_m'][0]>a['sections'][3]['le_m'][0]
+    for path in b['design_intent_source_cuts']:assert (CRM/path).is_file()
+    assert load(INTENT/'manifest.json')['status']=='NOT_VERIFIED'
+
+
+def test_v6_cockpit_and_pylon_terminal_choices():
+    body=load(INTENT/'fuselage.json')['sections']
+    cockpit=next(s for s in body if s['station_m']==4.05)
+    assert cockpit['type']=='FILE_FUSE' and cockpit['source_faces']==[5,11,16,61]
+    p=load(INTENT/'pylon.json')['sections']
+    assert p[-2]['station_m']==4.38 and p[-2]['chord_m']==p[-1]['chord_m']
+    assert p[-1]['chord_m']<p[-3]['chord_m']
+    assert load(INTENT/'manifest.json')['revision']=='v20261202.7'
+
+
+def test_pylon_terminal_cap_and_driver_limits():
+    sys.path.insert(0,str(ROOT/'tools/crm_hs/research'))
+    from review_wing import flat_cap
+    w=np.linspace(0,4,131);rib=np.c_[np.cos(w*np.pi/2),np.sin(w*np.pi/2),np.zeros(len(w))]
+    g=flat_cap(rib,[0.,.25,1.]);np.testing.assert_allclose(g[0],(rib+rib[::-1])/2,atol=1e-14)
+    np.testing.assert_allclose(g[-1],rib,atol=1e-14)
+    np.testing.assert_allclose(flat_cap(rib,[0.,1.],False),g[[2,0]],atol=1e-14)
+    p=load(INTENT/'pylon.json')['sections'];assert p[0]['station_m']==3.1585 and .07<p[0]['chord_m']<.09
+    d=np.diff([s['le_m'] for s in p],axis=0)
+    assert max(abs(np.degrees(np.arctan2(d[:,0],np.hypot(d[:,1],d[:,2])))))<89
+    assert p[-1]['station_m']==4.494
+
+
+def test_p20_retains_p14_intermediate_physical_ribs():
+    prior=load(CRM/'validation/offline_skinning_v20261202.6/candidates/P14_upper_transition.json')['sections']
+    current=load(INTENT/'pylon.json')['sections']
+    for old,new in zip(prior[:-1],current[2:-1]):
+        for key in ('station_m','le_m','chord_m','twist_deg','upper','lower'):
+            assert old[key]==new[key]
+    for key in ('chord_m','twist_deg','upper','lower'):
+        assert prior[-1][key]==current[-1][key]
+    np.testing.assert_allclose(np.array(current[-1]['le_m'])-prior[-1]['le_m'],[0.,.04,0.],atol=1e-12)

@@ -1,0 +1,19 @@
+CAD loaded
+3.17 trim [(1, np.float64(32.504), np.float64(35.233)), (4, np.float64(32.504), np.float64(35.699)), (37, np.float64(35.233), np.float64(35.406)), (47, np.float64(35.406), np.float64(35.699))]
+3.2 trim [(1, np.float64(31.302), np.float64(34.08)), (4, np.float64(32.26), np.float64(35.724)), (37, np.float64(34.08), np.float64(34.406)), (47, np.float64(34.395), np.float64(35.724)), (60, np.float64(31.302), np.float64(32.26))]
+3.24 trim [(1, np.float64(30.709), np.float64(32.543)), (4, np.float64(32.261), np.float64(35.757)), (37, np.float64(32.479), np.float64(32.869)), (47, np.float64(32.479), np.float64(35.757)), (60, np.float64(30.662), np.float64(32.261))]
+3.28 trim [(1, np.float64(30.703), np.float64(31.006)), (4, np.float64(32.262), np.float64(35.791)), (37, np.float64(30.924), np.float64(31.332)), (47, np.float64(32.237), np.float64(35.791)), (49, np.float64(30.924), np.float64(32.237)), (60, np.float64(30.513), np.float64(32.262))]
+3.3 trim [(4, np.float64(32.263), np.float64(35.808)), (47, np.float64(32.238), np.float64(35.808)), (49, np.float64(30.679), np.float64(32.238)), (60, np.float64(30.438), np.float64(32.263))]
+3.33 trim [(4, np.float64(32.264), np.float64(35.833)), (47, np.float64(32.239), np.float64(35.833)), (49, np.float64(30.567), np.float64(32.239)), (60, np.float64(30.328), np.float64(32.264))]
+4.34 trim [(9, np.float64(30.345), np.float64(31.124)), (26, np.float64(30.305), np.float64(30.424)), (32, np.float64(30.331), np.float64(30.636)), (34, np.float64(29.786), np.float64(30.2)), (50, np.float64(30.318), np.float64(30.586)), (58, np.float64(30.305), np.float64(30.318))]
+4.38 trim [(9, np.float64(30.358), np.float64(30.89)), (26, np.float64(30.344), np.float64(30.346)), (32, np.float64(30.344), np.float64(30.501)), (50, np.float64(30.358), np.float64(30.454)), (58, np.float64(30.346), np.float64(30.358))]
+4.4 trim [(9, np.float64(30.365), np.float64(30.776)), (32, np.float64(30.351), np.float64(30.446))]
+fair 22.2 1
+fair 40.9 3
+body 55.45
+body 55.5
+Traceback (most recent call last):
+  File "/tmp/crm6/cadcuts.py", line 20, in <module>
+    c=section_curves([base_face(faces[28])],[x,0,0],[1,0,0],1001);np.save(D/f'body_{x}.npy',np.concatenate(c));print('body',x,flush=True)
+                                                                                            ~~~~~~~~~~~~~~^^^
+ValueError: need at least one array to concatenate

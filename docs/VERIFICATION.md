@@ -583,3 +583,29 @@ OpenVSP 3.50.5ネイティブAPIは作成環境に存在しない。WindowsのSt
 - v20261201.2 の多点From Point関連コード・Notebook・テスト・THEORY・DEVELOPMENT・モデルREADMEはバイト一致。CRM-HS の初期データと調整値、前回の設計根拠および設計リビジョン v20261202.1 は保持。パッケージ版のみ `2026.12.2.2` に更新。既存VSP3・C++は変更なし。
 - Linux/Python 3.13.5: `PYTHONPATH=src MPLBACKEND=Agg python -m pytest -q` → **184 passed, 47 deselected in 27.97s**。ログ `examples/models/CRM-HS/validation/pytest_v20261202.2.txt`。Design Intent適用CLIの実行、seed/overrideハッシュ照合、build_model/run_pipelineのヘルプから反復最適化引数の削除を確認した。
 - 本版は統合リリースであり、新たなCAD抽出・設計値の変更はない。ネイティブOpenVSPが存在しないため、調整後VSP3生成、外部曲面精度・接合・解析適合性、多点From Pointのネイティブ精度・安定性は未検証。正式受入はNOT_VERIFIED。過去の実測・試験記録は当時の結果として保持する。
+
+### v20261202.3
+
+- ソース準拠の独立曲面再構成: 後胴1834点、旧Fairing8515点、Nacelle6550点でネイティブ保存座標との最大差は2.17e-13 m以下。公式OpenVSPソース無変更、Code-Eli/Eigenを使用。研究コードは既存ネイティブパイプラインから独立。
+- 7断面のRightランドマーク固定と、実測28/34 mを追加した9断面案を明示的に比較。選択した9断面案のCAD評価点→三角形近似面距離RMS27.664 mm、細分化27.630 mm。単純な角度変更案は悪化し棄却。正式曲面精度は未合格。全機外部CSG・Cap・ネイティブVSP3・解析適合性は未検証。
+- 記録: `examples/models/CRM-HS/validation/offline_skinning_v20261202.3/results.json` と `execution.log`。全既存の自動フィッティング入力データ・正式VSP3・多点From Point等の汎用機能は保持。
+- 統合後オフライン回帰試験: 184 passed, 47 deselected (24.43 s)。ネイティブマーカーは未実施。
+
+
+## v20261202.4 — C0曲面再構成とDesign Intent候補
+
+基本胴体11断面、独立Fairing9断面、ナセル14断面（全機77断面）。従来の自動フィッティング入力を維持し、明示的なDesign Intentだけを更新。ナセルのソース準拠曲面距離は暫定基準内、胴体とFairingは未達。パイロンは変更なし。研究記録は `examples/models/CRM-HS/validation/offline_skinning_v20261202.4/README.md`。正式受入はNOT_VERIFIED。
+
+
+## v20261202.5 — Design Intent 追加検討
+
+基本胴体13、独立Fairing13、ナセル14（N2維持）、パイロン9断面、全機86断面。元のCAD自動フィッティングデータを変更せず、手動調整を更新。パイロンのBlending OFF・既定FILE_AIRFOIL側面のソース準拠再構成を追加した。Capsと厳密な全機交差は未検証。詳細は `examples/models/CRM-HS/validation/offline_skinning_v20261202.5/README.md`。正式受入はNOT_VERIFIED。旧版のPowerShellハッシュ照合はそのまま使用不可。
+
+
+## v20261202.6 — Design Intent 追加検討
+
+基本胴体14、独立Fairing15、ナセル14（N2維持）、パイロン13断面、全機93断面/6 Geom。B8/F14/P14を次回ネイティブ検証候補とする。自動フィッティングの初期データは不変。旧版と同じソース準拠側面再構成による順方向RMSは胴体7.949、Fairing6.402、パイロン6.677 mm。限定逆方向は7.953/8.291/37.554 mm、パイロンの露出点のみ6.967 mm（接合点を除外した正式合格ではない）。新規ネイティブ生成、キャップ、厳密な交差・解析適合性は未検証。詳細は `examples/models/CRM-HS/validation/offline_skinning_v20261202.6/README.md`。正式受入NOT_VERIFIED。
+
+## v20261202.7 — パイロン終端・接合の追加検討
+
+FLATキャップの旧ネイティブ曲面再現を確認。P20は後方下端の実測2断面を追加し、上端を40 mm延長する次回ネイティブ検証候補（パイロン15断面、全機95断面/6 Geom）。B8/F14/N2と自動フィッティングデータは不変。パイロンは全曲面順方向RMS 6.559 mm、新規500点逆方向は未達。サンプリング閉曲面で材料重なりと上端埋没を診断したが、厳密なBoolean・新規ネイティブ生成・解析適合性は未検証。詳細: `examples/models/CRM-HS/validation/offline_skinning_v20261202.7/README.md`。NOT_VERIFIED。

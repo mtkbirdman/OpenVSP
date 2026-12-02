@@ -30,3 +30,26 @@ schema 3必須。基本胴体9、独立Wing-Body Fairing 5、ナセル14、パ�
 ## v20261202.2：統合版
 
 v20261201.2 の多点From Point機能を保持し、v20261202.1 の設計意図・CRM生成処理を再適用した。設計値は変更なし。現行コマンドは [実装仕様第14節](../../../docs/CRM_HS.md) を参照。
+
+## v20261202.3：ソース準拠の事前検証
+
+独立Fairingの周方向対応を固定し、CADの張り出し定常領域に28/34 mの断面を配置した9断面候補をDesign Intentに収録。全機75断面。基本胴体の前回調整値、初期CADデータ、ナセル・パイロン等は保持。ネイティブVSP3は未生成。研究用のソース準拠曲面再構成と比較記録は [offline_skinning_v20261202.3](validation/offline_skinning_v20261202.3/README.md)。実行CLIは[実装仕様](../../../docs/CRM_HS.md)参照。
+
+
+## v20261202.4 — C0曲面再構成とDesign Intent候補
+
+基本胴体11断面、独立Fairing9断面、ナセル14断面（全機77断面）。従来の自動フィッティング入力を維持し、明示的なDesign Intentだけを更新。ナセルのソース準拠曲面距離は暫定基準内、胴体とFairingは未達。パイロンは変更なし。研究記録は `examples/models/CRM-HS/validation/offline_skinning_v20261202.4/README.md`。正式受入はNOT_VERIFIED。
+
+
+## v20261202.5 — Design Intent 追加検討
+
+基本胴体13、独立Fairing13、ナセル14（N2維持）、パイロン9断面、全機86断面。元のCAD自動フィッティングデータを変更せず、手動調整を更新。パイロンのBlending OFF・既定FILE_AIRFOIL側面のソース準拠再構成を追加した。Capsと厳密な全機交差は未検証。詳細は `examples/models/CRM-HS/validation/offline_skinning_v20261202.5/README.md`。正式受入はNOT_VERIFIED。旧版のPowerShellハッシュ照合はそのまま使用不可。
+
+
+## v20261202.6 — Design Intent 追加検討
+
+基本胴体14、独立Fairing15、ナセル14（N2維持）、パイロン13断面、全機93断面/6 Geom。B8/F14/P14を次回ネイティブ検証候補とする。自動フィッティングの初期データは不変。旧版と同じソース準拠側面再構成による順方向RMSは胴体7.949、Fairing6.402、パイロン6.677 mm。限定逆方向は7.953/8.291/37.554 mm、パイロンの露出点のみ6.967 mm（接合点を除外した正式合格ではない）。新規ネイティブ生成、キャップ、厳密な交差・解析適合性は未検証。詳細は `examples/models/CRM-HS/validation/offline_skinning_v20261202.6/README.md`。正式受入NOT_VERIFIED。
+
+## v20261202.7 — パイロン終端・接合の追加検討
+
+FLATキャップの旧ネイティブ曲面再現を確認。P20は後方下端の実測2断面を追加し、上端を40 mm延長する次回ネイティブ検証候補（パイロン15断面、全機95断面/6 Geom）。B8/F14/N2と自動フィッティングデータは不変。パイロンは全曲面順方向RMS 6.559 mm、新規500点逆方向は未達。サンプリング閉曲面で材料重なりと上端埋没を診断したが、厳密なBoolean・新規ネイティブ生成・解析適合性は未検証。詳細: `examples/models/CRM-HS/validation/offline_skinning_v20261202.7/README.md`。NOT_VERIFIED。

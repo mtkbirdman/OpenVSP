@@ -1,0 +1,228 @@
+{
+  "status": "NOT_VERIFIED",
+  "method": "Code-Eli section reconstruction + periodic spline of native derivative controls + cubic Hermite",
+  "source_archive_sha256": "f6ab402a463149af5e6e1a3ca90b1ba6852310c682f466ce65e94bfd8bcd84aa",
+  "baseline_archive_sha256": "980d407bd43048a9dbaac52593235668ab0303657ae2ef4d3a2e0b22c1b88f17",
+  "native_comparison": [
+    {
+      "component": "fuselage",
+      "intervals": [
+        6,
+        7
+      ],
+      "sample_count": 1834,
+      "rms_m": 9.844298943708749e-15,
+      "max_m": 4.27805201013884e-14
+    },
+    {
+      "component": "fairing",
+      "intervals": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "sample_count": 8515,
+      "rms_m": 1.8957153289702604e-14,
+      "max_m": 2.167341889908389e-13
+    },
+    {
+      "component": "nacelle",
+      "intervals": [
+        0,
+        1,
+        2,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "sample_count": 6550,
+      "rms_m": 3.7483855326240655e-15,
+      "max_m": 1.422645865968639e-14
+    }
+  ],
+  "local_distance_comparisons": [
+    {
+      "component": "fuselage",
+      "case": "data",
+      "stats_mm": [
+        85.51002158905322,
+        194.23959892388663,
+        529.2653987157316
+      ],
+      "min_dx_du_m": 2.822238918572282,
+      "u_samples_per_interval": 120,
+      "w_samples": 521,
+      "reference_count": 598
+    },
+    {
+      "component": "fuselage",
+      "case": "design_intent",
+      "stats_mm": [
+        38.39696024818526,
+        88.98741046452884,
+        218.53182850140033
+      ],
+      "min_dx_du_m": 3.2810361718119907,
+      "u_samples_per_interval": 120,
+      "w_samples": 521,
+      "reference_count": 598
+    },
+    {
+      "component": "fairing",
+      "case": "data",
+      "stats_mm": [
+        290.9063019333748,
+        810.7066386169917,
+        1459.0933618322654
+      ],
+      "min_dx_du_m": 3.2999338538586187,
+      "u_samples_per_interval": 120,
+      "w_samples": 521,
+      "reference_count": 848
+    },
+    {
+      "component": "fairing",
+      "case": "7_original",
+      "stats_mm": [
+        62.54987988006465,
+        156.65105807623587,
+        236.55202329823175
+      ],
+      "min_dx_du_m": 1.299999999999244,
+      "u_samples_per_interval": 120,
+      "w_samples": 521,
+      "reference_count": 848
+    },
+    {
+      "component": "fairing",
+      "case": "7_rib_tangents",
+      "stats_mm": [
+        88.57230160047887,
+        191.18738806469446,
+        260.51926859570534
+      ],
+      "min_dx_du_m": 1.2950656257810067,
+      "u_samples_per_interval": 120,
+      "w_samples": 521,
+      "reference_count": 848
+    },
+    {
+      "component": "fairing",
+      "case": "7_aligned",
+      "stats_mm": [
+        44.394550850416,
+        103.79655781561223,
+        193.30776010206353
+      ],
+      "min_dx_du_m": 1.299999999999244,
+      "u_samples_per_interval": 120,
+      "w_samples": 521,
+      "reference_count": 848
+    },
+    {
+      "component": "fairing",
+      "case": "9_rib_plateau",
+      "stats_mm": [
+        38.970192356626235,
+        96.4018635750816,
+        189.01935137787106
+      ],
+      "min_dx_du_m": 1.299999999999244,
+      "u_samples_per_interval": 120,
+      "w_samples": 521,
+      "reference_count": 848
+    },
+    {
+      "component": "fairing",
+      "case": "9_aligned",
+      "stats_mm": [
+        27.663717471601277,
+        62.05322575927206,
+        130.2161743728464
+      ],
+      "min_dx_du_m": 1.299999999999244,
+      "u_samples_per_interval": 120,
+      "w_samples": 521,
+      "reference_count": 848
+    },
+    {
+      "component": "fairing",
+      "case": "9_aligned_finer",
+      "stats_mm": [
+        27.629721082858794,
+        61.96328422208552,
+        129.86166279901641
+      ],
+      "min_dx_du_m": 1.299999999997965,
+      "u_samples_per_interval": 240,
+      "w_samples": 1041,
+      "reference_count": 848
+    }
+  ],
+  "union_diagnostics": [
+    {
+      "name": "7_original",
+      "union_stats_mm": [
+        62.334666814855304,
+        156.72620651710153,
+        236.6321422612105
+      ],
+      "max_phase_increment_deg": -0.3575126831831644,
+      "intersection_count": 1072,
+      "angle_rms": 13.273104564426935,
+      "angle_p95": 18.93802780131347,
+      "angle_max": 19.42372421819259
+    },
+    {
+      "name": "7_aligned",
+      "union_stats_mm": [
+        44.08035924488804,
+        103.78274892393503,
+        193.27491471298953
+      ],
+      "max_phase_increment_deg": -0.5271507336150529,
+      "intersection_count": 1072,
+      "angle_rms": 11.425643084853546,
+      "angle_p95": 17.422512527883814,
+      "angle_max": 19.08689727729002
+    },
+    {
+      "name": "9_aligned",
+      "union_stats_mm": [
+        27.137446563776848,
+        61.56884409430718,
+        130.21162806187652
+      ],
+      "max_phase_increment_deg": -0.5019795409375144,
+      "intersection_count": 1072,
+      "angle_rms": 11.338647748576566,
+      "angle_p95": 17.42266061896147,
+      "angle_max": 19.08689727729002
+    }
+  ],
+  "baseline_integrated_model_sha256": "8bdb0fe45881e8c5bdce492e833f2e0725b668b6841ac377c428e71c4c5c1a7c",
+  "nacelle_seam": {
+    "position_gap_m": 0.0,
+    "tangent_deg": {
+      "rms": 12.047855274904162,
+      "p95": 13.72231442021733,
+      "max": 13.888272507217424
+    },
+    "plane_deg": {
+      "rms": 11.808912845131493,
+      "p95": 13.694081673261781,
+      "max": 13.877724523579484
+    }
+  },
+  "limitations": [
+    "Reconstruction uses original Code-Eli cross-section functions and equivalent explicit first derivative Hermite interpolation; no OpenVSP runtime.",
+    "Distances use VTK triangle nearest points, not native exact curve projection. Fuselage metrics are Face 29, x>=53 only.",
+    "Radial union includes only barrel and fairing, not wing; angle diagnostic includes all barrel intersections; not exact Boolean or certified OML.",
+    "Cap surfaces, other U constraints, native VSP3 generation, wing/pylon, CFD and solver compatibility not tested."
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "revision": "v20261202.6",
+  "status": "NOT_VERIFIED",
+  "source_archive_sha256": "f6ab402a463149af5e6e1a3ca90b1ba6852310c682f466ce65e94bfd8bcd84aa",
+  "step_sha256": "e9fa944f0161587088d025a90d28b346467a44c667176e53ceee58e1c260ab3d",
+  "baseline_result_archive_sha256": "980d407bd43048a9dbaac52593235668ab0303657ae2ef4d3a2e0b22c1b88f17",
+  "input_repository_sha256": "c01c805c5181da8b9560a9fa74695eb956047ff70233dc8d20ff538975741a3b",
+  "forward_sampling": {
+    "u_per_interval": 120,
+    "w_count": 521,
+    "old_reference": "data/reference_samples.npz",
+    "second_reference": "validation/offline_skinning_v20261202.5/fresh_reference.npz",
+    "independent_of_v6_selection": false
+  },
+  "reverse_sampling": {
+    "seed": 5432,
+    "body_fairing_count_before_filter": 400,
+    "pylon_count_before_filter": 500,
+    "body_fairing_grid": [
+      80,
+      261
+    ],
+    "pylon_grid": [
+      120,
+      521
+    ],
+    "right_half": true,
+    "exclusion": "body outside x21.7..42.16, fairing radius>=3.0988 m; sampled other shells with existing classifier, exclude only internal; exact distances to trimmed CAD group, pylon group only for pylon"
+  },
+  "selected": {
+    "fuselage": "B8_cockpit405",
+    "fairing": "F14_both",
+    "pylon": "P14_upper_transition"
+  },
+  "source_cuts": {
+    "cockpit": "Reused exact STEP cuts from preceding investigation, source face lists 5/11/16/61 at 4.00/4.05/4.10",
+    "pylon": "New direct trimmed and bounded basis cuts; z=4.15 reused exact prior cut",
+    "fairing": "New cuts x22.2 and40.9"
+  },
+  "limitations": [
+    "Pylon caps not reconstructed, sampled exposure not a Boolean",
+    "Fresh reference generated in v5, reused in v6; not an independent final holdout",
+    "Additional rear CAD cuts attempted but x55.55 failed to return curves; discarded, no change to rear body",
+    "Selected candidates are provisional; source C++ and original model unchanged"
+  ]
+}

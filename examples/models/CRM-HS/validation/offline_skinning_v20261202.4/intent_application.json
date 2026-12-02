@@ -1,0 +1,62 @@
+{
+  "revision": "v20261202.4",
+  "status": "NOT_VERIFIED",
+  "source_manifest": {
+    "schema_version": 1,
+    "revision": "v20261202.4",
+    "stage": "manual_design_intent",
+    "baseline_model_sha256": "8bdb0fe45881e8c5bdce492e833f2e0725b668b6841ac377c428e71c4c5c1a7c",
+    "baseline_result_archive": "CRM_HS_v20261201.1_resume_20261201_230808_633.zip",
+    "baseline_fit_evals_observed": 0,
+    "source_step_sha256": "e9fa944f0161587088d025a90d28b346467a44c667176e53ceee58e1c260ab3d",
+    "baseline_data_sha256": {
+      "aircraft.json": "f213eb738908e2a06447fb7645af9946c38d8a04a97e8b54210fa02312c71574",
+      "fairing.json": "09534524b62c5b82cf507b9cb7364e2f90c653be9e94c141e6e0bd20017c474b",
+      "fit_samples.npz": "5532c73da1ffc16ab958e3fd619ef1299d841fbc75a6d066154c274dccb98bc0",
+      "fuselage.json": "8a5bcac81730dbe8a98efedc7fb9ce9af3c1f9b20b802b97058b8441503a23a0",
+      "horizontal_tail.json": "02fb2ccca604454eed9477a2b769a1ed20132d44d4b2ab8bc90eecda60e469a8",
+      "manifest.json": "0a32b8fd2e5cae40d6d1754e286cd956f0187f53847bda242721011a4d64cfc2",
+      "nacelle.json": "2d071af3ceb6c53beefe0eabd8240fadceebb98f4b66e3fadcd15d008ab0c95c",
+      "pylon.json": "e09de603216d82ed4478eec8aaccb0b5902d5a86e048d5b53e0334cfd6beab2c",
+      "reference_samples.npz": "948d8b2f50ba5cb64e7d2b21cd97b7f8d78faf2e9c4e9c238c598d0d13fe373c",
+      "wing.json": "a371371d3f9c052ccc5044b8fd8c89f17c89611134fbe847a60d60ad9d9d47bb"
+    },
+    "overrides": {
+      "fuselage": {
+        "file": "fuselage.json",
+        "sha256": "ac1a87a5a7954dbe0f4d8cfd7de0479d7b2e268ffc3cbfa1abfd1946b5a8f898",
+        "reason": "B3: retain cylindrical transition to x=46 m and explicitly sample forebody x=10 and aft body x=57. Compensate GetScale on untouched intervals."
+      },
+      "fairing": {
+        "file": "fairing.json",
+        "sha256": "0643d3cd54cef3e28e019a41a2db8f65352a340ca734d0012d99e2d5780cf1f4",
+        "reason": "F7: align the side-lower 45-degree meridian at every rib including finite buried ends; retain nine ribs."
+      },
+      "nacelle": {
+        "file": "nacelle.json",
+        "sha256": "5b65ccc2d6a13163d5c14e9b56c264a63429055738784f0f70ca016b003a796a",
+        "reason": "N2: adjust first-interval strengths from CAD midpoint condition, retaining all 14 rings and the internal duct."
+      }
+    },
+    "unchanged": {
+      "wing": "keep verified geometry",
+      "horizontal_tail": "keep verified geometry",
+      "pylon": "retain six sections; blending off pending junction topology decision"
+    },
+    "status": "NOT_VERIFIED",
+    "hash_policy": "JSON LF-normalized, binary NPZ raw bytes",
+    "offline_evidence": "validation/offline_skinning_v20261202.4/README.md"
+  },
+  "output_hashes": {
+    "aircraft.json": "f213eb738908e2a06447fb7645af9946c38d8a04a97e8b54210fa02312c71574",
+    "fairing.json": "0643d3cd54cef3e28e019a41a2db8f65352a340ca734d0012d99e2d5780cf1f4",
+    "fit_samples.npz": "5532c73da1ffc16ab958e3fd619ef1299d841fbc75a6d066154c274dccb98bc0",
+    "fuselage.json": "ac1a87a5a7954dbe0f4d8cfd7de0479d7b2e268ffc3cbfa1abfd1946b5a8f898",
+    "horizontal_tail.json": "02fb2ccca604454eed9477a2b769a1ed20132d44d4b2ab8bc90eecda60e469a8",
+    "manifest.json": "11260e8e07fede55b5f3e1f4f702c57691c1bdddcddf32043bef0c7edf5220bd",
+    "nacelle.json": "5b65ccc2d6a13163d5c14e9b56c264a63429055738784f0f70ca016b003a796a",
+    "pylon.json": "e09de603216d82ed4478eec8aaccb0b5902d5a86e048d5b53e0334cfd6beab2c",
+    "reference_samples.npz": "948d8b2f50ba5cb64e7d2b21cd97b7f8d78faf2e9c4e9c238c598d0d13fe373c",
+    "wing.json": "a371371d3f9c052ccc5044b8fd8c89f17c89611134fbe847a60d60ad9d9d47bb"
+  }
+}

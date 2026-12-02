@@ -1,0 +1,37 @@
+{
+  "P9": {
+    "0": {
+      "station_m": 3.17,
+      "counts": {
+        "exposed": 129
+      }
+    },
+    "-1": {
+      "station_m": 4.454,
+      "counts": {
+        "exposed": 20,
+        "internal": 97,
+        "junction": 12
+      }
+    },
+    "max_abs_le_sweep_deg": 86.79345767259424,
+    "max_abs_dihedral_deg": 58.114830588893696
+  },
+  "P14_upper_transition": {
+    "0": {
+      "station_m": 3.17,
+      "counts": {
+        "exposed": 129
+      }
+    },
+    "-1": {
+      "station_m": 4.454,
+      "counts": {
+        "internal": 94,
+        "junction": 35
+      }
+    },
+    "max_abs_le_sweep_deg": 87.25794890834138,
+    "max_abs_dihedral_deg": 65.77838811038168
+  }
+}

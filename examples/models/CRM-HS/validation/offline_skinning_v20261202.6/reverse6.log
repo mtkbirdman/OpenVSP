@@ -1,0 +1,3 @@
+shells [('wing', True), ('tail', True), ('nacelle', True)]
+P12_upper_core {'n': 389, 'counts': {np.str_('exposed'): 338, np.str_('junction'): 51}, 'not_internal_stats_mm': [39.3661738650372, 36.30532352375904, 320.00026631472616], 'exposed_stats_mm': [11.783887221550104, 32.18553721017872, 49.76850752872869], 'junction_stats_mm': [104.40277647080606, 303.9714370283631, 320.00026631472616]}
+B8_cockpit405 {'n': 120, 'counts': {np.str_('exposed'): 119, np.str_('junction'): 1}, 'not_internal_stats_mm': [7.95314376227384, 16.992678983061825, 34.21406251723641], 'exposed_stats_mm': [7.986325986978964, 20.10652937598892, 34.21406251723641], 'junction_stats_mm': [0.5590659552019716, 0.5590659552019716, 0.5590659552019716]}

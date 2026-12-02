@@ -1,0 +1,31 @@
+{
+  "status": "NOT_VERIFIED",
+  "source_archive_sha256": "f6ab402a463149af5e6e1a3ca90b1ba6852310c682f466ce65e94bfd8bcd84aa",
+  "baseline_archive_sha256": "980d407bd43048a9dbaac52593235668ab0303657ae2ef4d3a2e0b22c1b88f17",
+  "source_step_sha256": "e9fa944f0161587088d025a90d28b346467a44c667176e53ceee58e1c260ab3d",
+  "fresh_reference": {
+    "seed": 528791,
+    "density": 15,
+    "method": "extract_geometry.reference_samples; no candidate selection on these points"
+  },
+  "surface_mesh": {
+    "u_subdivisions_per_rib_interval": 120,
+    "w_samples": 521
+  },
+  "reverse_sampling": {
+    "pylon_count": 500,
+    "seed": 5432,
+    "method": "equal-area strata on triangulated side surface, uniform barycentric positions; classify against sampled closed wing and N2 nacelle shells; OCCT distance to trimmed pylon faces",
+    "body_fairing": "400 samples on full side mesh per component, right half only; body restricted outside X=21.7..42.16; fairing restricted to radial outside barrel; exclude sampled wing/tail internal; OCCT distance to body+fairing trimmed faces; not a full external union"
+  },
+  "unsupported": [
+    "caps",
+    "general C1/C2",
+    "nonzero curvature",
+    "other airfoil modifiers",
+    "Wing Blending ON",
+    "certified Boolean",
+    "new native VSP3",
+    "formal acceptance"
+  ]
+}

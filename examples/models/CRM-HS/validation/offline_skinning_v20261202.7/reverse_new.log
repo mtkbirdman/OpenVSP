@@ -1,0 +1,4 @@
+shell bad edges 0
+shell bad edges 0
+P14 {'n': 500, 'kept': 356, 'classification': {'min_mm': -347.070071899391, 'max_mm': 974.0774171474674, 'inside': 144, 'near': 5, 'outside': 351}, 'pylon_only_mm': [15.907802562191545, 13.595965923482083, 255.09897507374063], 'adjacent_union_proxy_mm': [6.139557106819016, 11.74409271383602, 51.5410406733207], 'side_area_plus_caps_m2': 27.724044289438957}
+P20 {'n': 500, 'kept': 335, 'classification': {'min_mm': -388.0138697008127, 'max_mm': 981.8627269020519, 'inside': 165, 'near': 12, 'outside': 323}, 'pylon_only_mm': [28.261055844880104, 16.711641743590537, 319.99573906944494], 'adjacent_union_proxy_mm': [7.931353951915169, 14.408352339740162, 67.73700920607801], 'side_area_plus_caps_m2': 27.98959097100115}
