@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
-from run_pipeline import input_fingerprint
+from run_pipeline import input_fingerprint, ADJACENT
 from extract_geometry import COMPONENTS, GROUPS, STEP_HASH, read_cad, match_faces, sha256, write_json
 
 
@@ -140,12 +140,13 @@ def classify_exposure(points, other_shells, margin=.005):
             if labels[i]=='internal': continue
             p=points[i]
             if not shell['closed']:
-                if labels[i]!='junction': labels[i]='unknown';reasons[i]='open_sampled_shell:'+name
+                labels[i]='unknown';reasons[i]='open_sampled_shell:'+name
                 continue
             lower=np.maximum(np.maximum(shell['tri_lo']-p,p-shell['tri_hi']),0.)
             near=np.einsum('ij,ij->i',lower,lower)<=margin**2
             if near.any() and np.any(triangle_distance_squared(p,tri[near])<=margin**2):
-                labels[i]='junction';reasons[i]='near_sampled_triangle:'+name;continue
+                if labels[i]!='unknown': labels[i]='junction';reasons[i]='near_sampled_triangle:'+name
+                continue
             parity=[]
             for ray,h,valid,inv in rays:
                 rel=p-v0; u=inv*np.einsum('ij,ij->i',rel,h)
@@ -157,7 +158,7 @@ def classify_exposure(points, other_shells, margin=.005):
             if parity==[1,1]: labels[i]='internal';reasons[i]='inside_closed_sampled_shell:'+name
             elif parity==[0,0]:
                 if labels[i]=='exposed': reasons[i]='outside_closed_sampled_shell:'+name
-            elif labels[i]!='junction': labels[i]='unknown';reasons[i]='ray_disagreement:'+name
+            else: labels[i]='unknown';reasons[i]='ray_disagreement:'+name
     return labels,reasons
 
 
@@ -367,6 +368,19 @@ def main():
                 results[key]['external_diagnostic_threshold_status']='NOT_VERIFIED'
             sq=arrays[key+'_forward_m']**2*reference[key+'_weights'];total=float(sq.sum())
             results[key]['forward_squared_error_fraction_by_face']={str(int(i)):float(sq[reference[key+'_faces']==i].sum()/total) if total else 0. for i in np.unique(reference[key+'_faces'])}
+            if full:
+                from junction_diagnostics import forward_review, reverse_review
+                needed=[f'{key}_to_{target}_m' for target in ADJACENT[key]]
+                if all(name in arrays for name in needed):
+                    fdiag,best,owner=forward_review(key,arrays,reference,shells,foot_labels)
+                    results[key]['junction_forward_candidates']=fdiag
+                    reverse[key+'_junction_forward_candidate_m']=best
+                    reverse[key+'_junction_forward_candidate_geom']=owner
+                rdiag,proxy,neighbor=reverse_review(key,points,d,labels,faces,bounds,GROUPS)
+                results[key]['junction_reverse_proxy']=rdiag
+                reverse[key+'_junction_reverse_proxy_m']=proxy
+                reverse[key+'_junction_reverse_adjacent_face']=neighbor
+                results[key]['reverse_unique_coordinate_count']=int(len(np.unique(points,axis=0)))
             if key in ('fuselage','nacelle','pylon','fairing'):
                 grids=[g.reshape(grid,2*grid+1,3) for g in arrays[key+'_grid']]
                 results[key]['sparse_geometry_diagnostics']=sparse_geometry_diagnostics(key,grids,faces,data,aircraft)

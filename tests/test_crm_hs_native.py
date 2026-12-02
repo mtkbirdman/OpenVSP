@@ -72,7 +72,7 @@ def test_sparse_skinning_native_controls(native_openvsp,continuity):
 
 @pytest.mark.native_openvsp
 @pytest.mark.slow
-@pytest.mark.parametrize('component,count',[('fuselage',16),('fairing',15),('nacelle',14),('pylon',17)])
+@pytest.mark.parametrize('component,count',[('wing',28),('fuselage',16),('fairing',15),('nacelle',14),('pylon',20)])
 def test_crm_manual_intent_candidate(native_openvsp,native_workspace,component,count):
     # Native validation intentionally runs on Windows, not an offline mock.
     data=native_workspace/'effective';output=native_workspace/'candidate'

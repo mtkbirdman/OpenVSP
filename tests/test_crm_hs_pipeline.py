@@ -171,3 +171,33 @@ def test_triangle_distance_not_bounding_box():
     grid[...,2]+=0.5e-7
     grid[:,-1,2]-=1e-14
     assert mesh_shell(grid)['closed']
+
+
+def test_strict_exposed_candidate_never_uses_junction_or_internal():
+    from junction_diagnostics import exposed_candidates
+    result,best=exposed_candidates([[.01,.02,.03],[.04,.05,.06]], [['internal','junction','unknown'],['exposed','internal','exposed']],[1,2,3])
+    np.testing.assert_allclose(best[[0,2]],[.04,.06]);assert np.isinf(best[1])
+    assert result['unresolved_count']==1 and result['unresolved_area_fraction']==pytest.approx(1/3)
+    assert result['status']=='NOT_VERIFIED'
+
+
+def test_unknown_shell_not_masked_by_junction():
+    t,p=np.meshgrid(np.linspace(0,np.pi,25),np.linspace(0,2*np.pi,49),indexing='ij')
+    grid=np.stack([np.cos(t),np.sin(t)*np.cos(p),np.sin(t)*np.sin(p)],axis=-1)
+    sphere=mesh_shell(grid);opened=mesh_shell((grid+np.array([.1,0,0]))[1:-1]);point=np.array([[1.,0,0]])
+    for shells in [[('closed',sphere),('open',opened)],[('open',opened),('closed',sphere)]]:
+        assert classify_exposure(point,shells)[0][0]=='unknown'
+
+
+def test_sampled_fallback_skips_hidden_and_junction_nodes(monkeypatch):
+    from junction_diagnostics import sampled_fallback
+    import validate_geometry
+    def classify(points,others):
+        labels=np.where(points[:,0]<.1,'internal',np.where(points[:,0]<.2,'junction','exposed'))
+        return labels,np.full(len(points),'test')
+    monkeypatch.setattr(validate_geometry,'classify_exposure',classify)
+    arrays={'wing_grid':np.array([[[.01,0,0],[.11,0,0],[.3,0,0]]]),'wing_points':np.array([[.21,0,0]])}
+    d,owner=sampled_fallback(np.array([[0.,0,0]]),('wing',),{'wing':[]},arrays)
+    assert d[0]==pytest.approx(.21) and owner[0]=='wing'
+    d,owner=sampled_fallback(np.array([[0.,0,0]]),('wing',),{'wing':[]},arrays,neighbors=2)
+    assert np.isinf(d[0]) and owner[0]==''

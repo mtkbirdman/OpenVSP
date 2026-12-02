@@ -1,0 +1,126 @@
+{
+  "body_face10": {
+    "n": 2,
+    "native_assigned_mm": [
+      17.898980505212613,
+      17.92599634413931,
+      17.92599634413931
+    ],
+    "admissible": 2,
+    "proxy_mm": [
+      35.97028262587038,
+      37.0732548480584,
+      37.0732548480584
+    ],
+    "candidate": {
+      "horizontal_tail": {
+        "count": 2,
+        "admissible": 0,
+        "rms_all": 24561.540052575023,
+        "max_all": 25572.32271449909,
+        "labels": {
+          "internal": 2
+        }
+      },
+      "wing": {
+        "count": 2,
+        "admissible": 2,
+        "rms_all": 35.97028262587038,
+        "max_all": 37.0732548480584,
+        "labels": {
+          "exposed": 2
+        }
+      }
+    }
+  },
+  "body_face33": {
+    "n": 20,
+    "native_assigned_mm": [
+      6.633876293099311,
+      12.334209501445843,
+      22.297527460283096
+    ],
+    "admissible": 20,
+    "proxy_mm": [
+      16252.900923898402,
+      22723.278446429424,
+      23746.77390065382
+    ],
+    "candidate": {
+      "horizontal_tail": {
+        "count": 20,
+        "admissible": 9,
+        "rms_all": 160.61987182655926,
+        "max_all": 256.90513442313323,
+        "labels": {
+          "exposed": 4,
+          "internal": 11,
+          "junction": 5
+        }
+      },
+      "wing": {
+        "count": 20,
+        "admissible": 20,
+        "rms_all": 21949.89508182033,
+        "max_all": 24161.747879926123,
+        "labels": {
+          "exposed": 20
+        }
+      }
+    }
+  },
+  "nacelle_face24": {
+    "n": 15,
+    "native_assigned_mm": [
+      4.174549492162749,
+      11.14298276215092,
+      11.14298276215092
+    ],
+    "admissible": 7,
+    "proxy_mm": [
+      58.346227794093245,
+      85.83933586356284,
+      85.83933586356284
+    ],
+    "candidate": {
+      "pylon": {
+        "count": 15,
+        "admissible": 7,
+        "rms_all": 62.18916661510022,
+        "max_all": 118.73102739323105,
+        "labels": {
+          "exposed": 4,
+          "internal": 8,
+          "junction": 3
+        }
+      }
+    }
+  },
+  "nacelle_face36": {
+    "n": 16,
+    "native_assigned_mm": [
+      4.459575806847479,
+      10.908690873525638,
+      10.908690873525638
+    ],
+    "admissible": 8,
+    "proxy_mm": [
+      72.6914356375989,
+      108.19387262131818,
+      108.19387262131818
+    ],
+    "candidate": {
+      "pylon": {
+        "count": 16,
+        "admissible": 8,
+        "rms_all": 89.29720316654155,
+        "max_all": 142.78887913998517,
+        "labels": {
+          "exposed": 7,
+          "internal": 8,
+          "junction": 1
+        }
+      }
+    }
+  }
+}

@@ -19,7 +19,7 @@ ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'src'))
 from openvsppy.core.util import import_openvsp, find_one_geom, find_vspaero_settings_container, find_container_parm
 
-from run_pipeline import COMPONENTS, input_fingerprint, sha256
+from run_pipeline import COMPONENTS, ADJACENT, input_fingerprint, sha256
 
 
 @contextmanager
@@ -372,10 +372,11 @@ def measure(vsp, ids, reference, output, grid):
             from scipy.spatial import cKDTree
             sym=float(max(cKDTree(left).query(mirror)[0].max(),cKDTree(mirror).query(left)[0].max()))
         meta[key]=dict(geom_id=gid,main_surfs=main,total_surfs=n,bbox_sampled_m=bbox.tolist(),mirror_grid_max_m=sym)
-    # Alternate projection onto the other member of BODY. Preserve both feet;
-    # validation classifies burial rather than silently taking the smaller distance.
-    if {'fuselage','fairing'}<=set(ids):
-        for source,target in [('fuselage','fairing'),('fairing','fuselage')]:
+    # Save independent native projection candidates on physically adjacent
+    # Geoms; CAD validation decides burial. Do not replace primary distances.
+    for source in ids:
+        for target in ADJACENT[source]:
+            if target not in ids: continue
             gid=ids[target];points=reference[source+'_points'];vec=[vsp.vec3d(*map(float,p)) for p in points]
             distances=[];feet=[]
             for i in range(int(vsp.GetTotalNumSurfs(gid))):
@@ -385,10 +386,15 @@ def measure(vsp, ids, reference, output, grid):
                 distances.append(d);feet.append(foot)
             distances=np.asarray(distances,float);feet=np.asarray(feet,float)
             if not np.isfinite(distances).all() or np.any(distances<0) or not np.isfinite(feet).all():
-                raise RuntimeError('Invalid BODY alternate projection')
+                raise RuntimeError(f'Invalid alternate projection: {source} to {target}')
             ix=np.argmin(distances,axis=0)
-            arrays[source+'_alternate_forward_m']=distances[ix,np.arange(len(points))]
-            arrays[source+'_alternate_forward_foot']=feet[ix,np.arange(len(points))]
+            stem=f'{source}_to_{target}'
+            arrays[stem+'_m']=distances[ix,np.arange(len(points))]
+            arrays[stem+'_foot']=feet[ix,np.arange(len(points))]
+            # Retain existing logical BODY diagnostic contract.
+            if {source,target}=={'fuselage','fairing'}:
+                arrays[source+'_alternate_forward_m']=arrays[stem+'_m']
+                arrays[source+'_alternate_forward_foot']=arrays[stem+'_foot']
     np.savez_compressed(output/'candidate_samples.npz',**arrays)
     return meta
 
@@ -491,7 +497,7 @@ def main():
                     meta[key]['integration_grid_max_m']=float(delta)
     report=dict(pylon_blend=args.pylon_blend,design_stage=manifest.get('design_stage','automatic_seed'), input_fingerprint=fingerprint,samples_sha256=sha256(output/'candidate_samples.npz'),status='NOT_VERIFIED' ,model_sha256=sha256(candidate),data_manifest_sha256=sha256(data/'manifest.json'),native_version=version,component=args.component,model=candidate.name,
                 reloaded=True,components=meta,grid=args.grid,reference=ref,inputs=manifest['inputs'],reference_samples_sha256=sha256(data/'reference_samples.npz'),
-                outstanding=['CAD reverse distance and exposure classification','Local features, intersections and flowpath','CompGeom, VSPAERO and visual review'])
+                outstanding=['CAD reverse distance and exposure classification','Local features, intersections and flowpath','CompGeom and visual review; VSPAERO outside geometry-only acceptance'])
     (output/'candidate.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
     TIMING_FILE.close()
     print('Candidate saved and sampled; not approved for formal publication.',flush=True)

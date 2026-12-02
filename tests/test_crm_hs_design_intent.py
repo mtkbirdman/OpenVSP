@@ -21,8 +21,9 @@ def test_explicit_intent_preserves_seed_and_reference(tmp_path):
     a=tmp_path/'effective';b=tmp_path/'second';materialize(DATA,INTENT,a);materialize(DATA,INTENT,b)
     assert {p.name:content_hash(p) for p in DATA.iterdir()}==original
     assert input_fingerprint(a)==input_fingerprint(b)!=input_fingerprint(DATA)
-    for name in ('wing.json','horizontal_tail.json','reference_samples.npz','fit_samples.npz','aircraft.json'):
+    for name in ('horizontal_tail.json','reference_samples.npz','fit_samples.npz','aircraft.json'):
         assert content_hash(a/name)==original[name]
+    assert content_hash(a/'wing.json')==content_hash(INTENT/'wing.json')!=original['wing.json']
     assert load(a/'manifest.json')['design_stage']=='manual_design_intent'
     assert load(a/'design_intent_audit.json')['status']=='NOT_VERIFIED'
     with pytest.raises(ValueError,match='new output'):materialize(DATA,INTENT,a)
@@ -90,9 +91,9 @@ def test_status_atomic_retry(monkeypatch,tmp_path):
 
 def test_pylon_intent_is_explicit_and_blend_unaccepted():
     a=load(DATA/'pylon.json');b=load(INTENT/'pylon.json')
-    assert len(a['sections'])==6 and len(b['sections'])==17
-    assert [s['station_m'] for s in b['sections']]==[3.1585,3.165,3.17,3.2,3.24,3.28,3.4,3.6,3.7,3.85,4.0,4.15,4.25,4.3,4.34,4.38,4.494]
-    assert b['sections'][8]['le_m'][0]>a['sections'][3]['le_m'][0]
+    assert len(a['sections'])==6 and len(b['sections'])==20
+    assert [s['station_m'] for s in b['sections']]==[3.1585,3.165,3.17,3.2,3.24,3.28,3.32,3.4,3.6,3.7,3.85,4.0,4.15,4.2,4.25,4.3,4.335,4.36,4.38,4.494]
+    assert next(s for s in b['sections'] if s['station_m']==3.7)['le_m'][0]>a['sections'][3]['le_m'][0]
     for path in b['design_intent_source_cuts']:assert (CRM/path).is_file()
     assert load(INTENT/'manifest.json')['status']=='NOT_VERIFIED'
 
@@ -104,7 +105,7 @@ def test_v6_cockpit_and_pylon_terminal_choices():
     p=load(INTENT/'pylon.json')['sections']
     assert p[-2]['station_m']==4.38 and p[-2]['chord_m']==p[-1]['chord_m']
     assert p[-1]['chord_m']<next(s for s in p if s['station_m']==4.3)['chord_m']
-    assert load(INTENT/'manifest.json')['revision']=='v20261202.8'
+    assert load(INTENT/'manifest.json')['revision']=='v20261202.9'
 
 
 def test_pylon_terminal_cap_and_driver_limits():
@@ -122,7 +123,7 @@ def test_pylon_terminal_cap_and_driver_limits():
 
 def test_p20_retains_p14_intermediate_physical_ribs():
     prior=load(CRM/'validation/offline_skinning_v20261202.6/candidates/P14_upper_transition.json')['sections']
-    current=load(INTENT/'pylon.json')['sections']
+    current=load(CRM/'validation/offline_skinning_v20261202.9/previous_intent/pylon.json')['sections']
     by_station={s['station_m']:s for s in current}
     for old in prior[:-1]:
         new=by_station[old['station_m']]
@@ -134,13 +135,14 @@ def test_p20_retains_p14_intermediate_physical_ribs():
 
 
 def test_v8_changes_only_reviewed_components():
+    v8=CRM/'validation/offline_skinning_v20261202.9/previous_intent'
     evidence=CRM/'validation/offline_skinning_v20261202.8';old=evidence/'previous_intent'
     for name in ('fairing.json','nacelle.json'):
-        assert content_hash(INTENT/name)==content_hash(old/name)
-    assert load(INTENT/'fuselage.json')==load(evidence/'candidates/B12_rear604_base.json')
-    assert load(INTENT/'pylon.json')==load(evidence/'candidates/P26_upper434.json')
+        assert content_hash(v8/name)==content_hash(old/name)
+    assert load(v8/'fuselage.json')==load(evidence/'candidates/B12_rear604_base.json')
+    assert load(v8/'pylon.json')==load(evidence/'candidates/P26_upper434.json')
     for k in ('fuselage','pylon'):
-        old_sections=load(old/(k+'.json'))['sections'];new_sections={s['station_m']:s for s in load(INTENT/(k+'.json'))['sections']}
+        old_sections=load(old/(k+'.json'))['sections'];new_sections={s['station_m']:s for s in load(v8/(k+'.json'))['sections']}
         for sec in old_sections:
             new=new_sections[sec['station_m']]
             if k=='pylon':assert new==sec
@@ -148,3 +150,26 @@ def test_v8_changes_only_reviewed_components():
     result=load(evidence/'reclassification.json')
     assert all(all(v) for v in result['sampled_shell_closed'].values())
     assert sum(v['reverse_regions']['unknown']['count'] for v in result['components'].values())==0
+
+
+def test_v9_reviewed_wing_and_pylon_locality():
+    old=CRM/'validation/offline_skinning_v20261202.9/previous_intent'
+    for name in ('fuselage','fairing','nacelle'):
+        assert content_hash(INTENT/(name+'.json'))==content_hash(old/(name+'.json'))
+    w=load(INTENT/'wing.json');base=load(DATA/'wing.json')
+    assert len(w['sections'])==28 and w['nominal_semispan_m']==base['nominal_semispan_m']
+    changed={3.03,3.06,29.42};before={s['station_m']:s for s in base['sections']}
+    assert set(before)-{3.07}=={s['station_m'] for s in w['sections']}-changed
+    for sec in w['sections']:
+        if sec['station_m'] not in changed:assert sec==before[sec['station_m']]
+    assert len(next(s for s in w['sections'] if s['station_m']==3.03)['upper'])==201
+    sys.path.insert(0,str(ROOT/"tools/crm_hs/research"))
+    from wing_round import cap_factor
+    assert cap_factor(w)==pytest.approx(1.5519251163109131)
+    for key,changed,removed in [('pylon',{3.32,3.4,4.2,4.335,4.36},{4.34})]:
+        before={s['station_m']:s for s in load(old/(key+'.json'))['sections']}
+        after={s['station_m']:s for s in load(INTENT/(key+'.json'))['sections']}
+        assert set(after)-set(before)==changed-{3.4} and set(before)-set(after)==removed
+        for z in set(after)&set(before)-changed:assert {k:v for k,v in after[z].items() if k!='blend_seed'}=={k:v for k,v in before[z].items() if k!='blend_seed'}
+    for key in ('wing','pylon'):
+        for path in load(INTENT/(key+'.json'))['design_intent_source_cuts']:assert (CRM/path).is_file()

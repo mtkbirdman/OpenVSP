@@ -176,3 +176,7 @@ FLATキャップの旧ネイティブ曲面再現を確認。P20は後方下端�
 ## v20261202.8 — 実測データ再分類・局所調整
 
 距離ベース頂点結合と有限三角形距離判定によりv7実測データを再分類。全10サンプリング閉殻True、逆方向3,000点のunknown=0。Fairing逆方向RMS 5.999 mm、パイロン14.737 mm。基本胴体B12（16断面、x=60.4/63.45）、パイロンP26（17断面、z=4.25/4.34）を次回候補とする。全機99断面/6 Geom。オフライン順方向RMS 6.997/4.770 mm、局所逆方向RMS 8.322/7.961 mm。その他4部品、初期フィッティング、既存正式VSP3は不変。新候補の全域逆方向・ネイティブ・VSPAERO適合性は未検証。独自CFD Mesh/STL検証は対象外に変更（上流APIは維持）。詳細は `examples/models/CRM-HS/validation/offline_skinning_v20261202.8/README.md`。NOT_VERIFIED。
+
+## v20261202.9 — 幾何形状の完成候補
+
+主翼W28（28断面）・パイロンP27（20断面）をDesign Intentに組み込み、B12/F14/N2/水平尾翼は維持。6 Geom・104 XSec。公式STEPに対する追加評価、独立翼側面・ROUND_END_CAP再構成、接合領域の隣接投影候補・露出サンプル探索を追加。初期data・正式VSP3・既存空力出力は不変。外形診断は参考指標と厳密な外部包絡面を区別し、自動昇格しない。新規Windowsネイティブ検証は未実施。VSPAERO実行・空力妥当性は今回のスコープ外。詳細は `examples/models/CRM-HS/validation/offline_skinning_v20261202.9/README.md` および同版Native Verificationキット。NOT_VERIFIED。

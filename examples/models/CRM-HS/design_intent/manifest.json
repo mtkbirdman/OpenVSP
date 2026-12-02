@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "v20261202.8",
+  "revision": "v20261202.9",
   "stage": "manual_design_intent",
   "baseline_model_sha256": "8bdb0fe45881e8c5bdce492e833f2e0725b668b6841ac377c428e71c4c5c1a7c",
   "baseline_result_archive": "CRM_HS_v20261201.1_resume_20261201_230808_633.zip",
@@ -36,22 +36,26 @@
     },
     "pylon": {
       "file": "pylon.json",
-      "sha256": "f49b757c520ff9616ea3870bc49da92ca002ca76e4bae7ac061a0160d81bf7eb",
-      "reason": "P26: measured upper transition ribs at z=4.25 and 4.34, retain P20 lower end and top buried cap; blend OFF. Lower junction remains unresolved; no global reverse acceptance."
+      "sha256": "221d1fd690c6a6401e54fb9ee63414661296dd51e6687f69b03b6164ad966a46",
+      "reason": "P27: P22 lower completion; add 4.2/4.36 and move 4.34 to 4.335; retain terminal caps. Adjacent CAD face proxy passes but assigned reverse and exact external union unresolved."
+    },
+    "wing": {
+      "file": "wing.json",
+      "sha256": "0de0ee2f7e34548cbf81f45e9b6903c4ee643c243c3d5676dd3596243c56c3c5",
+      "reason": "W28: root 3.03 partial trimmed arc and 3.06 CAD section; tip 29.42 CAD rib and ROUND cap span adjustment; 201 point root candidate."
     }
   },
   "unchanged": {
-    "wing": "keep verified geometry",
     "horizontal_tail": "keep verified geometry"
   },
   "status": "NOT_VERIFIED",
   "hash_policy": "JSON LF-normalized, binary NPZ raw bytes",
-  "offline_evidence": "validation/offline_skinning_v20261202.8/README.md",
-  "previous_intent_revision": "v20261202.7",
+  "offline_evidence": "validation/offline_skinning_v20261202.9/README.md",
+  "previous_intent_revision": "v20261202.8",
   "latest_native_baseline": {
-    "archive": "CRM_HS_v20261202.7_native_20261202_210648_666.zip",
-    "archive_sha256": "66504cf43b7c278fe7c08a0167810152d637297135b189e30ce913a15a0cf6b5",
-    "model_sha256": "7f559a3e29953ca6d26deef2902729e3c11a8b21282467c1d1377383e6e629ab",
-    "scope": "v7 native geometry, retained as last native baseline; original automatic seed hashes remain authoritative"
+    "archive": "CRM_HS_v20261202.8_native_20261202_223455_637.zip",
+    "archive_sha256": "eeebffdd063bea1396a985d2d0baf71f7b81d156008424e09da6e51d3af9a51e",
+    "model_sha256": "8ce38d9221a7019b719d7197ccd873c9bc0725a1ccb7329d5b3936b65f445843",
+    "scope": "v8 native; automatic seed unchanged"
   }
 }

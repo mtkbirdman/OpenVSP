@@ -9,6 +9,10 @@ import sys
 import time
 
 COMPONENTS=('wing','horizontal_tail','fuselage','nacelle','pylon','fairing')
+# Physical junction neighborhoods. These are not a complete CAD Boolean union.
+ADJACENT={'wing':('fuselage','fairing','pylon'), 'horizontal_tail':('fuselage',),
+          'fuselage':('wing','horizontal_tail','fairing'), 'fairing':('wing','fuselage'),
+          'nacelle':('pylon',), 'pylon':('wing','nacelle')}
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[1]
 
@@ -23,6 +27,7 @@ def input_fingerprint(data):
     hashes={name:sha256(data/name) for name in names}
     if (data/'fit_samples.npz').is_file(): hashes['fit_samples.npz']=sha256(data/'fit_samples.npz')
     hashes['builder']=sha256(HERE/'build_model.py')
+    hashes['junction_neighbors']=ADJACENT
     return hashlib.sha256(json.dumps(hashes,sort_keys=True).encode()).hexdigest()
 
 
