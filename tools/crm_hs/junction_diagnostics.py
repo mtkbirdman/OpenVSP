@@ -17,10 +17,11 @@ def exposed_candidates(distances, labels, weights):
     """Select minimum distance among strictly exposed candidates, preserving gaps."""
     from validate_geometry import statistics
     d=np.asarray(distances,float);labels=np.asarray(labels);w=np.asarray(weights,float)
-    if d.ndim!=2 or labels.shape!=d.shape or d.shape[1:]!=w.shape or not np.isfinite(d).all() or np.any(d<0) or not np.isfinite(w).all() or np.any(w<0) or w.sum()<=0:
+    if d.ndim!=2 or labels.shape!=d.shape or d.shape[1:]!=w.shape or np.any(np.isnan(d)) or np.any(d<0) or np.any(np.isinf(d)&(labels!='not_evaluated')) or np.any((labels=='not_evaluated')&np.isfinite(d)) or not np.isfinite(d.min(axis=0)).all() or not np.isfinite(w).all() or np.any(w<0) or w.sum()<=0:
         raise ValueError('Invalid candidate distances, labels or weights')
     allowed=labels=='exposed';best=np.where(allowed,d,np.inf).min(axis=0);known=np.isfinite(best)
-    return {'status':'NOT_VERIFIED','unrestricted_neighborhood_min':statistics(d.min(axis=0),w),
+    metric='evaluated_neighborhood_min' if np.any(labels=='not_evaluated') else 'unrestricted_neighborhood_min'
+    return {'status':'NOT_VERIFIED',metric:statistics(d.min(axis=0),w),
             'exposed_candidate_statistics':statistics(best[known],w[known]) if known.any() else None,
             'unresolved_count':int((~known).sum()),'unresolved_area_fraction':float(w[~known].sum()/w.sum())},best
 
@@ -56,8 +57,16 @@ def forward_review(key,arrays,reference,shells,primary_labels):
     for target in targets[1:]:
         stem=f'{key}_to_{target}'
         others=[(f'{k}:{i}',sh) for k,group in shells.items() if k!=target for i,sh in enumerate(group)]
-        lab,_=classify_exposure(arrays[stem+'_foot'],others)
-        distances.append(arrays[stem+'_m']);labels.append(lab)
+        d=arrays[stem+'_m'];feet=arrays[stem+'_foot']
+        if stem+'_evaluated' in arrays:
+            mask=np.asarray(arrays[stem+'_evaluated'],bool)
+            if mask.shape!=d.shape or not np.array_equal(mask, np.isfinite(d)) or not np.array_equal(mask,np.isfinite(feet).all(axis=1)) or not np.array_equal(mask,primary_labels!='exposed'):
+                raise ValueError(f'Invalid sparse alternative mask: {stem}')
+            lab=np.full(len(d),'not_evaluated',dtype='<U16')
+            if mask.any(): lab[mask],_=classify_exposure(feet[mask],others)
+        else:
+            lab,_=classify_exposure(feet,others)
+        distances.append(d);labels.append(lab)
     result,best=exposed_candidates(distances,labels,weights)
     native_known=np.isfinite(best);owner=np.full(len(points),'',dtype='<U24')
     d=np.asarray(distances);lab=np.asarray(labels);chosen=np.where(lab=='exposed',d,np.inf).argmin(axis=0);owner[native_known]=np.asarray(targets)[chosen[native_known]]
@@ -67,7 +76,7 @@ def forward_review(key,arrays,reference,shells,primary_labels):
         fallback,source=sampled_fallback(points[unresolved],targets,shells,arrays)
         best[unresolved]=fallback;owner[unresolved]=source
     known=np.isfinite(best)
-    result.update(targets=list(targets),native_unresolved_count=len(unresolved),fallback_resolved_count=int((known&~native_known).sum()),final_unresolved_count=int((~known).sum()),final_unresolved_area_fraction=float(weights[~known].sum()/weights.sum()),final_exposed_candidate_statistics=statistics(best[known],weights[known]) if known.any() else None,reason='Finite native feet and sampled-node candidates; 5 mm junction/unknown excluded; CAD exposure and continuous exterior union not certified.')
+    result.update(targets=list(targets),alternate_scope='unresolved_primary_feet_only' if any(f'{key}_to_{t}_evaluated' in arrays for t in targets[1:]) else 'all_points',alternate_evaluated_counts={t:int(np.isfinite(distances[i]).sum()) for i,t in enumerate(targets) if i},native_unresolved_count=len(unresolved),fallback_resolved_count=int((known&~native_known).sum()),final_unresolved_count=int((~known).sum()),final_unresolved_area_fraction=float(weights[~known].sum()/weights.sum()),final_exposed_candidate_statistics=statistics(best[known],weights[known]) if known.any() else None,reason='Finite native feet and sampled-node candidates; 5 mm junction/unknown excluded; CAD exposure and continuous exterior union not certified.')
     return result,best,owner
 
 

@@ -21,14 +21,19 @@ def sha256(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def input_fingerprint(data):
+def input_fingerprint(data, *, builder_sha256=None):
     # Bind every input, not just manifest metadata, and the builder implementation.
     names=['manifest.json','aircraft.json','reference_samples.npz',*[k+'.json' for k in COMPONENTS]]
     hashes={name:sha256(data/name) for name in names}
     if (data/'fit_samples.npz').is_file(): hashes['fit_samples.npz']=sha256(data/'fit_samples.npz')
-    hashes['builder']=sha256(HERE/'build_model.py')
+    hashes['builder']=builder_sha256 or sha256(HERE/'build_model.py')
     hashes['junction_neighbors']=ADJACENT
     return hashlib.sha256(json.dumps(hashes,sort_keys=True).encode()).hexdigest()
+
+
+def legacy_v9_fingerprint(data):
+    # Exact original v9 builder; standalone measurement path is unchanged.
+    return input_fingerprint(data,builder_sha256='b0fad1b39061421ac998a380c52db7c3ead07e6f04bb091b1b213f2fa07e921e')
 
 
 def reusable(folder, key, fingerprint, grid, pylon_blend=False):
@@ -71,7 +76,10 @@ def main(argv=None):
     ap.add_argument('--validate-timeout',type=float,default=1800)
     ap.add_argument('--pylon-blend',action='store_true',help='Experimental pylon edge blending (off by default)')
     ap.add_argument('--resume',action='store_true')
+    ap.add_argument('--integrated-only',action='store_true',help='Resume verified standalone v9/current artifacts and their existing diagnostics')
     args=ap.parse_args(argv)
+    if args.integrated_only and (not args.resume or args.components!=['all']):
+        ap.error('--integrated-only requires --resume --components all')
     if min(args.heartbeat,args.build_timeout,args.validate_timeout)<=0 or args.grid<17 or args.reverse_count<100:
         ap.error('positive deadlines, grid>=17, reverse-count>=100 required')
     data=args.data.resolve(); out=args.output.resolve(); step=args.step.resolve()
@@ -90,6 +98,24 @@ def main(argv=None):
     if args.cad_conda_env:
         cad=[args.conda_exe,'run','--no-capture-output','-n',args.cad_conda_env,*cad]
     manifest=dict(input_fingerprint=fingerprint,step_sha256=sha256(step),grid=args.grid,pylon_blend=args.pylon_blend,reverse_count=args.reverse_count,components=list(keys),builder_python=sys.executable,cad_command=cad)
+    prior_records={}
+    if args.integrated_only:
+        prior=json.loads((out/'run_manifest.json').read_text())
+        old_status=json.loads((out/'run_status.json').read_text())
+        for field in ('step_sha256','grid','pylon_blend','reverse_count','components'):
+            if prior[field]!=manifest[field]: raise RuntimeError(f'Previous run differs: {field}')
+        for key in COMPONENTS:
+            folder=parts/key
+            if not any(reusable(folder,key,fp,args.grid,args.pylon_blend) for fp in (fingerprint,legacy_v9_fingerprint(data))):
+                raise RuntimeError(f'Invalid saved standalone: {key}')
+            summary=json.loads((val/key/'summary.json').read_text())
+            report=json.loads((folder/'candidate.json').read_text())
+            record=old_status['stages']['validate_'+key]
+            if (record['status'] not in ('PASSED','REUSED') or summary['model_sha256']!=report['model_sha256']
+                or summary['reference_samples_sha256']!=report['reference_samples_sha256'] or set(summary['components'])!={key}
+                or summary['components'][key]['reverse']['n']!=args.reverse_count):
+                raise RuntimeError(f'Invalid prior standalone validation: {key}')
+            prior_records['validate_'+key]=dict(record,status='REUSED')
     # Keep previous metadata when resuming, just as we keep previous logs.
     for filename in ('run_manifest.json','run_status.json'):
         old=out/filename
@@ -152,13 +178,16 @@ def main(argv=None):
     success={}; diagnostics=[]
     try:
         for key in keys:
+            if args.integrated_only:
+                success[key]=True; diagnostics.append(True)
+                records['build_'+key]=dict(status='REUSED');records['validate_'+key]=prior_records['validate_'+key];save_status();continue
             success[key]=build(key,parts/key)
             if success[key]: diagnostics.append(validate(key,parts/key))
             else: records['validate_'+key]=dict(status='NOT_RUN');save_status()
         if 'all' in args.components:
             if all(success.values()):
                 folder=out/'integrated'
-                success['all']=build('all',folder,('--parts',str(parts)))
+                success['all']=build('all',folder,('--parts',str(parts),*(['--reuse-v9-parts'] if args.integrated_only else [])))
                 if success['all']: diagnostics.append(validate('all',folder))
                 else: records['validate_all']=dict(status='NOT_RUN')
             else:

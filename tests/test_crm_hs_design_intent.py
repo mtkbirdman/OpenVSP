@@ -91,8 +91,8 @@ def test_status_atomic_retry(monkeypatch,tmp_path):
 
 def test_pylon_intent_is_explicit_and_blend_unaccepted():
     a=load(DATA/'pylon.json');b=load(INTENT/'pylon.json')
-    assert len(a['sections'])==6 and len(b['sections'])==20
-    assert [s['station_m'] for s in b['sections']]==[3.1585,3.165,3.17,3.2,3.24,3.28,3.32,3.4,3.6,3.7,3.85,4.0,4.15,4.2,4.25,4.3,4.335,4.36,4.38,4.494]
+    assert len(a['sections'])==6 and len(b['sections'])==21
+    assert [s['station_m'] for s in b['sections']]==[3.1585,3.165,3.17,3.2,3.24,3.28,3.32,3.4,3.6,3.7,3.85,4.0,4.15,4.2,4.26,4.3,4.32,4.338,4.343,4.38,4.494]
     assert next(s for s in b['sections'] if s['station_m']==3.7)['le_m'][0]>a['sections'][3]['le_m'][0]
     for path in b['design_intent_source_cuts']:assert (CRM/path).is_file()
     assert load(INTENT/'manifest.json')['status']=='NOT_VERIFIED'
@@ -105,7 +105,7 @@ def test_v6_cockpit_and_pylon_terminal_choices():
     p=load(INTENT/'pylon.json')['sections']
     assert p[-2]['station_m']==4.38 and p[-2]['chord_m']==p[-1]['chord_m']
     assert p[-1]['chord_m']<next(s for s in p if s['station_m']==4.3)['chord_m']
-    assert load(INTENT/'manifest.json')['revision']=='v20261202.9'
+    assert load(INTENT/'manifest.json')['revision']=='v20261202.10'
 
 
 def test_pylon_terminal_cap_and_driver_limits():
@@ -168,8 +168,25 @@ def test_v9_reviewed_wing_and_pylon_locality():
     assert cap_factor(w)==pytest.approx(1.5519251163109131)
     for key,changed,removed in [('pylon',{3.32,3.4,4.2,4.335,4.36},{4.34})]:
         before={s['station_m']:s for s in load(old/(key+'.json'))['sections']}
-        after={s['station_m']:s for s in load(INTENT/(key+'.json'))['sections']}
+        after={s['station_m']:s for s in load(CRM/'validation/offline_skinning_v20261202.10/previous_intent'/(key+'.json'))['sections']}
         assert set(after)-set(before)==changed-{3.4} and set(before)-set(after)==removed
         for z in set(after)&set(before)-changed:assert {k:v for k,v in after[z].items() if k!='blend_seed'}=={k:v for k,v in before[z].items() if k!='blend_seed'}
     for key in ('wing','pylon'):
         for path in load(INTENT/(key+'.json'))['design_intent_source_cuts']:assert (CRM/path).is_file()
+
+
+def test_v10_p28_locality_and_source_cuts():
+    evidence=CRM/'validation/offline_skinning_v20261202.10'
+    prior=evidence/'previous_intent'
+    for name in ('wing','fuselage','fairing','nacelle'):
+        assert content_hash(INTENT/(name+'.json'))==content_hash(prior/(name+'.json'))
+    before={s['station_m']:s for s in load(prior/'pylon.json')['sections']}
+    after={s['station_m']:s for s in load(INTENT/'pylon.json')['sections']}
+    assert set(before)-set(after)=={4.25,4.335,4.36}
+    assert set(after)-set(before)=={4.26,4.32,4.338,4.343}
+    for z in before.keys() & after.keys(): assert before[z]==after[z]
+    for z in after.keys()-before.keys():
+        cut=load(evidence/'cad_sections'/f'{z}.json')['section']
+        for key in ('station_m','le_m','chord_m','twist_deg','upper','lower'):
+            assert cut[key]==after[z][key]
+    assert list(after.values())==load(evidence/'candidates/P28_research.json')['sections']

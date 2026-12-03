@@ -338,3 +338,7 @@ FLATキャップの旧ネイティブ曲面再現を確認。P20は後方下端�
 ## v20261202.9 — 幾何形状の完成候補
 
 主翼W28（28断面）・パイロンP27（20断面）をDesign Intentに組み込み、B12/F14/N2/水平尾翼は維持。6 Geom・104 XSec。公式STEPに対する追加評価、独立翼側面・ROUND_END_CAP再構成、接合領域の隣接投影候補・露出サンプル探索を追加。初期data・正式VSP3・既存空力出力は不変。外形診断は参考指標と厳密な外部包絡面を区別し、自動昇格しない。新規Windowsネイティブ検証は未実施。VSPAERO実行・空力妥当性は今回のスコープ外。詳細は `examples/models/CRM-HS/validation/offline_skinning_v20261202.9/README.md` および同版Native Verificationキット。NOT_VERIFIED。
+
+### v20261202.10 geometry release candidate
+
+P28 (21 pylon XSecs; 105 total) replaces only the P27 upper ribs at Z=4.250, 4.335 and 4.360 m with 4.260, 4.320, 4.338 and 4.343 m. W28 and all other design geometry remain unchanged. The v9 validation Hotfix is retained. The new pylon CAD holdout includes known lower-region review points. After native geometry diagnostics, the verification kit produces a separate saved/reloaded equal-tess candidate with Main Wing reference Tess_W=33, using the existing equalization API. Fixed-UV invariance and post-equalization CompGeom are checked independently. Formal acceptance remains NOT_VERIFIED; legacy sample and aerodynamic artifacts are retained until explicit promotion.

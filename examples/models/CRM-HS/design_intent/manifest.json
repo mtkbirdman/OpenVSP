@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "v20261202.9",
+  "revision": "v20261202.10",
   "stage": "manual_design_intent",
   "baseline_model_sha256": "8bdb0fe45881e8c5bdce492e833f2e0725b668b6841ac377c428e71c4c5c1a7c",
   "baseline_result_archive": "CRM_HS_v20261201.1_resume_20261201_230808_633.zip",
@@ -36,8 +36,8 @@
     },
     "pylon": {
       "file": "pylon.json",
-      "sha256": "221d1fd690c6a6401e54fb9ee63414661296dd51e6687f69b03b6164ad966a46",
-      "reason": "P27: P22 lower completion; add 4.2/4.36 and move 4.34 to 4.335; retain terminal caps. Adjacent CAD face proxy passes but assigned reverse and exact external union unresolved."
+      "sha256": "aaf7a48490b85c4079cd19fa9e99de4ab49c0a56b0a3f2e9bd17bdf3f936aa86",
+      "reason": "P28: upper CAD sections at 4.260, 4.320, 4.338, 4.343 m, replacing 4.250, 4.335, 4.360. Unchanged lower geometry and terminal caps. Offline upper dense proxy within sampled tolerance; lower three new sample exceedances and external union remain unresolved."
     },
     "wing": {
       "file": "wing.json",
@@ -50,12 +50,12 @@
   },
   "status": "NOT_VERIFIED",
   "hash_policy": "JSON LF-normalized, binary NPZ raw bytes",
-  "offline_evidence": "validation/offline_skinning_v20261202.9/README.md",
-  "previous_intent_revision": "v20261202.8",
+  "offline_evidence": "validation/offline_skinning_v20261202.10/README.md",
+  "previous_intent_revision": "v20261202.9",
   "latest_native_baseline": {
-    "archive": "CRM_HS_v20261202.8_native_20261202_223455_637.zip",
-    "archive_sha256": "eeebffdd063bea1396a985d2d0baf71f7b81d156008424e09da6e51d3af9a51e",
-    "model_sha256": "8ce38d9221a7019b719d7197ccd873c9bc0725a1ccb7329d5b3936b65f445843",
-    "scope": "v8 native; automatic seed unchanged"
+    "archive": "CRM_HS_v20261202.9_hotfix_resumed_20261203_072804_453.zip",
+    "archive_sha256": "ec7946c776acda40398db654db2fb8793b07f928f43e49d51f6fb71429870a66",
+    "model_sha256": "47cca6e8dcfa472e26bed1172d01573fec2a06fdff0aa95ee754f982478591ba",
+    "scope": "Completed v9 Hotfix native model; P27; automatic seed unchanged"
   }
 }

@@ -201,3 +201,33 @@ def test_sampled_fallback_skips_hidden_and_junction_nodes(monkeypatch):
     assert d[0]==pytest.approx(.21) and owner[0]=='wing'
     d,owner=sampled_fallback(np.array([[0.,0,0]]),('wing',),{'wing':[]},arrays,neighbors=2)
     assert np.isinf(d[0]) and owner[0]==''
+
+
+def test_sparse_alternatives_keep_primary_and_missing_distinct(monkeypatch):
+    import validate_geometry
+    from junction_diagnostics import forward_review
+    monkeypatch.setattr(validate_geometry,'classify_exposure',lambda p,o:(np.full(len(p),'exposed'),np.full(len(p),'test')))
+    arrays={'wing_forward_m':np.array([.01,.02])}
+    for target,d in [('fuselage',.03),('fairing',.04),('pylon',.05)]:
+        stem='wing_to_'+target
+        arrays[stem+'_m']=np.array([np.inf,d])
+        arrays[stem+'_foot']=np.array([[np.nan]*3,[1.,0.,0.]])
+        arrays[stem+'_evaluated']=np.array([False,True])
+    reference={'wing_points':np.zeros((2,3)),'wing_weights':np.ones(2)}
+    shells={k:[] for k in COMPONENTS}
+    labels=np.array(['exposed','internal'])
+    result,best,owner=forward_review('wing',arrays,reference,shells,labels)
+    np.testing.assert_allclose(best,[.01,.03]);assert owner.tolist()==['wing','fuselage']
+    assert result['alternate_scope']=='unresolved_primary_feet_only'
+    assert 'unrestricted_neighborhood_min' not in result
+    assert result['alternate_evaluated_counts']=={'fuselage':1,'fairing':1,'pylon':1}
+    arrays['wing_to_pylon_evaluated'][0]=True
+    with pytest.raises(ValueError,match='mask'):
+        forward_review('wing',arrays,reference,shells,labels)
+
+
+def test_sparse_missing_never_becomes_valid_distance():
+    from junction_diagnostics import exposed_candidates
+    result,best=exposed_candidates([[.01,.02],[np.inf,np.inf]], [['exposed','internal'],['not_evaluated','not_evaluated']],[1,1])
+    assert best[0]==.01 and np.isinf(best[1]) and result['unresolved_count']==1
+    with pytest.raises(ValueError): exposed_candidates([[.01],[np.inf]],[['exposed'],['exposed']],[1])

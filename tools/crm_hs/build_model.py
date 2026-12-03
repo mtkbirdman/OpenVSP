@@ -19,7 +19,7 @@ ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'src'))
 from openvsppy.core.util import import_openvsp, find_one_geom, find_vspaero_settings_container, find_container_parm
 
-from run_pipeline import COMPONENTS, ADJACENT, input_fingerprint, sha256
+from run_pipeline import COMPONENTS, ADJACENT, input_fingerprint, sha256, legacy_v9_fingerprint
 
 
 @contextmanager
@@ -372,29 +372,38 @@ def measure(vsp, ids, reference, output, grid):
             from scipy.spatial import cKDTree
             sym=float(max(cKDTree(left).query(mirror)[0].max(),cKDTree(mirror).query(left)[0].max()))
         meta[key]=dict(geom_id=gid,main_surfs=main,total_surfs=n,bbox_sampled_m=bbox.tolist(),mirror_grid_max_m=sym)
-    # Save independent native projection candidates on physically adjacent
-    # Geoms; CAD validation decides burial. Do not replace primary distances.
-    for source in ids:
-        for target in ADJACENT[source]:
-            if target not in ids: continue
-            gid=ids[target];points=reference[source+'_points'];vec=[vsp.vec3d(*map(float,p)) for p in points]
-            distances=[];feet=[]
-            for i in range(int(vsp.GetTotalNumSurfs(gid))):
-                with timed(f'{source}.project_alternate_{target}',i):
-                    pu,pw,d=vsp.ProjVecPnt01(gid,i,vec)
-                    foot=np.array([(v.x(),v.y(),v.z()) for v in vsp.CompVecPnt01(gid,i,list(pu),list(pw))])
-                distances.append(d);feet.append(foot)
-            distances=np.asarray(distances,float);feet=np.asarray(feet,float)
-            if not np.isfinite(distances).all() or np.any(distances<0) or not np.isfinite(feet).all():
-                raise RuntimeError(f'Invalid alternate projection: {source} to {target}')
-            ix=np.argmin(distances,axis=0)
-            stem=f'{source}_to_{target}'
-            arrays[stem+'_m']=distances[ix,np.arange(len(points))]
-            arrays[stem+'_foot']=feet[ix,np.arange(len(points))]
-            # Retain existing logical BODY diagnostic contract.
-            if {source,target}=={'fuselage','fairing'}:
-                arrays[source+'_alternate_forward_m']=arrays[stem+'_m']
-                arrays[source+'_alternate_forward_foot']=arrays[stem+'_foot']
+    # A valid primary exterior foot already supplies an admissible candidate.
+    # Search alternatives only for unresolved feet, not every CAD point.
+    # These are candidate distances, not the exact exterior Boolean minimum.
+    if set(ids)==set(COMPONENTS):
+        from validate_geometry import mesh_shell, classify_exposure
+        shells={key:[mesh_shell(g.reshape(grid,2*grid+1,3)) for g in arrays[key+'_grid']] for key in ids}
+        for source in ids:
+            others=[(f'{k}:{i}',sh) for k,group in shells.items() if k!=source for i,sh in enumerate(group)]
+            labels,_=classify_exposure(arrays[source+'_forward_foot'],others)
+            selected=np.flatnonzero(labels!='exposed')
+            points=reference[source+'_points']
+            print(f'{source}: alternate search {len(selected)}/{len(points)} points',flush=True)
+            vec=[vsp.vec3d(*map(float,p)) for p in points[selected]]
+            for target in ADJACENT[source]:
+                stem=f'{source}_to_{target}'
+                d_all=np.full(len(points),np.inf);foot_all=np.full((len(points),3),np.nan)
+                if len(selected):
+                    gid=ids[target];distances=[];feet=[]
+                    for i in range(int(vsp.GetTotalNumSurfs(gid))):
+                        with timed(f'{source}.project_alternate_{target}',i):
+                            pu,pw,d=vsp.ProjVecPnt01(gid,i,vec)
+                            foot=np.array([(v.x(),v.y(),v.z()) for v in vsp.CompVecPnt01(gid,i,list(pu),list(pw))])
+                        distances.append(d);feet.append(foot)
+                    distances=np.asarray(distances,float);feet=np.asarray(feet,float)
+                    if not np.isfinite(distances).all() or np.any(distances<0) or not np.isfinite(feet).all():
+                        raise RuntimeError(f'Invalid alternate projection: {source} to {target}')
+                    ix=np.argmin(distances,axis=0)
+                    d_all[selected]=distances[ix,np.arange(len(selected))]
+                    foot_all[selected]=feet[ix,np.arange(len(selected))]
+                arrays[stem+'_m']=d_all;arrays[stem+'_foot']=foot_all
+                arrays[stem+'_evaluated']=np.isfinite(d_all)
+                # Do not emit the old exhaustive logical BODY aliases for sparse data.
     np.savez_compressed(output/'candidate_samples.npz',**arrays)
     return meta
 
@@ -404,8 +413,10 @@ def main():
     parser.add_argument('--data',type=Path,required=True); parser.add_argument('--component',choices=(*COMPONENTS,'all'),default='wing')
     parser.add_argument('--parts',type=Path,help='Directory of saved component candidates; required with --component all')
     parser.add_argument('--output',type=Path,required=True); parser.add_argument('--grid',type=int,default=65)
+    parser.add_argument('--reuse-v9-parts',action='store_true',help='Explicit migration of verified standalone v9 artifacts only')
     parser.add_argument('--pylon-blend',action='store_true',help='Experimental explicit pylon edge blending (off by default)')
     args=parser.parse_args(); data=args.data.resolve(); output=args.output.resolve()
+    if args.reuse_v9_parts and args.component!='all': parser.error('--reuse-v9-parts requires all')
     if args.grid<17: parser.error('--grid must be at least 17')
     aircraft=json.loads((data/'aircraft.json').read_text()); manifest=json.loads((data/'manifest.json').read_text())
     if manifest.get('schema_version')!=3:
@@ -433,7 +444,7 @@ def main():
                 saved=json.loads((folder/'candidate.json').read_text())
                 model=folder/saved['model']
                 if (saved['component']!=key or saved['grid']!=args.grid or not saved['reloaded'] or
-                    saved.get('input_fingerprint')!=fingerprint or saved.get('pylon_blend',False)!=args.pylon_blend or
+                    saved.get('input_fingerprint') not in ({fingerprint,legacy_v9_fingerprint(data)} if args.reuse_v9_parts else {fingerprint}) or saved.get('pylon_blend',False)!=args.pylon_blend or
                     saved['model_sha256']!=sha256(model) or saved.get('samples_sha256')!=sha256(folder/'candidate_samples.npz')):
                     raise RuntimeError(f'Incompatible component candidate: {key}')
                 vsp.InsertVSPFile(str(model),'')
@@ -495,7 +506,7 @@ def main():
                     if not np.isfinite(delta) or delta>0.0001:
                         raise RuntimeError(f'Integrated {key} changed geometry: {delta} m')
                     meta[key]['integration_grid_max_m']=float(delta)
-    report=dict(pylon_blend=args.pylon_blend,design_stage=manifest.get('design_stage','automatic_seed'), input_fingerprint=fingerprint,samples_sha256=sha256(output/'candidate_samples.npz'),status='NOT_VERIFIED' ,model_sha256=sha256(candidate),data_manifest_sha256=sha256(data/'manifest.json'),native_version=version,component=args.component,model=candidate.name,
+    report=dict(alternate_projection_scope='unresolved_primary_feet_only', migrated_v9_parts=args.reuse_v9_parts, pylon_blend=args.pylon_blend,design_stage=manifest.get('design_stage','automatic_seed'), input_fingerprint=fingerprint,samples_sha256=sha256(output/'candidate_samples.npz'),status='NOT_VERIFIED' ,model_sha256=sha256(candidate),data_manifest_sha256=sha256(data/'manifest.json'),native_version=version,component=args.component,model=candidate.name,
                 reloaded=True,components=meta,grid=args.grid,reference=ref,inputs=manifest['inputs'],reference_samples_sha256=sha256(data/'reference_samples.npz'),
                 outstanding=['CAD reverse distance and exposure classification','Local features, intersections and flowpath','CompGeom and visual review; VSPAERO outside geometry-only acceptance'])
     (output/'candidate.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
