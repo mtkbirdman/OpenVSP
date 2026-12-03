@@ -1,0 +1,34 @@
+{
+  "blend": {
+    "count": 48,
+    "rms_mm": 0.16051357446757133,
+    "max_mm": 0.7457159889145192,
+    "max_abs_mesh_difference_mm": 0.07066932033404547,
+    "mesh_rms_mm": 0.15762962763220342,
+    "distance_at_mesh_max_mm": 1.0925310485293798
+  },
+  "main": {
+    "count": 48,
+    "rms_mm": 0.0016888733177060924,
+    "max_mm": 0.004383606473108514,
+    "max_abs_mesh_difference_mm": 0.08143206960294044,
+    "mesh_rms_mm": 0.02915891458355048,
+    "distance_at_mesh_max_mm": 0.0006054100518151541
+  },
+  "root_base": {
+    "count": 48,
+    "rms_mm": 0.002852559408414578,
+    "max_mm": 0.008425761853087748,
+    "max_abs_mesh_difference_mm": 0.04442665189147586,
+    "mesh_rms_mm": 0.017514689293973956,
+    "distance_at_mesh_max_mm": 0.0016217724149418101
+  },
+  "tip_cap": {
+    "count": 512,
+    "rms_mm": 7.186728171991714,
+    "max_mm": 16.64344274514134,
+    "max_abs_mesh_difference_mm": 0.10632315290168108,
+    "mesh_rms_mm": 7.201060756868762,
+    "distance_at_mesh_max_mm": 17.330584315610608
+  }
+}

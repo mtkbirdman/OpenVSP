@@ -27,7 +27,18 @@ def test_frozen_b4_design_and_reference():
     assert np.max(np.linalg.norm(xyz[:, 0] - xyz[:, -1], axis=-1)) == 0
     np.testing.assert_allclose(xyz[u <= .2, :, 2], d['stations'][0], atol=1e-12, rtol=0)
     assert np.max(xyz[u >= .8, :, 2]) == pytest.approx(18.486544239019647, abs=1e-12)
-    assert not (vt.CRM/'CRM-HS-VT.vsp3').exists()
+    # The derived model is optional until the native integration gate passes.
+    model = vt.CRM/'CRM-HS-VT.vsp3'
+    publication = vt.CRM/'validation/integration/manifest.json'
+    assert model.exists() == publication.exists()
+    if model.exists():
+        record = vt.read(publication)
+        assert record['release_status'] == 'RELEASED'
+        assert record['formal_geometry_acceptance'] == 'FAILED'
+        assert record['model_sha256'] == vt.digest(model)
+        assert record['integration_status'] == 'PASSED'
+        for name, sha in record['files'].items():
+            assert vt.digest(publication.parent/name) == sha
 
 
 def test_ribs_and_native_inputs_preserve_design():

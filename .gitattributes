@@ -8,3 +8,6 @@ examples/models/CRM-HS/validation/** -text
 
 # Frozen ONERA B4 verification inputs and reference coordinates.
 examples/models/CRM-HS/vertical_tail/** -text
+
+# Native-gated derived example model.
+examples/models/CRM-HS/CRM-HS-VT.vsp3 -text

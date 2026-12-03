@@ -62,3 +62,6 @@ v20261203.1は保守整理版で、v20261202.10の検証済みVSP3をバイト�
 [3] N. J. Taylor, M. Gammon, J. C. Vassberg, “The NASA Common Research Model: a Geometry-Handling Perspective,” AIAA 2016-3486, 2016, https://doi.org/10.2514/6.2016-3486.
 
 [4] OpenVSP, [3.50.5 source code](https://github.com/OpenVSP/OpenVSP/tree/OpenVSP_3.50.5), including Code-Eli and Eigen.
+
+
+v20261203.4で垂直尾翼単体のネイティブ同等性に合格した。全域CAD双方向距離は合格、翼端局所RMSは未達である。v20261203.5では固定設計のまま全機への統合と検証を実装し、既存正式モデルは維持する。統合検証合格時のみ派生形態を配置する。

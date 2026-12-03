@@ -1,0 +1,42 @@
+{
+  "blend": {
+    "count": 48,
+    "rms_mm": 0.130426853569256,
+    "max_mm": 0.3880765293738187,
+    "max_abs_mesh_difference_mm": 0.00943756706150669,
+    "mesh_rms_mm": 0.1295542343719137,
+    "distance_at_mesh_max_mm": 1.0028628277395102
+  },
+  "main": {
+    "count": 48,
+    "rms_mm": 0.002072658558981276,
+    "max_mm": 0.006884149250898703,
+    "max_abs_mesh_difference_mm": 0.05711351714190554,
+    "mesh_rms_mm": 0.009293425910355492,
+    "distance_at_mesh_max_mm": 0.000991046630055275
+  },
+  "root_base": {
+    "count": 48,
+    "rms_mm": 0.00228209881862022,
+    "max_mm": 0.006343997878468946,
+    "max_abs_mesh_difference_mm": 0.053507653489721564,
+    "mesh_rms_mm": 0.012059083118229497,
+    "distance_at_mesh_max_mm": 0.00012168536213995267
+  },
+  "tip_cap": {
+    "count": 512,
+    "rms_mm": 7.1815416842446655,
+    "max_mm": 17.022272657848617,
+    "max_abs_mesh_difference_mm": 0.06604914593742597,
+    "mesh_rms_mm": 7.181344436870806,
+    "distance_at_mesh_max_mm": 17.40457765876734
+  },
+  "trailing_edge": {
+    "count": 48,
+    "rms_mm": 1.8921541339874947e-06,
+    "max_mm": 2.2497784750285852e-06,
+    "max_abs_mesh_difference_mm": 1.5170744749951955e-11,
+    "mesh_rms_mm": 1.8921629855530002e-06,
+    "distance_at_mesh_max_mm": 2.2497784750285852e-06
+  }
+}

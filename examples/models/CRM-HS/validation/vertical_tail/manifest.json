@@ -1,0 +1,18 @@
+{
+  "scope": "B4 isolated verification evidence; original raw archives retained externally",
+  "source_archives": {
+    "CRM_HS_Vertical_Tail_Geometry_Acceptance_v20261203.4.zip": "4bd66552f185f7f0b611a9d7e923a78c250f280c8d8d484f8500dbdbd51ceb3b",
+    "CRM_HS_Vertical_Tail_Native_Verification_20261203_213208_381.zip": "e9e35ea280a79c66293ea9ea2b7a35d6d123a54cba46bba9d9807512ff21f11d"
+  },
+  "files": {
+    "overall_summary.json": "79b54a42cd48c1c48b93acb0eef2e3fee7e98614fd45fc50fb4568dab69a9986",
+    "acceptance.json": "a55353d59cdcf9fea0e20142b83a04ac6b09e4105ff7065612518e343e538d8c",
+    "exact_forward.json": "33fb1b76f1488c0b68964837be2e7c61be3b219d917cb24a2bc4d48c1b588ea3",
+    "exact_reverse.json": "94fb7e709bbaee03f3d7b88cb2dd358bdeaff6a66fa43149ffd78b3ea3f666cd",
+    "surface_metrics.csv": "9aaa7fcb648bbd9ee914d623509fc77805e945f5f939f0a9916f615cb0217a47",
+    "native_equivalence.json": "23867f620f8efee45d88b8286e9e20be8cbe698f372dca2c0fbc55840e962f8c",
+    "topology.json": "d7109e158c0ed0567af7acec11c1bd785cc137a086e9d7689c2c5bcd2d9b0fb4",
+    "section_summary.json": "8a64cc7d2875185c792481ca29c6701dfb5152e3a0a252d7b07392f2fe28bf0b",
+    "criteria.csv": "8046bdb4405b15c35bc3268f6b373ca9c4e5f8850f53110ef9e144b9991c2c20"
+  }
+}

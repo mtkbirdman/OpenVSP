@@ -76,9 +76,11 @@ CRMの主翼設計諸元と空力設計条件を示す（文献[1]の第2節お�
 
 最終設計データは`data/`に収録した。[再生成・検証手順](../../../tools/crm_hs/README.md)、[開発経緯](../../../docs/CRM_HS_DEVELOPMENT.md)、[CADからのモデル構築方法](../../../docs/CAD_TO_VSP.md)を参照。
 
-## 6. ONERA垂直尾翼の派生形態（開発中）
+## 6. ONERA垂直尾翼の派生形態
 
-`vertical_tail/` に4設計断面、1代表翼型、1 Blending区間、2 Strengthの固定設計と独立参照座標を収録した。正式の `CRM-HS.vsp3` は上記6 Geomのままとし、垂直尾翼単体のネイティブ同等性を別途確認する。[単体検証手順](../../../tools/crm_hs/vertical_tail/README.md)を参照。
+`vertical_tail/` に4設計断面、1代表翼型、1前縁Blending区間、2 Strengthの固定設計と独立参照座標を収録した。単体ネイティブ同等性は最大座標差0.235 nmで合格した。CAD全域の面積加重RMSは正逆0.481/0.482 mm、翼端局所RMSは7.311/7.228 mmであり、5 mmの局所公差には不適合である。[単体の受入記録](validation/vertical_tail/acceptance.json)を参照。
+
+既存 `CRM-HS.vsp3` は6 Geomのまま維持する。派生形態 `CRM-HS-VT.vsp3`（7 Geom、109 XSec）は、[統合手順](../../../tools/crm_hs/vertical_tail/README.md)のネイティブ検証に合格した場合のみ配置する。配置された場合、`validation/integration/manifest.json` がモデルのハッシュと検証記録を示す。Set 14–16にWBTV、WBNPHV、VERTICAL_TAILを追加する。基準量および既存Setを変更しない。翼端局所公差未達はそのまま記録する。VSPAEROの実行可能性と空力予測精度は未検証である。
 
 ## 参考文献
 

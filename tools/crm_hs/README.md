@@ -53,6 +53,6 @@ python tools/crm_hs/reconstruction/replay.py --openvsp-source /path/to/OpenVSP-O
 
 `extract_geometry.py` と `fit_*.py` は、公式CADの面識別・平面交差・輪郭処理・初期断面フィッティングに利用するコードである。`extract_geometry.py --step PATH --iges PATH --output NEW_DIRECTORY` を `crm-cad` 環境で使用する。対象CAD固有の面番号と断面配置を含む。抽出した断面は新しい形状設計の初期値として使用する。完成モデルの再生成には第1節の手順を使用する。一般化できる設計知識は [CAD_TO_VSP.md](../../docs/CAD_TO_VSP.md) に示す。
 
-## 5. ONERA垂直尾翼（検証中）
+## 5. ONERA垂直尾翼
 
-4断面のB4候補の設計を固定し、既存6 Geomの再生成とは独立して単体ネイティブ同等性を確認する。[垂直尾翼の検証手順](vertical_tail/README.md)を参照。正式モデルは変更しない。
+4断面のB4設計を固定し、単体ネイティブ同等性に合格した。既存6 Geomの再生成は行わず、派生モデルを追加する統合検証を実施する。[垂直尾翼の検証・統合手順](vertical_tail/README.md)を参照。既存正式モデルは変更しない。

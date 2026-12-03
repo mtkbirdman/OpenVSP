@@ -1,0 +1,55 @@
+{
+  "all": {
+    "chord_relative_error_pct": 0.048708159915267224,
+    "le_error_mm": 4.204043469044905,
+    "te_error_mm": 1.1397085973582972e-05,
+    "profile_rms_pct_chord": 0.00031586043012935645,
+    "profile_max_pct_chord": 0.007323260519069742,
+    "thickness_ratio_error_pp": 3.3730920528940445e-06,
+    "section_chord_angle_error_deg": 2.661818077571525e-12,
+    "te_thickness_error_mm": 0.008000297674889273,
+    "mirror_max_mm": 2.410837157707483e-07
+  },
+  "root_base": {
+    "chord_relative_error_pct": 6.915776840088483e-08,
+    "le_error_mm": 3.817604010691875e-06,
+    "te_error_mm": 1.1397085973582972e-05,
+    "profile_rms_pct_chord": 0.00031585378568062825,
+    "profile_max_pct_chord": 0.007322807441189792,
+    "thickness_ratio_error_pp": 3.369991632973246e-06,
+    "section_chord_angle_error_deg": 1.2897502688660638e-15,
+    "te_thickness_error_mm": 7.544048719054786e-09,
+    "mirror_max_mm": 2.410837157707483e-07
+  },
+  "blend": {
+    "chord_relative_error_pct": 0.048708159915267224,
+    "le_error_mm": 4.204043469044905,
+    "te_error_mm": 5.903289083807547e-06,
+    "profile_rms_pct_chord": 0.00031586043012935645,
+    "profile_max_pct_chord": 0.007323260519069742,
+    "thickness_ratio_error_pp": 3.3719201680826316e-06,
+    "section_chord_angle_error_deg": 2.661818077571525e-12,
+    "te_thickness_error_mm": 0.008000297674889273,
+    "mirror_max_mm": 1.5435949535315361e-07
+  },
+  "main": {
+    "chord_relative_error_pct": 6.331942747905828e-08,
+    "le_error_mm": 2.575163193797085e-06,
+    "te_error_mm": 2.8642893387678758e-11,
+    "profile_rms_pct_chord": 0.0003158538071014692,
+    "profile_max_pct_chord": 0.007322837573954792,
+    "thickness_ratio_error_pp": 3.3730920528940445e-06,
+    "section_chord_angle_error_deg": 1.3109226896722406e-15,
+    "te_thickness_error_mm": 5.38437870678532e-09,
+    "mirror_max_mm": 1.3124636682584843e-07
+  },
+  "root_cap": {
+    "area_m2": 15.598572358957853,
+    "z_range_m": [
+      7.858433182999996,
+      7.858433183000003
+    ],
+    "rim_CAD_to_VSP_max_mm": 0.7176943344017966,
+    "rim_VSP_to_CAD_max_mm": 0.2133369710079283
+  }
+}

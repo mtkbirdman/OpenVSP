@@ -1,0 +1,1361 @@
+{
+  "status": "PASSED",
+  "scope": "isolated B4 fixed-UV equivalence",
+  "formal_geometry_acceptance": "NOT_VERIFIED",
+  "integration": "NOT_RUN",
+  "aerodynamics": "NOT_RUN",
+  "max_tolerance_m": 1e-08,
+  "stages": {
+    "preflight": {
+      "status": "COMPLETED",
+      "elapsed_s": 0.05963350005913526
+    },
+    "load_api": {
+      "status": "COMPLETED",
+      "elapsed_s": 0.32619559997692704
+    },
+    "build": {
+      "status": "COMPLETED",
+      "elapsed_s": 0.9088911000872031
+    },
+    "check_before": {
+      "status": "COMPLETED",
+      "elapsed_s": 0.007620899938046932
+    },
+    "measure_before": {
+      "status": "COMPLETED",
+      "elapsed_s": 0.36786839994601905
+    },
+    "save": {
+      "status": "COMPLETED",
+      "elapsed_s": 0.01562970003578812
+    },
+    "reload": {
+      "status": "COMPLETED",
+      "elapsed_s": 0.1868029999313876
+    },
+    "check_after": {
+      "status": "COMPLETED",
+      "elapsed_s": 0.010779300006106496
+    },
+    "measure_after": {
+      "status": "COMPLETED",
+      "elapsed_s": 0.538781899958849
+    }
+  },
+  "candidate_id": "B4_refined",
+  "base_sha256": "ae257de6cc6d8967b919da7902a737fe90fefea7cf6c399268f0057a16f80e6d",
+  "reference_sha256": "2e3de2c61bc50e6ece4df4fbfbc2f7e80dbecdb219bdb730504632dc925362fe",
+  "design_sha256": "17b65c2ab7b7aaa7e6e358864590b0dd8dd10c091469f69bf33f237632d49d4d",
+  "profile_sha256": "a115544d95d060e2c65d9374875b4d0775599821428c7aac001b9082d5c44b2a",
+  "reference_points": 102465,
+  "native_version": "OpenVSP 3.50.5",
+  "parameters_before": [
+    {
+      "name": "X_Rel_Location",
+      "id": "TIQDEOHSTTY",
+      "expected": 46.72022659500001,
+      "actual": 46.72022659500001,
+      "passed": true
+    },
+    {
+      "name": "Y_Rel_Location",
+      "id": "TYTMBBSWCXS",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "Z_Rel_Location",
+      "id": "UIMSKQZQYFJ",
+      "expected": 7.858433183,
+      "actual": 7.858433183,
+      "passed": true
+    },
+    {
+      "name": "X_Rel_Rotation",
+      "id": "IWAIMFGFUMD",
+      "expected": 90.0,
+      "actual": 90.0,
+      "passed": true
+    },
+    {
+      "name": "Y_Rel_Rotation",
+      "id": "HXDDIDRHSLZ",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "Z_Rel_Rotation",
+      "id": "JLWLLWKESUL",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "Sym_Planar_Flag",
+      "id": "APMOESUDFSI",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "CapUMinOption",
+      "id": "YLCFSXMEGXJ",
+      "expected": 1.0,
+      "actual": 1.0,
+      "passed": true
+    },
+    {
+      "name": "CapUMinSweepFlag",
+      "id": "EJQXQIXOKBH",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "CapUMaxOption",
+      "id": "NHCUUSLEQGT",
+      "expected": 2.0,
+      "actual": 2.0,
+      "passed": true
+    },
+    {
+      "name": "CapUMaxLength",
+      "id": "ECEFUYUOOJV",
+      "expected": 0.498667714927624,
+      "actual": 0.498667714927624,
+      "passed": true
+    },
+    {
+      "name": "CapUMaxOffset",
+      "id": "FNLKYJUHKZX",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "CapUMaxStrength",
+      "id": "LRLZVUPTOFH",
+      "expected": 1.0,
+      "actual": 1.0,
+      "passed": true
+    },
+    {
+      "name": "CapUMaxSweepFlag",
+      "id": "VMTYKMTQMGZ",
+      "expected": 1.0,
+      "actual": 1.0,
+      "passed": true
+    },
+    {
+      "name": "InLEMode",
+      "id": "QHOGEEBIIIJ",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "OutLEMode",
+      "id": "IGQAJWUMCER",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "InTEMode",
+      "id": "NXAGMSFSINS",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "OutTEMode",
+      "id": "PBAZAGIVZAG",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "InLEMode",
+      "id": "AISJWEYUKYU",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "OutLEMode",
+      "id": "PVRISBOUHKG",
+      "expected": 2.0,
+      "actual": 2.0,
+      "passed": true
+    },
+    {
+      "name": "InTEMode",
+      "id": "FDHAVIXBNAL",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "OutTEMode",
+      "id": "RAJILAIJVDE",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "OutLEStrength",
+      "id": "NSCBYDBAICS",
+      "expected": 1.1669203464263025,
+      "actual": 1.1669203464263025,
+      "passed": true
+    },
+    {
+      "name": "InLEMode",
+      "id": "UPDTONVKDHV",
+      "expected": 4.0,
+      "actual": 4.0,
+      "passed": true
+    },
+    {
+      "name": "OutLEMode",
+      "id": "HNTDGMNMMTS",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "InTEMode",
+      "id": "RSBSFYQBBTL",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "OutTEMode",
+      "id": "AJWNMKXXHBM",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "InLEStrength",
+      "id": "PLTVHUXCGIK",
+      "expected": 0.9525459727383871,
+      "actual": 0.9525459727383871,
+      "passed": true
+    },
+    {
+      "name": "InLEMode",
+      "id": "PBCVPMOLALK",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "OutLEMode",
+      "id": "GGFORLMXKVT",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "InTEMode",
+      "id": "RMLFKNXNJQR",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "OutTEMode",
+      "id": "VLCLUTEVCXF",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "RelativeTwistFlag",
+      "id": "QXILFVZLWMV",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "RelativeDihedralFlag",
+      "id": "TRQKYDPKTCY",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "RotateAirfoilMatchDideralFlag",
+      "id": "PNVXYWHOKRL",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "CorrectAirfoilthicknessFlag",
+      "id": "EGKAOXEYCTF",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "TwistAllInXZPlaneFlag",
+      "id": "SKGEOATWKJM",
+      "expected": 1.0,
+      "actual": 1.0,
+      "passed": true
+    },
+    {
+      "name": "Twist",
+      "id": "TQOJNRLBUKO",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "Twist_Location",
+      "id": "QZFQZIBDUOA",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "RotateMatchDideralFlag",
+      "id": "OAWKUNHWTMU",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "TE_Close_Type",
+      "id": "WYCOXKZIXRU",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "Twist",
+      "id": "PYKZGALQDLF",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "Twist_Location",
+      "id": "FFUJCBSXRHL",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "RotateMatchDideralFlag",
+      "id": "YQUEJDHPXGI",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "TE_Close_Type",
+      "id": "JEZRDYCVDPS",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "Span",
+      "id": "CNGWIAILEEE",
+      "expected": 0.7801207370000016,
+      "actual": 0.7801207370000016,
+      "passed": true
+    },
+    {
+      "name": "Root_Chord",
+      "id": "EAGXTMXHFTS",
+      "expected": 14.579421924999998,
+      "actual": 14.579421924999998,
+      "passed": true
+    },
+    {
+      "name": "Tip_Chord",
+      "id": "ACIOWEOCNKS",
+      "expected": 9.017440780000001,
+      "actual": 9.017440780000001,
+      "passed": true
+    },
+    {
+      "name": "Sweep_Location",
+      "id": "OHPNQNBKZQB",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "Sweep",
+      "id": "KKUFSLDSSJK",
+      "expected": 82.44348224012047,
+      "actual": 82.44348224012047,
+      "passed": true
+    },
+    {
+      "name": "Dihedral",
+      "id": "SRBVMPWLYSE",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "Twist",
+      "id": "EJCTXKDXILQ",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "Twist_Location",
+      "id": "VQLNEWBHEBB",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "RotateMatchDideralFlag",
+      "id": "XWPVLTOZRTI",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "TE_Close_Type",
+      "id": "QOMTAZDIGKY",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "Span",
+      "id": "BYEOMTJHYDU",
+      "expected": 0.4344460799999972,
+      "actual": 0.4344460799999972,
+      "passed": true
+    },
+    {
+      "name": "Root_Chord",
+      "id": "VAVHCBEZUVX",
+      "expected": 9.017440780000001,
+      "actual": 9.017440780000001,
+      "passed": true
+    },
+    {
+      "name": "Tip_Chord",
+      "id": "IUKRGTJUJOA",
+      "expected": 7.930574755000002,
+      "actual": 7.930574755000002,
+      "passed": true
+    },
+    {
+      "name": "Sweep_Location",
+      "id": "GOGSQGWPJHI",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "Sweep",
+      "id": "JSKENSNDRUW",
+      "expected": 71.03735203861449,
+      "actual": 71.03735203861449,
+      "passed": true
+    },
+    {
+      "name": "Dihedral",
+      "id": "JSDFDGETHWF",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "Twist",
+      "id": "SCIZDYBIARA",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "Twist_Location",
+      "id": "PZVLIWOGSLF",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "RotateMatchDideralFlag",
+      "id": "FBPEVTLISEG",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "TE_Close_Type",
+      "id": "MVOLECHDLDQ",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "Span",
+      "id": "SSCCDOUIRNT",
+      "expected": 9.347684701848989,
+      "actual": 9.347684701848989,
+      "passed": true
+    },
+    {
+      "name": "Root_Chord",
+      "id": "UNRHWTBGRLA",
+      "expected": 7.930574755000002,
+      "actual": 7.930574755000002,
+      "passed": true
+    },
+    {
+      "name": "Tip_Chord",
+      "id": "LNJHKJZCIXL",
+      "expected": 2.5619582161506287,
+      "actual": 2.5619582161506287,
+      "passed": true
+    },
+    {
+      "name": "Sweep_Location",
+      "id": "UJMTXBEKLKC",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "Sweep",
+      "id": "GLUZUXKXXKU",
+      "expected": 44.507965396946986,
+      "actual": 44.507965396946986,
+      "passed": true
+    },
+    {
+      "name": "Dihedral",
+      "id": "HMQIPWEPBQE",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    }
+  ],
+  "before_save": {
+    "regions": {
+      "all": {
+        "count": 102465,
+        "rms_m": 2.7485058551395847e-11,
+        "p95_m": 5.002374488237056e-11,
+        "max_m": 2.34614105920633e-10,
+        "max_uv": [
+          0.424,
+          0.499
+        ],
+        "delta_at_max_m": [
+          2.346141059206275e-10,
+          5.0960876183420795e-17,
+          0.0
+        ],
+        "passed": true
+      },
+      "root_cap": {
+        "count": 20655,
+        "rms_m": 2.9192484829405987e-15,
+        "p95_m": 7.105440910115233e-15,
+        "max_m": 2.842171371850798e-14,
+        "max_uv": [
+          0.004,
+          0.3575
+        ],
+        "delta_at_max_m": [
+          2.842170943040401e-14,
+          1.5612511283791264e-17,
+          0.0
+        ],
+        "passed": true
+      },
+      "root_base": {
+        "count": 20655,
+        "rms_m": 5.808847944241431e-15,
+        "p95_m": 1.4210963135005665e-14,
+        "max_m": 6.397358684131551e-14,
+        "max_uv": [
+          0.4,
+          0.0475
+        ],
+        "delta_at_max_m": [
+          -6.394884621840902e-14,
+          -9.71445146547012e-17,
+          1.7763568394002505e-15
+        ],
+        "passed": true
+      },
+      "blend": {
+        "count": 21465,
+        "rms_m": 6.005082507184557e-11,
+        "p95_m": 1.4952650039774493e-10,
+        "max_m": 2.34614105920633e-10,
+        "max_uv": [
+          0.424,
+          0.499
+        ],
+        "delta_at_max_m": [
+          2.346141059206275e-10,
+          5.0960876183420795e-17,
+          0.0
+        ],
+        "passed": true
+      },
+      "main": {
+        "count": 20655,
+        "rms_m": 8.428848953037117e-15,
+        "p95_m": 1.422396751169702e-14,
+        "max_m": 4.2636936870118196e-14,
+        "max_uv": [
+          0.788,
+          0.7975
+        ],
+        "delta_at_max_m": [
+          4.263256414560601e-14,
+          6.106226635438361e-16,
+          0.0
+        ],
+        "passed": true
+      },
+      "tip_cap": {
+        "count": 20655,
+        "rms_m": 1.1286807701236993e-14,
+        "p95_m": 2.842887781328254e-14,
+        "max_m": 5.684716092919662e-14,
+        "max_uv": [
+          0.924,
+          0.1275
+        ],
+        "delta_at_max_m": [
+          5.684341886080802e-14,
+          6.522560269672795e-16,
+          0.0
+        ],
+        "passed": true
+      }
+    },
+    "passed": true
+  },
+  "candidate_sha256": "32d1c926e4c6a66dfe7dba59bd876d76d4849adb44518f5c53469b7aa50b9b4d",
+  "parameters_after": [
+    {
+      "name": "X_Rel_Location",
+      "id": "TIQDEOHSTTY",
+      "expected": 46.72022659500001,
+      "actual": 46.72022659500001,
+      "passed": true
+    },
+    {
+      "name": "Y_Rel_Location",
+      "id": "TYTMBBSWCXS",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "Z_Rel_Location",
+      "id": "UIMSKQZQYFJ",
+      "expected": 7.858433183,
+      "actual": 7.858433183,
+      "passed": true
+    },
+    {
+      "name": "X_Rel_Rotation",
+      "id": "IWAIMFGFUMD",
+      "expected": 90.0,
+      "actual": 90.0,
+      "passed": true
+    },
+    {
+      "name": "Y_Rel_Rotation",
+      "id": "HXDDIDRHSLZ",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "Z_Rel_Rotation",
+      "id": "JLWLLWKESUL",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "Sym_Planar_Flag",
+      "id": "APMOESUDFSI",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "CapUMinOption",
+      "id": "YLCFSXMEGXJ",
+      "expected": 1.0,
+      "actual": 1.0,
+      "passed": true
+    },
+    {
+      "name": "CapUMinSweepFlag",
+      "id": "EJQXQIXOKBH",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "CapUMaxOption",
+      "id": "NHCUUSLEQGT",
+      "expected": 2.0,
+      "actual": 2.0,
+      "passed": true
+    },
+    {
+      "name": "CapUMaxLength",
+      "id": "ECEFUYUOOJV",
+      "expected": 0.498667714927624,
+      "actual": 0.498667714927624,
+      "passed": true
+    },
+    {
+      "name": "CapUMaxOffset",
+      "id": "FNLKYJUHKZX",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "CapUMaxStrength",
+      "id": "LRLZVUPTOFH",
+      "expected": 1.0,
+      "actual": 1.0,
+      "passed": true
+    },
+    {
+      "name": "CapUMaxSweepFlag",
+      "id": "VMTYKMTQMGZ",
+      "expected": 1.0,
+      "actual": 1.0,
+      "passed": true
+    },
+    {
+      "name": "InLEMode",
+      "id": "QHOGEEBIIIJ",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "OutLEMode",
+      "id": "IGQAJWUMCER",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "InTEMode",
+      "id": "NXAGMSFSINS",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "OutTEMode",
+      "id": "PBAZAGIVZAG",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "InLEMode",
+      "id": "AISJWEYUKYU",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "OutLEMode",
+      "id": "PVRISBOUHKG",
+      "expected": 2.0,
+      "actual": 2.0,
+      "passed": true
+    },
+    {
+      "name": "InTEMode",
+      "id": "FDHAVIXBNAL",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "OutTEMode",
+      "id": "RAJILAIJVDE",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "OutLEStrength",
+      "id": "NSCBYDBAICS",
+      "expected": 1.1669203464263025,
+      "actual": 1.1669203464263025,
+      "passed": true
+    },
+    {
+      "name": "InLEMode",
+      "id": "UPDTONVKDHV",
+      "expected": 4.0,
+      "actual": 4.0,
+      "passed": true
+    },
+    {
+      "name": "OutLEMode",
+      "id": "HNTDGMNMMTS",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "InTEMode",
+      "id": "RSBSFYQBBTL",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "OutTEMode",
+      "id": "AJWNMKXXHBM",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "InLEStrength",
+      "id": "PLTVHUXCGIK",
+      "expected": 0.9525459727383871,
+      "actual": 0.9525459727383871,
+      "passed": true
+    },
+    {
+      "name": "InLEMode",
+      "id": "PBCVPMOLALK",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "OutLEMode",
+      "id": "GGFORLMXKVT",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "InTEMode",
+      "id": "RMLFKNXNJQR",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "OutTEMode",
+      "id": "VLCLUTEVCXF",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "RelativeTwistFlag",
+      "id": "QXILFVZLWMV",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "RelativeDihedralFlag",
+      "id": "TRQKYDPKTCY",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "RotateAirfoilMatchDideralFlag",
+      "id": "PNVXYWHOKRL",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "CorrectAirfoilthicknessFlag",
+      "id": "EGKAOXEYCTF",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "TwistAllInXZPlaneFlag",
+      "id": "SKGEOATWKJM",
+      "expected": 1.0,
+      "actual": 1.0,
+      "passed": true
+    },
+    {
+      "name": "Twist",
+      "id": "TQOJNRLBUKO",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "Twist_Location",
+      "id": "QZFQZIBDUOA",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "RotateMatchDideralFlag",
+      "id": "OAWKUNHWTMU",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "TE_Close_Type",
+      "id": "WYCOXKZIXRU",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "Twist",
+      "id": "PYKZGALQDLF",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "Twist_Location",
+      "id": "FFUJCBSXRHL",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "RotateMatchDideralFlag",
+      "id": "YQUEJDHPXGI",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "TE_Close_Type",
+      "id": "JEZRDYCVDPS",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "Span",
+      "id": "CNGWIAILEEE",
+      "expected": 0.7801207370000016,
+      "actual": 0.7801207370000016,
+      "passed": true
+    },
+    {
+      "name": "Root_Chord",
+      "id": "EAGXTMXHFTS",
+      "expected": 14.579421924999998,
+      "actual": 14.579421924999998,
+      "passed": true
+    },
+    {
+      "name": "Tip_Chord",
+      "id": "ACIOWEOCNKS",
+      "expected": 9.017440780000001,
+      "actual": 9.017440780000001,
+      "passed": true
+    },
+    {
+      "name": "Sweep_Location",
+      "id": "OHPNQNBKZQB",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "Sweep",
+      "id": "KKUFSLDSSJK",
+      "expected": 82.44348224012047,
+      "actual": 82.44348224012047,
+      "passed": true
+    },
+    {
+      "name": "Dihedral",
+      "id": "SRBVMPWLYSE",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "Twist",
+      "id": "EJCTXKDXILQ",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "Twist_Location",
+      "id": "VQLNEWBHEBB",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "RotateMatchDideralFlag",
+      "id": "XWPVLTOZRTI",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "TE_Close_Type",
+      "id": "QOMTAZDIGKY",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "Span",
+      "id": "BYEOMTJHYDU",
+      "expected": 0.4344460799999972,
+      "actual": 0.4344460799999972,
+      "passed": true
+    },
+    {
+      "name": "Root_Chord",
+      "id": "VAVHCBEZUVX",
+      "expected": 9.017440780000001,
+      "actual": 9.017440780000001,
+      "passed": true
+    },
+    {
+      "name": "Tip_Chord",
+      "id": "IUKRGTJUJOA",
+      "expected": 7.930574755000002,
+      "actual": 7.930574755000002,
+      "passed": true
+    },
+    {
+      "name": "Sweep_Location",
+      "id": "GOGSQGWPJHI",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "Sweep",
+      "id": "JSKENSNDRUW",
+      "expected": 71.03735203861449,
+      "actual": 71.03735203861449,
+      "passed": true
+    },
+    {
+      "name": "Dihedral",
+      "id": "JSDFDGETHWF",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "Twist",
+      "id": "SCIZDYBIARA",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "Twist_Location",
+      "id": "PZVLIWOGSLF",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "RotateMatchDideralFlag",
+      "id": "FBPEVTLISEG",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "TE_Close_Type",
+      "id": "MVOLECHDLDQ",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "Span",
+      "id": "SSCCDOUIRNT",
+      "expected": 9.347684701848989,
+      "actual": 9.347684701848989,
+      "passed": true
+    },
+    {
+      "name": "Root_Chord",
+      "id": "UNRHWTBGRLA",
+      "expected": 7.930574755000002,
+      "actual": 7.930574755000002,
+      "passed": true
+    },
+    {
+      "name": "Tip_Chord",
+      "id": "LNJHKJZCIXL",
+      "expected": 2.5619582161506287,
+      "actual": 2.5619582161506287,
+      "passed": true
+    },
+    {
+      "name": "Sweep_Location",
+      "id": "UJMTXBEKLKC",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    },
+    {
+      "name": "Sweep",
+      "id": "GLUZUXKXXKU",
+      "expected": 44.507965396946986,
+      "actual": 44.507965396946986,
+      "passed": true
+    },
+    {
+      "name": "Dihedral",
+      "id": "HMQIPWEPBQE",
+      "expected": 0.0,
+      "actual": 0.0,
+      "passed": true
+    }
+  ],
+  "after_reload": {
+    "regions": {
+      "all": {
+        "count": 102465,
+        "rms_m": 2.7485058551395847e-11,
+        "p95_m": 5.002374488237056e-11,
+        "max_m": 2.34614105920633e-10,
+        "max_uv": [
+          0.424,
+          0.499
+        ],
+        "delta_at_max_m": [
+          2.346141059206275e-10,
+          5.0960876183420795e-17,
+          0.0
+        ],
+        "passed": true
+      },
+      "root_cap": {
+        "count": 20655,
+        "rms_m": 2.9192484829405987e-15,
+        "p95_m": 7.105440910115233e-15,
+        "max_m": 2.842171371850798e-14,
+        "max_uv": [
+          0.004,
+          0.3575
+        ],
+        "delta_at_max_m": [
+          2.842170943040401e-14,
+          1.5612511283791264e-17,
+          0.0
+        ],
+        "passed": true
+      },
+      "root_base": {
+        "count": 20655,
+        "rms_m": 5.808847944241431e-15,
+        "p95_m": 1.4210963135005665e-14,
+        "max_m": 6.397358684131551e-14,
+        "max_uv": [
+          0.4,
+          0.0475
+        ],
+        "delta_at_max_m": [
+          -6.394884621840902e-14,
+          -9.71445146547012e-17,
+          1.7763568394002505e-15
+        ],
+        "passed": true
+      },
+      "blend": {
+        "count": 21465,
+        "rms_m": 6.005082507184557e-11,
+        "p95_m": 1.4952650039774493e-10,
+        "max_m": 2.34614105920633e-10,
+        "max_uv": [
+          0.424,
+          0.499
+        ],
+        "delta_at_max_m": [
+          2.346141059206275e-10,
+          5.0960876183420795e-17,
+          0.0
+        ],
+        "passed": true
+      },
+      "main": {
+        "count": 20655,
+        "rms_m": 8.428848953037117e-15,
+        "p95_m": 1.422396751169702e-14,
+        "max_m": 4.2636936870118196e-14,
+        "max_uv": [
+          0.788,
+          0.7975
+        ],
+        "delta_at_max_m": [
+          4.263256414560601e-14,
+          6.106226635438361e-16,
+          0.0
+        ],
+        "passed": true
+      },
+      "tip_cap": {
+        "count": 20655,
+        "rms_m": 1.1286807701236993e-14,
+        "p95_m": 2.842887781328254e-14,
+        "max_m": 5.684716092919662e-14,
+        "max_uv": [
+          0.924,
+          0.1275
+        ],
+        "delta_at_max_m": [
+          5.684341886080802e-14,
+          6.522560269672795e-16,
+          0.0
+        ],
+        "passed": true
+      }
+    },
+    "passed": true
+  },
+  "serialization": {
+    "regions": {
+      "all": {
+        "count": 102465,
+        "rms_m": 0.0,
+        "p95_m": 0.0,
+        "max_m": 0.0,
+        "max_uv": [
+          0.0,
+          0.0
+        ],
+        "delta_at_max_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "passed": true
+      },
+      "root_cap": {
+        "count": 20655,
+        "rms_m": 0.0,
+        "p95_m": 0.0,
+        "max_m": 0.0,
+        "max_uv": [
+          0.0,
+          0.0
+        ],
+        "delta_at_max_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "passed": true
+      },
+      "root_base": {
+        "count": 20655,
+        "rms_m": 0.0,
+        "p95_m": 0.0,
+        "max_m": 0.0,
+        "max_uv": [
+          0.2,
+          0.0
+        ],
+        "delta_at_max_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "passed": true
+      },
+      "blend": {
+        "count": 21465,
+        "rms_m": 0.0,
+        "p95_m": 0.0,
+        "max_m": 0.0,
+        "max_uv": [
+          0.4,
+          0.0
+        ],
+        "delta_at_max_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "passed": true
+      },
+      "main": {
+        "count": 20655,
+        "rms_m": 0.0,
+        "p95_m": 0.0,
+        "max_m": 0.0,
+        "max_uv": [
+          0.6,
+          0.0
+        ],
+        "delta_at_max_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "passed": true
+      },
+      "tip_cap": {
+        "count": 20655,
+        "rms_m": 0.0,
+        "p95_m": 0.0,
+        "max_m": 0.0,
+        "max_uv": [
+          0.8,
+          0.0
+        ],
+        "delta_at_max_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "passed": true
+      }
+    },
+    "passed": true
+  },
+  "native_tip_max_z_m": {
+    "before": 18.48654423901965,
+    "after": 18.48654423901965
+  },
+  "base_unchanged": true,
+  "elapsed_s": 4.451185700017959
+}

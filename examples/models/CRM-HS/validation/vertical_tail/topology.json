@@ -1,0 +1,10 @@
+{
+  "fixed_UV_grid_closed_edge_incidence": false,
+  "edges_with_incidence_1": 102,
+  "edges_with_incidence_2": 303111,
+  "location": "all at root Z=7.858433183 m, adjacent to TE degenerate strip",
+  "root_collapsed_boundary_mirror_max_m": 2.1482170038296686e-14,
+  "tip_collapsed_boundary_mirror_max_m": 2.929642751054232e-14,
+  "w_seam_max_m": 0.0,
+  "interpretation": "Nonconforming sampled mesh at degenerate flat root TE; not proof of an open smooth shell. Native CompGeom/topology not verified."
+}

@@ -1,0 +1,66 @@
+{
+  "repository_revision": "v20261203.4",
+  "status": "PASSED",
+  "native_equivalence": "PASSED",
+  "stage": "completed",
+  "archive_sha256": "532d4b8d1483ac4d44765f2130b2f162db29781c4bc05a00c780666e57590915",
+  "offline_exit_code": 0,
+  "offline_elapsed_s": 54.142787499935366,
+  "git_commit": "2351fb4853ed0b0ef265ea8ea93b722b4e5e5117",
+  "git_push": "PASSED",
+  "native_exit_code": 0,
+  "native_elapsed_s": 5.50886729999911,
+  "reference_points": 102465,
+  "comparisons": {
+    "before_save": {
+      "count": 102465,
+      "rms_m": 2.7485058551395847e-11,
+      "p95_m": 5.002374488237056e-11,
+      "max_m": 2.34614105920633e-10,
+      "max_uv": [
+        0.424,
+        0.499
+      ],
+      "delta_at_max_m": [
+        2.346141059206275e-10,
+        5.0960876183420795e-17,
+        0.0
+      ],
+      "passed": true
+    },
+    "after_reload": {
+      "count": 102465,
+      "rms_m": 2.7485058551395847e-11,
+      "p95_m": 5.002374488237056e-11,
+      "max_m": 2.34614105920633e-10,
+      "max_uv": [
+        0.424,
+        0.499
+      ],
+      "delta_at_max_m": [
+        2.346141059206275e-10,
+        5.0960876183420795e-17,
+        0.0
+      ],
+      "passed": true
+    },
+    "serialization": {
+      "count": 102465,
+      "rms_m": 0.0,
+      "p95_m": 0.0,
+      "max_m": 0.0,
+      "max_uv": [
+        0.0,
+        0.0
+      ],
+      "delta_at_max_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "passed": true
+    }
+  },
+  "base_model_sha256": "ae257de6cc6d8967b919da7902a737fe90fefea7cf6c399268f0057a16f80e6d",
+  "final_git_status": ""
+}
