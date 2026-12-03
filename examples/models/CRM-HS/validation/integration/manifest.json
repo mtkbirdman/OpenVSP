@@ -1,0 +1,27 @@
+{
+  "release_status": "RELEASED",
+  "integration_status": "PASSED",
+  "formal_geometry_acceptance": "FAILED",
+  "global_geometry_acceptance": "PASSED",
+  "known_deviation": "Tip cap local RMS exceeds 5 mm",
+  "aerodynamic_validation": "NOT_RUN",
+  "topology": "NOT_VERIFIED",
+  "scope": "Geometry example; native sampled contact and CompGeom screens, not certified watertightness",
+  "model": "CRM-HS-VT.vsp3",
+  "model_sha256": "eaee6ba9c01a4f19ab7010039fbedc942c2e695f8359077423b54cf8c03139c0",
+  "base_sha256": "ae257de6cc6d8967b919da7902a737fe90fefea7cf6c399268f0057a16f80e6d",
+  "files": {
+    "integration.json": "cbdf28385279b1f14701ec10e56254dc1c9ce6f96a9e874c1f676a28616eec65",
+    "root_contact.npz": "390e3234c0d29601b88b6f688196ca706f5e2a7fea9fd9d49f1853376f2a3e9c",
+    "tail_samples.npz": "8925f15696104f5d75b5cc5e3cda6094be7951f8c94b62338013b10868f0a451",
+    "compgeom_base.csv": "84519af0d787c1551401a63d532cffb5c50d3bd3aa99ca9150f9ed44c90f9821",
+    "compgeom_vertical_tail.csv": "35cd7f1519edf024d19d7d4d5ab7837fd0374f7248931a025dc56ec2141193fe",
+    "compgeom_fuselage.csv": "99b1210d6a5c7a8338aee28266400b342b97ecc91d43c0f5090624398a383b23",
+    "compgeom_horizontal_tail.csv": "817cc07e58c2f420e1eb5c192a1d5f5badd430850cc3e7eeafb98723031eb278",
+    "compgeom_fuselage_vt.csv": "88cdd0aa33061ff46133e88eedcbc39b5f2a5ccdd845a8e4fd7d9f4953ff6ca7",
+    "compgeom_horizontal_tail_vt.csv": "51a3ba3ce96b334b9763962219cc2e1a038a97ab66119508fbe1f7649e549065",
+    "compgeom_wbnph.csv": "be47cad42552f029a3f76e00ca7564a096efe62600d2b253433d5945b64d9416",
+    "compgeom_wbtv.csv": "f47947b510cef6bd03a14d3ea118fca3fd23c5c24f0ccd71c8ee7e7af198e7e3",
+    "compgeom_wbnphv.csv": "8891c1fade04b1776f272b0c3ebe89ab77934602ee2daf282be3dc7df4d1ccd4"
+  }
+}

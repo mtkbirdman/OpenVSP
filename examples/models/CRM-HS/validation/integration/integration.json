@@ -1,0 +1,3149 @@
+{
+  "status": "PASSED",
+  "release_status": "NOT_RELEASED",
+  "formal_geometry_acceptance": "FAILED",
+  "aerodynamic_validation": "NOT_RUN",
+  "topology": "NOT_VERIFIED",
+  "stages": {
+    "prior_evidence": {
+      "status": "COMPLETED",
+      "elapsed_s": 0.0035191000206395984
+    },
+    "fixed_inputs": {
+      "status": "COMPLETED",
+      "elapsed_s": 0.014773099916055799
+    },
+    "compgeom_baseline_evidence": {
+      "status": "COMPLETED",
+      "elapsed_s": 0.0007009999826550484
+    },
+    "native_api": {
+      "status": "COMPLETED",
+      "elapsed_s": 0.18104830000083894
+    },
+    "load_base": {
+      "status": "COMPLETED",
+      "elapsed_s": 2.0005143000744283
+    },
+    "base_snapshot": {
+      "status": "COMPLETED",
+      "elapsed_s": 0.16244250000454485
+    },
+    "add_tail": {
+      "status": "COMPLETED",
+      "elapsed_s": 0.3054225000087172
+    },
+    "sets": {
+      "status": "COMPLETED",
+      "elapsed_s": 0.0001503999810665846
+    },
+    "tail_tessellation": {
+      "status": "COMPLETED",
+      "elapsed_s": 0.02233509998768568
+    },
+    "check_before": {
+      "status": "COMPLETED",
+      "elapsed_s": 0.9334751999704167
+    },
+    "save": {
+      "status": "COMPLETED",
+      "elapsed_s": 0.05790869996417314
+    },
+    "reload": {
+      "status": "COMPLETED",
+      "elapsed_s": 2.077168200048618
+    },
+    "check_after": {
+      "status": "COMPLETED",
+      "elapsed_s": 0.9357991000870243
+    },
+    "root_contact": {
+      "status": "COMPLETED",
+      "elapsed_s": 1154.7181485999608
+    },
+    "reload_base_compgeom": {
+      "status": "COMPLETED",
+      "elapsed_s": 4.89870009990409
+    },
+    "compgeom_base": {
+      "status": "COMPLETED",
+      "elapsed_s": 1.6819908999605104
+    },
+    "reload_integrated_compgeom": {
+      "status": "COMPLETED",
+      "elapsed_s": 4.472674800083041
+    },
+    "compgeom_vertical_tail": {
+      "status": "COMPLETED",
+      "elapsed_s": 0.09617360006086528
+    },
+    "compgeom_fuselage": {
+      "status": "COMPLETED",
+      "elapsed_s": 0.8060150000965223
+    },
+    "compgeom_horizontal_tail": {
+      "status": "COMPLETED",
+      "elapsed_s": 0.10651379998307675
+    },
+    "compgeom_fuselage_vt": {
+      "status": "COMPLETED",
+      "elapsed_s": 0.5716561999870464
+    },
+    "compgeom_horizontal_tail_vt": {
+      "status": "COMPLETED",
+      "elapsed_s": 0.2375180000672117
+    },
+    "compgeom_wbnph": {
+      "status": "COMPLETED",
+      "elapsed_s": 1.7672282999847084
+    },
+    "compgeom_wbtv": {
+      "status": "COMPLETED",
+      "elapsed_s": 1.5425639000022784
+    },
+    "compgeom_wbnphv": {
+      "status": "COMPLETED",
+      "elapsed_s": 1.9292230000719428
+    }
+  },
+  "expected_compgeom_merges": {
+    "base": [
+      "Horizontal Tail",
+      "Main Wing"
+    ],
+    "vertical_tail": [],
+    "fuselage": [],
+    "horizontal_tail": [
+      "Horizontal Tail"
+    ],
+    "fuselage_vt": [],
+    "horizontal_tail_vt": [
+      "Horizontal Tail"
+    ],
+    "wbnph": [
+      "Horizontal Tail",
+      "Main Wing"
+    ],
+    "wbtv": [
+      "Horizontal Tail",
+      "Main Wing"
+    ],
+    "wbnphv": [
+      "Horizontal Tail",
+      "Main Wing"
+    ]
+  },
+  "input_sha256": {
+    "base": "ae257de6cc6d8967b919da7902a737fe90fefea7cf6c399268f0057a16f80e6d",
+    "design": "17b65c2ab7b7aaa7e6e358864590b0dd8dd10c091469f69bf33f237632d49d4d",
+    "reference": "2e3de2c61bc50e6ece4df4fbfbc2f7e80dbecdb219bdb730504632dc925362fe",
+    "acceptance": "a55353d59cdcf9fea0e20142b83a04ac6b09e4105ff7065612518e343e538d8c"
+  },
+  "native_version": "OpenVSP 3.50.5",
+  "tessellation_adjustment": {
+    "target_m": 0.3394077745678652,
+    "before": {
+      "u": [
+        6,
+        6,
+        6
+      ],
+      "w": 81,
+      "metrics": {
+        "surface_count": 1,
+        "u_edge_median": 0.3161899102051073,
+        "w_edge_median": 0.15731608400027597,
+        "edge_aspect_ratio": 2.0099019894529833
+      }
+    },
+    "after": {
+      "u": [
+        11,
+        6,
+        35
+      ],
+      "w": 53,
+      "metrics": {
+        "surface_count": 1,
+        "u_edge_median": 0.3141626424626099,
+        "w_edge_median": 0.19791889533308382,
+        "edge_aspect_ratio": 1.5873302138934025
+      },
+      "interval_edge_medians_m": [
+        0.1986184301037328,
+        0.2861002188062268,
+        0.1256728115102966,
+        0.3292843165327527,
+        0.04253978949312373
+      ]
+    },
+    "intervals": [
+      [
+        "cap_min",
+        null,
+        0.0,
+        0.2
+      ],
+      [
+        "section",
+        0,
+        0.2,
+        0.4
+      ],
+      [
+        "section",
+        1,
+        0.4,
+        0.6
+      ],
+      [
+        "section",
+        2,
+        0.6,
+        0.8
+      ],
+      [
+        "cap_max",
+        null,
+        0.8,
+        1.0
+      ]
+    ],
+    "requested_w_raw": 50,
+    "requested_w_legal": 53,
+    "policy": "length-based initialization; short sections min 6, W min 33 and 4k+1; caps and clustering retained; not mesh convergence"
+  },
+  "before_save": {
+    "sets": {
+      "WB": [
+        "wing",
+        "fuselage",
+        "fairing"
+      ],
+      "WBT": [
+        "wing",
+        "horizontal_tail",
+        "fuselage",
+        "fairing"
+      ],
+      "WBNP": [
+        "wing",
+        "fuselage",
+        "nacelle",
+        "pylon",
+        "fairing"
+      ],
+      "WBNPH": [
+        "wing",
+        "horizontal_tail",
+        "fuselage",
+        "nacelle",
+        "pylon",
+        "fairing"
+      ],
+      "WING": [
+        "wing"
+      ],
+      "HORIZONTAL_TAIL": [
+        "horizontal_tail"
+      ],
+      "FUSELAGE": [
+        "fuselage"
+      ],
+      "NACELLE": [
+        "nacelle"
+      ],
+      "PYLON": [
+        "pylon"
+      ],
+      "FAIRING": [
+        "fairing"
+      ],
+      "BODY": [
+        "fuselage",
+        "fairing"
+      ],
+      "WBTV": [
+        "wing",
+        "horizontal_tail",
+        "fuselage",
+        "fairing",
+        "vertical_tail"
+      ],
+      "WBNPHV": [
+        "wing",
+        "horizontal_tail",
+        "fuselage",
+        "nacelle",
+        "pylon",
+        "fairing",
+        "vertical_tail"
+      ],
+      "VERTICAL_TAIL": [
+        "vertical_tail"
+      ],
+      "Set_14": [],
+      "Set_15": [],
+      "Set_16": [],
+      "Set_17": [],
+      "Set_18": [],
+      "Set_19": []
+    },
+    "base_coordinates": {
+      "wing": {
+        "before": {
+          "name": "Main Wing",
+          "type": "Wing",
+          "xsec_count": 28,
+          "surface_count": 2,
+          "set_flags": [
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "tess_w": 33
+        },
+        "after": {
+          "name": "Main Wing",
+          "type": "Wing",
+          "xsec_count": 28,
+          "surface_count": 2,
+          "set_flags": [
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "tess_w": 33
+        },
+        "surfaces": {
+          "wing:0": {
+            "count": 19126,
+            "max_m": 0.0,
+            "rms_m": 0.0
+          },
+          "wing:1": {
+            "count": 19126,
+            "max_m": 0.0,
+            "rms_m": 0.0
+          }
+        }
+      },
+      "horizontal_tail": {
+        "before": {
+          "name": "Horizontal Tail",
+          "type": "Wing",
+          "xsec_count": 11,
+          "surface_count": 2,
+          "set_flags": [
+            true,
+            true,
+            false,
+            false,
+            true,
+            false,
+            true,
+            false,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "tess_w": 25
+        },
+        "after": {
+          "name": "Horizontal Tail",
+          "type": "Wing",
+          "xsec_count": 11,
+          "surface_count": 2,
+          "set_flags": [
+            true,
+            true,
+            false,
+            false,
+            true,
+            false,
+            true,
+            false,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "tess_w": 25
+        },
+        "surfaces": {
+          "horizontal_tail:0": {
+            "count": 7991,
+            "max_m": 0.0,
+            "rms_m": 0.0
+          },
+          "horizontal_tail:1": {
+            "count": 7991,
+            "max_m": 0.0,
+            "rms_m": 0.0
+          }
+        }
+      },
+      "fuselage": {
+        "before": {
+          "name": "Fuselage",
+          "type": "Fuselage",
+          "xsec_count": 16,
+          "surface_count": 1,
+          "set_flags": [
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            false,
+            false,
+            true,
+            false,
+            false,
+            false,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "tess_w": 65
+        },
+        "after": {
+          "name": "Fuselage",
+          "type": "Fuselage",
+          "xsec_count": 16,
+          "surface_count": 1,
+          "set_flags": [
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            false,
+            false,
+            true,
+            false,
+            false,
+            false,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "tess_w": 65
+        },
+        "surfaces": {
+          "fuselage:0": {
+            "count": 9956,
+            "max_m": 0.0,
+            "rms_m": 0.0
+          }
+        }
+      },
+      "fairing": {
+        "before": {
+          "name": "Wing-Body Fairing",
+          "type": "Fuselage",
+          "xsec_count": 15,
+          "surface_count": 1,
+          "set_flags": [
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            true,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "tess_w": 49
+        },
+        "after": {
+          "name": "Wing-Body Fairing",
+          "type": "Fuselage",
+          "xsec_count": 15,
+          "surface_count": 1,
+          "set_flags": [
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            true,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "tess_w": 49
+        },
+        "surfaces": {
+          "fairing:0": {
+            "count": 9301,
+            "max_m": 0.0,
+            "rms_m": 0.0
+          }
+        }
+      },
+      "nacelle": {
+        "before": {
+          "name": "Nacelle",
+          "type": "Stack",
+          "xsec_count": 14,
+          "surface_count": 2,
+          "set_flags": [
+            true,
+            true,
+            false,
+            false,
+            false,
+            true,
+            true,
+            false,
+            false,
+            false,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "tess_w": 33
+        },
+        "after": {
+          "name": "Nacelle",
+          "type": "Stack",
+          "xsec_count": 14,
+          "surface_count": 2,
+          "set_flags": [
+            true,
+            true,
+            false,
+            false,
+            false,
+            true,
+            true,
+            false,
+            false,
+            false,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "tess_w": 33
+        },
+        "surfaces": {
+          "nacelle:0": {
+            "count": 8646,
+            "max_m": 0.0,
+            "rms_m": 0.0
+          },
+          "nacelle:1": {
+            "count": 8646,
+            "max_m": 0.0,
+            "rms_m": 0.0
+          }
+        }
+      },
+      "pylon": {
+        "before": {
+          "name": "Pylon",
+          "type": "Wing",
+          "xsec_count": 21,
+          "surface_count": 2,
+          "set_flags": [
+            true,
+            true,
+            false,
+            false,
+            false,
+            true,
+            true,
+            false,
+            false,
+            false,
+            false,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "tess_w": 25
+        },
+        "after": {
+          "name": "Pylon",
+          "type": "Wing",
+          "xsec_count": 21,
+          "surface_count": 2,
+          "set_flags": [
+            true,
+            true,
+            false,
+            false,
+            false,
+            true,
+            true,
+            false,
+            false,
+            false,
+            false,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "tess_w": 25
+        },
+        "surfaces": {
+          "pylon:0": {
+            "count": 14541,
+            "max_m": 0.0,
+            "rms_m": 0.0
+          },
+          "pylon:1": {
+            "count": 14541,
+            "max_m": 0.0,
+            "rms_m": 0.0
+          }
+        }
+      }
+    },
+    "base_parameter_counts": {
+      "wing": 6935,
+      "horizontal_tail": 2787,
+      "fuselage": 5942,
+      "nacelle": 5345,
+      "pylon": 5227,
+      "fairing": 5540
+    },
+    "references": {
+      "RefFlag": 0.0,
+      "Sref": 383.6895552,
+      "bref": 58.762899999999995,
+      "cref": 7.00532,
+      "Xcg": 33.67786,
+      "Ycg": 0.0,
+      "Zcg": 4.51993,
+      "GeomSet": -1.0,
+      "ThinGeomSet": 1.0
+    },
+    "tail_parameters": [
+      {
+        "name": "X_Rel_Location",
+        "id": "MOTYWYWWMOV",
+        "expected": 46.72022659500001,
+        "actual": 46.72022659500001,
+        "passed": true
+      },
+      {
+        "name": "Y_Rel_Location",
+        "id": "AYQPLKYIZSN",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "Z_Rel_Location",
+        "id": "UFNEFDJRVRK",
+        "expected": 7.858433183,
+        "actual": 7.858433183,
+        "passed": true
+      },
+      {
+        "name": "X_Rel_Rotation",
+        "id": "TLFAVCADCUL",
+        "expected": 90.0,
+        "actual": 90.0,
+        "passed": true
+      },
+      {
+        "name": "Y_Rel_Rotation",
+        "id": "EZUQWPRFRFC",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "Z_Rel_Rotation",
+        "id": "WXATUINVYEN",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "Sym_Planar_Flag",
+        "id": "MYGGRGASBHN",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "CapUMinOption",
+        "id": "YGZDCKVIBXX",
+        "expected": 1.0,
+        "actual": 1.0,
+        "passed": true
+      },
+      {
+        "name": "CapUMinSweepFlag",
+        "id": "TDBREQYCAAX",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "CapUMaxOption",
+        "id": "AMZKBPSJCJY",
+        "expected": 2.0,
+        "actual": 2.0,
+        "passed": true
+      },
+      {
+        "name": "CapUMaxLength",
+        "id": "NJIHAGPQHFF",
+        "expected": 0.498667714927624,
+        "actual": 0.498667714927624,
+        "passed": true
+      },
+      {
+        "name": "CapUMaxOffset",
+        "id": "UWXFMQUHCNA",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "CapUMaxStrength",
+        "id": "CDABJPTUPGY",
+        "expected": 1.0,
+        "actual": 1.0,
+        "passed": true
+      },
+      {
+        "name": "CapUMaxSweepFlag",
+        "id": "ARMKUYJDALE",
+        "expected": 1.0,
+        "actual": 1.0,
+        "passed": true
+      },
+      {
+        "name": "InLEMode",
+        "id": "CKRLAOTZSNT",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "OutLEMode",
+        "id": "LKTRNBPQVIS",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "InTEMode",
+        "id": "ERSVLCGNOFH",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "OutTEMode",
+        "id": "TMQVUHIBARL",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "InLEMode",
+        "id": "FPXNOXEOUFJ",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "OutLEMode",
+        "id": "LYDIAJACWTW",
+        "expected": 2.0,
+        "actual": 2.0,
+        "passed": true
+      },
+      {
+        "name": "InTEMode",
+        "id": "ZCSXINEXUJB",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "OutTEMode",
+        "id": "KMSWYUOHYNO",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "OutLEStrength",
+        "id": "SZSOQDVITIZ",
+        "expected": 1.1669203464263025,
+        "actual": 1.1669203464263025,
+        "passed": true
+      },
+      {
+        "name": "InLEMode",
+        "id": "FMPDJTJZRKI",
+        "expected": 4.0,
+        "actual": 4.0,
+        "passed": true
+      },
+      {
+        "name": "OutLEMode",
+        "id": "QENEORQEBYD",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "InTEMode",
+        "id": "VFRIPNAOELM",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "OutTEMode",
+        "id": "PDZMPUTFLIP",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "InLEStrength",
+        "id": "XKPSJHZAXHO",
+        "expected": 0.9525459727383871,
+        "actual": 0.9525459727383871,
+        "passed": true
+      },
+      {
+        "name": "InLEMode",
+        "id": "UEIWLEYJBGG",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "OutLEMode",
+        "id": "VCQXGGJWCGL",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "InTEMode",
+        "id": "ZYXLDRIZMKM",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "OutTEMode",
+        "id": "XZCMOQMRODE",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "RelativeTwistFlag",
+        "id": "EBRIFOSOWCU",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "RelativeDihedralFlag",
+        "id": "HNFUMAZZNUH",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "RotateAirfoilMatchDideralFlag",
+        "id": "RUHNMUHLYZO",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "CorrectAirfoilthicknessFlag",
+        "id": "RPKNAOSNXAQ",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "TwistAllInXZPlaneFlag",
+        "id": "STAWXKSPZTO",
+        "expected": 1.0,
+        "actual": 1.0,
+        "passed": true
+      },
+      {
+        "name": "Twist",
+        "id": "KQPGEXKVOBJ",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "Twist_Location",
+        "id": "EMMWBANBZIW",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "RotateMatchDideralFlag",
+        "id": "UPOTVXXZCUJ",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "TE_Close_Type",
+        "id": "TPOWWJEUHMP",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "Twist",
+        "id": "GTIWWZEBGNA",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "Twist_Location",
+        "id": "ITQYDNKLBFE",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "RotateMatchDideralFlag",
+        "id": "RNFAYELALSX",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "TE_Close_Type",
+        "id": "RNEGJXRLGYF",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "Span",
+        "id": "CTSKJQWNXPO",
+        "expected": 0.7801207370000016,
+        "actual": 0.7801207370000016,
+        "passed": true
+      },
+      {
+        "name": "Root_Chord",
+        "id": "MCRUUBIMECN",
+        "expected": 14.579421924999998,
+        "actual": 14.579421924999998,
+        "passed": true
+      },
+      {
+        "name": "Tip_Chord",
+        "id": "BMKZVCUOXUB",
+        "expected": 9.017440780000001,
+        "actual": 9.017440780000001,
+        "passed": true
+      },
+      {
+        "name": "Sweep_Location",
+        "id": "BNQYIITCXVQ",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "Sweep",
+        "id": "BKVYXEYGJJH",
+        "expected": 82.44348224012047,
+        "actual": 82.44348224012047,
+        "passed": true
+      },
+      {
+        "name": "Dihedral",
+        "id": "QFXQHKMKROD",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "Twist",
+        "id": "ECVHZAPZCUN",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "Twist_Location",
+        "id": "QLSMXKEWECI",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "RotateMatchDideralFlag",
+        "id": "LNLSFHSEWJJ",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "TE_Close_Type",
+        "id": "WYBZHJCRASH",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "Span",
+        "id": "NWCAFWOQWIM",
+        "expected": 0.4344460799999972,
+        "actual": 0.4344460799999972,
+        "passed": true
+      },
+      {
+        "name": "Root_Chord",
+        "id": "NIGDPGUYOGG",
+        "expected": 9.017440780000001,
+        "actual": 9.017440780000001,
+        "passed": true
+      },
+      {
+        "name": "Tip_Chord",
+        "id": "IBILVGGDKLU",
+        "expected": 7.930574755000002,
+        "actual": 7.930574755000002,
+        "passed": true
+      },
+      {
+        "name": "Sweep_Location",
+        "id": "SHSTPJRYARM",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "Sweep",
+        "id": "VAIJEHUDHTZ",
+        "expected": 71.03735203861449,
+        "actual": 71.03735203861449,
+        "passed": true
+      },
+      {
+        "name": "Dihedral",
+        "id": "BHGUAVCATYF",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "Twist",
+        "id": "PWVXFQZIQLX",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "Twist_Location",
+        "id": "EACDMDWZFMB",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "RotateMatchDideralFlag",
+        "id": "RBDUEBBPPRN",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "TE_Close_Type",
+        "id": "HQLQOUWCQZS",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "Span",
+        "id": "WWCJHZZHPJX",
+        "expected": 9.347684701848989,
+        "actual": 9.347684701848989,
+        "passed": true
+      },
+      {
+        "name": "Root_Chord",
+        "id": "XNQBQEVRYRO",
+        "expected": 7.930574755000002,
+        "actual": 7.930574755000002,
+        "passed": true
+      },
+      {
+        "name": "Tip_Chord",
+        "id": "IKJSDUAZIPM",
+        "expected": 2.5619582161506287,
+        "actual": 2.5619582161506287,
+        "passed": true
+      },
+      {
+        "name": "Sweep_Location",
+        "id": "HIBUOCUWJPC",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "Sweep",
+        "id": "NIFXXGFPQHQ",
+        "expected": 44.507965396946986,
+        "actual": 44.507965396946986,
+        "passed": true
+      },
+      {
+        "name": "Dihedral",
+        "id": "WYRDFZDLUFK",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      }
+    ],
+    "tail_coordinates": {
+      "regions": {
+        "all": {
+          "count": 102465,
+          "rms_m": 2.7485058551395847e-11,
+          "p95_m": 5.002374488237056e-11,
+          "max_m": 2.34614105920633e-10,
+          "max_uv": [
+            0.424,
+            0.499
+          ],
+          "delta_at_max_m": [
+            2.346141059206275e-10,
+            5.0960876183420795e-17,
+            0.0
+          ],
+          "passed": true
+        },
+        "root_cap": {
+          "count": 20655,
+          "rms_m": 2.9192484829405987e-15,
+          "p95_m": 7.105440910115233e-15,
+          "max_m": 2.842171371850798e-14,
+          "max_uv": [
+            0.004,
+            0.3575
+          ],
+          "delta_at_max_m": [
+            2.842170943040401e-14,
+            1.5612511283791264e-17,
+            0.0
+          ],
+          "passed": true
+        },
+        "root_base": {
+          "count": 20655,
+          "rms_m": 5.808847944241431e-15,
+          "p95_m": 1.4210963135005665e-14,
+          "max_m": 6.397358684131551e-14,
+          "max_uv": [
+            0.4,
+            0.0475
+          ],
+          "delta_at_max_m": [
+            -6.394884621840902e-14,
+            -9.71445146547012e-17,
+            1.7763568394002505e-15
+          ],
+          "passed": true
+        },
+        "blend": {
+          "count": 21465,
+          "rms_m": 6.005082507184557e-11,
+          "p95_m": 1.4952650039774493e-10,
+          "max_m": 2.34614105920633e-10,
+          "max_uv": [
+            0.424,
+            0.499
+          ],
+          "delta_at_max_m": [
+            2.346141059206275e-10,
+            5.0960876183420795e-17,
+            0.0
+          ],
+          "passed": true
+        },
+        "main": {
+          "count": 20655,
+          "rms_m": 8.428848953037117e-15,
+          "p95_m": 1.422396751169702e-14,
+          "max_m": 4.2636936870118196e-14,
+          "max_uv": [
+            0.788,
+            0.7975
+          ],
+          "delta_at_max_m": [
+            4.263256414560601e-14,
+            6.106226635438361e-16,
+            0.0
+          ],
+          "passed": true
+        },
+        "tip_cap": {
+          "count": 20655,
+          "rms_m": 1.1286807701236993e-14,
+          "p95_m": 2.842887781328254e-14,
+          "max_m": 5.684716092919662e-14,
+          "max_uv": [
+            0.924,
+            0.1275
+          ],
+          "delta_at_max_m": [
+            5.684341886080802e-14,
+            6.522560269672795e-16,
+            0.0
+          ],
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    "tessellation": {
+      "wing": {
+        "u_mode": "SectTess_U",
+        "u_values": [
+          11,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          3,
+          6,
+          6,
+          6,
+          6,
+          3,
+          4,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          2
+        ],
+        "tess_w": 33,
+        "cap_tess": 2
+      },
+      "horizontal_tail": {
+        "u_mode": "SectTess_U",
+        "u_values": [
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5
+        ],
+        "tess_w": 25,
+        "cap_tess": 2
+      },
+      "fuselage": {
+        "u_mode": "SectTess_U",
+        "u_values": [
+          6,
+          3,
+          4,
+          5,
+          13,
+          9,
+          102,
+          10,
+          13,
+          13,
+          7,
+          5,
+          5,
+          6,
+          6
+        ],
+        "tess_w": 65,
+        "cap_tess": null
+      },
+      "nacelle": {
+        "u_mode": "SectTess_U",
+        "u_values": [
+          3,
+          6,
+          7,
+          7,
+          2,
+          5,
+          6,
+          5,
+          3,
+          2,
+          2,
+          2,
+          2
+        ],
+        "tess_w": 33,
+        "cap_tess": null
+      },
+      "pylon": {
+        "u_mode": "SectTess_U",
+        "u_values": [
+          4,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          3,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          3,
+          7,
+          2
+        ],
+        "tess_w": 25,
+        "cap_tess": 2
+      },
+      "fairing": {
+        "u_mode": "SectTess_U",
+        "u_values": [
+          3,
+          3,
+          4,
+          4,
+          4,
+          7,
+          12,
+          9,
+          9,
+          6,
+          7,
+          4,
+          3,
+          3
+        ],
+        "tess_w": 49,
+        "cap_tess": null
+      },
+      "vertical_tail": {
+        "u_mode": "SectTess_U",
+        "u_values": [
+          11,
+          6,
+          35
+        ],
+        "tess_w": 53,
+        "cap_tess": 3
+      }
+    }
+  },
+  "candidate_sha256": "eaee6ba9c01a4f19ab7010039fbedc942c2e695f8359077423b54cf8c03139c0",
+  "after_reload": {
+    "sets": {
+      "WB": [
+        "wing",
+        "fuselage",
+        "fairing"
+      ],
+      "WBT": [
+        "wing",
+        "horizontal_tail",
+        "fuselage",
+        "fairing"
+      ],
+      "WBNP": [
+        "wing",
+        "fuselage",
+        "fairing",
+        "nacelle",
+        "pylon"
+      ],
+      "WBNPH": [
+        "wing",
+        "horizontal_tail",
+        "fuselage",
+        "fairing",
+        "nacelle",
+        "pylon"
+      ],
+      "WING": [
+        "wing"
+      ],
+      "HORIZONTAL_TAIL": [
+        "horizontal_tail"
+      ],
+      "FUSELAGE": [
+        "fuselage"
+      ],
+      "NACELLE": [
+        "nacelle"
+      ],
+      "PYLON": [
+        "pylon"
+      ],
+      "FAIRING": [
+        "fairing"
+      ],
+      "BODY": [
+        "fuselage",
+        "fairing"
+      ],
+      "WBTV": [
+        "wing",
+        "horizontal_tail",
+        "fuselage",
+        "fairing",
+        "vertical_tail"
+      ],
+      "WBNPHV": [
+        "wing",
+        "horizontal_tail",
+        "fuselage",
+        "fairing",
+        "nacelle",
+        "pylon",
+        "vertical_tail"
+      ],
+      "VERTICAL_TAIL": [
+        "vertical_tail"
+      ],
+      "Set_14": [],
+      "Set_15": [],
+      "Set_16": [],
+      "Set_17": [],
+      "Set_18": [],
+      "Set_19": []
+    },
+    "base_coordinates": {
+      "wing": {
+        "before": {
+          "name": "Main Wing",
+          "type": "Wing",
+          "xsec_count": 28,
+          "surface_count": 2,
+          "set_flags": [
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "tess_w": 33
+        },
+        "after": {
+          "name": "Main Wing",
+          "type": "Wing",
+          "xsec_count": 28,
+          "surface_count": 2,
+          "set_flags": [
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "tess_w": 33
+        },
+        "surfaces": {
+          "wing:0": {
+            "count": 19126,
+            "max_m": 1.4217791915866692e-14,
+            "rms_m": 7.200242811159962e-16
+          },
+          "wing:1": {
+            "count": 19126,
+            "max_m": 1.4217791915866692e-14,
+            "rms_m": 7.200242811159962e-16
+          }
+        }
+      },
+      "horizontal_tail": {
+        "before": {
+          "name": "Horizontal Tail",
+          "type": "Wing",
+          "xsec_count": 11,
+          "surface_count": 2,
+          "set_flags": [
+            true,
+            true,
+            false,
+            false,
+            true,
+            false,
+            true,
+            false,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "tess_w": 25
+        },
+        "after": {
+          "name": "Horizontal Tail",
+          "type": "Wing",
+          "xsec_count": 11,
+          "surface_count": 2,
+          "set_flags": [
+            true,
+            true,
+            false,
+            false,
+            true,
+            false,
+            true,
+            false,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "tess_w": 25
+        },
+        "surfaces": {
+          "horizontal_tail:0": {
+            "count": 7991,
+            "max_m": 0.0,
+            "rms_m": 0.0
+          },
+          "horizontal_tail:1": {
+            "count": 7991,
+            "max_m": 0.0,
+            "rms_m": 0.0
+          }
+        }
+      },
+      "fuselage": {
+        "before": {
+          "name": "Fuselage",
+          "type": "Fuselage",
+          "xsec_count": 16,
+          "surface_count": 1,
+          "set_flags": [
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            false,
+            false,
+            true,
+            false,
+            false,
+            false,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "tess_w": 65
+        },
+        "after": {
+          "name": "Fuselage",
+          "type": "Fuselage",
+          "xsec_count": 16,
+          "surface_count": 1,
+          "set_flags": [
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            false,
+            false,
+            true,
+            false,
+            false,
+            false,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "tess_w": 65
+        },
+        "surfaces": {
+          "fuselage:0": {
+            "count": 9956,
+            "max_m": 0.0,
+            "rms_m": 0.0
+          }
+        }
+      },
+      "fairing": {
+        "before": {
+          "name": "Wing-Body Fairing",
+          "type": "Fuselage",
+          "xsec_count": 15,
+          "surface_count": 1,
+          "set_flags": [
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            true,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "tess_w": 49
+        },
+        "after": {
+          "name": "Wing-Body Fairing",
+          "type": "Fuselage",
+          "xsec_count": 15,
+          "surface_count": 1,
+          "set_flags": [
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            true,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "tess_w": 49
+        },
+        "surfaces": {
+          "fairing:0": {
+            "count": 9301,
+            "max_m": 0.0,
+            "rms_m": 0.0
+          }
+        }
+      },
+      "nacelle": {
+        "before": {
+          "name": "Nacelle",
+          "type": "Stack",
+          "xsec_count": 14,
+          "surface_count": 2,
+          "set_flags": [
+            true,
+            true,
+            false,
+            false,
+            false,
+            true,
+            true,
+            false,
+            false,
+            false,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "tess_w": 33
+        },
+        "after": {
+          "name": "Nacelle",
+          "type": "Stack",
+          "xsec_count": 14,
+          "surface_count": 2,
+          "set_flags": [
+            true,
+            true,
+            false,
+            false,
+            false,
+            true,
+            true,
+            false,
+            false,
+            false,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "tess_w": 33
+        },
+        "surfaces": {
+          "nacelle:0": {
+            "count": 8646,
+            "max_m": 0.0,
+            "rms_m": 0.0
+          },
+          "nacelle:1": {
+            "count": 8646,
+            "max_m": 0.0,
+            "rms_m": 0.0
+          }
+        }
+      },
+      "pylon": {
+        "before": {
+          "name": "Pylon",
+          "type": "Wing",
+          "xsec_count": 21,
+          "surface_count": 2,
+          "set_flags": [
+            true,
+            true,
+            false,
+            false,
+            false,
+            true,
+            true,
+            false,
+            false,
+            false,
+            false,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "tess_w": 25
+        },
+        "after": {
+          "name": "Pylon",
+          "type": "Wing",
+          "xsec_count": 21,
+          "surface_count": 2,
+          "set_flags": [
+            true,
+            true,
+            false,
+            false,
+            false,
+            true,
+            true,
+            false,
+            false,
+            false,
+            false,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "tess_w": 25
+        },
+        "surfaces": {
+          "pylon:0": {
+            "count": 14541,
+            "max_m": 0.0,
+            "rms_m": 0.0
+          },
+          "pylon:1": {
+            "count": 14541,
+            "max_m": 0.0,
+            "rms_m": 0.0
+          }
+        }
+      }
+    },
+    "base_parameter_counts": {
+      "wing": 6935,
+      "horizontal_tail": 2787,
+      "fuselage": 5942,
+      "nacelle": 5345,
+      "pylon": 5227,
+      "fairing": 5540
+    },
+    "references": {
+      "RefFlag": 0.0,
+      "Sref": 383.6895552,
+      "bref": 58.762899999999995,
+      "cref": 7.00532,
+      "Xcg": 33.67786,
+      "Ycg": 0.0,
+      "Zcg": 4.51993,
+      "GeomSet": -1.0,
+      "ThinGeomSet": 1.0
+    },
+    "tail_parameters": [
+      {
+        "name": "X_Rel_Location",
+        "id": "MOTYWYWWMOV",
+        "expected": 46.72022659500001,
+        "actual": 46.72022659500001,
+        "passed": true
+      },
+      {
+        "name": "Y_Rel_Location",
+        "id": "AYQPLKYIZSN",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "Z_Rel_Location",
+        "id": "UFNEFDJRVRK",
+        "expected": 7.858433183,
+        "actual": 7.858433183,
+        "passed": true
+      },
+      {
+        "name": "X_Rel_Rotation",
+        "id": "TLFAVCADCUL",
+        "expected": 90.0,
+        "actual": 90.0,
+        "passed": true
+      },
+      {
+        "name": "Y_Rel_Rotation",
+        "id": "EZUQWPRFRFC",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "Z_Rel_Rotation",
+        "id": "WXATUINVYEN",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "Sym_Planar_Flag",
+        "id": "MYGGRGASBHN",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "CapUMinOption",
+        "id": "YGZDCKVIBXX",
+        "expected": 1.0,
+        "actual": 1.0,
+        "passed": true
+      },
+      {
+        "name": "CapUMinSweepFlag",
+        "id": "TDBREQYCAAX",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "CapUMaxOption",
+        "id": "AMZKBPSJCJY",
+        "expected": 2.0,
+        "actual": 2.0,
+        "passed": true
+      },
+      {
+        "name": "CapUMaxLength",
+        "id": "NJIHAGPQHFF",
+        "expected": 0.498667714927624,
+        "actual": 0.498667714927624,
+        "passed": true
+      },
+      {
+        "name": "CapUMaxOffset",
+        "id": "UWXFMQUHCNA",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "CapUMaxStrength",
+        "id": "CDABJPTUPGY",
+        "expected": 1.0,
+        "actual": 1.0,
+        "passed": true
+      },
+      {
+        "name": "CapUMaxSweepFlag",
+        "id": "ARMKUYJDALE",
+        "expected": 1.0,
+        "actual": 1.0,
+        "passed": true
+      },
+      {
+        "name": "InLEMode",
+        "id": "CKRLAOTZSNT",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "OutLEMode",
+        "id": "LKTRNBPQVIS",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "InTEMode",
+        "id": "ERSVLCGNOFH",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "OutTEMode",
+        "id": "TMQVUHIBARL",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "InLEMode",
+        "id": "FPXNOXEOUFJ",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "OutLEMode",
+        "id": "LYDIAJACWTW",
+        "expected": 2.0,
+        "actual": 2.0,
+        "passed": true
+      },
+      {
+        "name": "InTEMode",
+        "id": "ZCSXINEXUJB",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "OutTEMode",
+        "id": "KMSWYUOHYNO",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "OutLEStrength",
+        "id": "SZSOQDVITIZ",
+        "expected": 1.1669203464263025,
+        "actual": 1.1669203464263025,
+        "passed": true
+      },
+      {
+        "name": "InLEMode",
+        "id": "FMPDJTJZRKI",
+        "expected": 4.0,
+        "actual": 4.0,
+        "passed": true
+      },
+      {
+        "name": "OutLEMode",
+        "id": "QENEORQEBYD",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "InTEMode",
+        "id": "VFRIPNAOELM",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "OutTEMode",
+        "id": "PDZMPUTFLIP",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "InLEStrength",
+        "id": "XKPSJHZAXHO",
+        "expected": 0.9525459727383871,
+        "actual": 0.9525459727383871,
+        "passed": true
+      },
+      {
+        "name": "InLEMode",
+        "id": "UEIWLEYJBGG",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "OutLEMode",
+        "id": "VCQXGGJWCGL",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "InTEMode",
+        "id": "ZYXLDRIZMKM",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "OutTEMode",
+        "id": "XZCMOQMRODE",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "RelativeTwistFlag",
+        "id": "EBRIFOSOWCU",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "RelativeDihedralFlag",
+        "id": "HNFUMAZZNUH",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "RotateAirfoilMatchDideralFlag",
+        "id": "RUHNMUHLYZO",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "CorrectAirfoilthicknessFlag",
+        "id": "RPKNAOSNXAQ",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "TwistAllInXZPlaneFlag",
+        "id": "STAWXKSPZTO",
+        "expected": 1.0,
+        "actual": 1.0,
+        "passed": true
+      },
+      {
+        "name": "Twist",
+        "id": "KQPGEXKVOBJ",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "Twist_Location",
+        "id": "EMMWBANBZIW",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "RotateMatchDideralFlag",
+        "id": "UPOTVXXZCUJ",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "TE_Close_Type",
+        "id": "TPOWWJEUHMP",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "Twist",
+        "id": "GTIWWZEBGNA",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "Twist_Location",
+        "id": "ITQYDNKLBFE",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "RotateMatchDideralFlag",
+        "id": "RNFAYELALSX",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "TE_Close_Type",
+        "id": "RNEGJXRLGYF",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "Span",
+        "id": "CTSKJQWNXPO",
+        "expected": 0.7801207370000016,
+        "actual": 0.7801207370000016,
+        "passed": true
+      },
+      {
+        "name": "Root_Chord",
+        "id": "MCRUUBIMECN",
+        "expected": 14.579421924999998,
+        "actual": 14.579421924999998,
+        "passed": true
+      },
+      {
+        "name": "Tip_Chord",
+        "id": "BMKZVCUOXUB",
+        "expected": 9.017440780000001,
+        "actual": 9.017440780000001,
+        "passed": true
+      },
+      {
+        "name": "Sweep_Location",
+        "id": "BNQYIITCXVQ",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "Sweep",
+        "id": "BKVYXEYGJJH",
+        "expected": 82.44348224012047,
+        "actual": 82.44348224012047,
+        "passed": true
+      },
+      {
+        "name": "Dihedral",
+        "id": "QFXQHKMKROD",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "Twist",
+        "id": "ECVHZAPZCUN",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "Twist_Location",
+        "id": "QLSMXKEWECI",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "RotateMatchDideralFlag",
+        "id": "LNLSFHSEWJJ",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "TE_Close_Type",
+        "id": "WYBZHJCRASH",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "Span",
+        "id": "NWCAFWOQWIM",
+        "expected": 0.4344460799999972,
+        "actual": 0.4344460799999972,
+        "passed": true
+      },
+      {
+        "name": "Root_Chord",
+        "id": "NIGDPGUYOGG",
+        "expected": 9.017440780000001,
+        "actual": 9.017440780000001,
+        "passed": true
+      },
+      {
+        "name": "Tip_Chord",
+        "id": "IBILVGGDKLU",
+        "expected": 7.930574755000002,
+        "actual": 7.930574755000002,
+        "passed": true
+      },
+      {
+        "name": "Sweep_Location",
+        "id": "SHSTPJRYARM",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "Sweep",
+        "id": "VAIJEHUDHTZ",
+        "expected": 71.03735203861449,
+        "actual": 71.03735203861449,
+        "passed": true
+      },
+      {
+        "name": "Dihedral",
+        "id": "BHGUAVCATYF",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "Twist",
+        "id": "PWVXFQZIQLX",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "Twist_Location",
+        "id": "EACDMDWZFMB",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "RotateMatchDideralFlag",
+        "id": "RBDUEBBPPRN",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "TE_Close_Type",
+        "id": "HQLQOUWCQZS",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "Span",
+        "id": "WWCJHZZHPJX",
+        "expected": 9.347684701848989,
+        "actual": 9.347684701848989,
+        "passed": true
+      },
+      {
+        "name": "Root_Chord",
+        "id": "XNQBQEVRYRO",
+        "expected": 7.930574755000002,
+        "actual": 7.930574755000002,
+        "passed": true
+      },
+      {
+        "name": "Tip_Chord",
+        "id": "IKJSDUAZIPM",
+        "expected": 2.5619582161506287,
+        "actual": 2.5619582161506287,
+        "passed": true
+      },
+      {
+        "name": "Sweep_Location",
+        "id": "HIBUOCUWJPC",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      },
+      {
+        "name": "Sweep",
+        "id": "NIFXXGFPQHQ",
+        "expected": 44.507965396946986,
+        "actual": 44.507965396946986,
+        "passed": true
+      },
+      {
+        "name": "Dihedral",
+        "id": "WYRDFZDLUFK",
+        "expected": 0.0,
+        "actual": 0.0,
+        "passed": true
+      }
+    ],
+    "tail_coordinates": {
+      "regions": {
+        "all": {
+          "count": 102465,
+          "rms_m": 2.7485058551395847e-11,
+          "p95_m": 5.002374488237056e-11,
+          "max_m": 2.34614105920633e-10,
+          "max_uv": [
+            0.424,
+            0.499
+          ],
+          "delta_at_max_m": [
+            2.346141059206275e-10,
+            5.0960876183420795e-17,
+            0.0
+          ],
+          "passed": true
+        },
+        "root_cap": {
+          "count": 20655,
+          "rms_m": 2.9192484829405987e-15,
+          "p95_m": 7.105440910115233e-15,
+          "max_m": 2.842171371850798e-14,
+          "max_uv": [
+            0.004,
+            0.3575
+          ],
+          "delta_at_max_m": [
+            2.842170943040401e-14,
+            1.5612511283791264e-17,
+            0.0
+          ],
+          "passed": true
+        },
+        "root_base": {
+          "count": 20655,
+          "rms_m": 5.808847944241431e-15,
+          "p95_m": 1.4210963135005665e-14,
+          "max_m": 6.397358684131551e-14,
+          "max_uv": [
+            0.4,
+            0.0475
+          ],
+          "delta_at_max_m": [
+            -6.394884621840902e-14,
+            -9.71445146547012e-17,
+            1.7763568394002505e-15
+          ],
+          "passed": true
+        },
+        "blend": {
+          "count": 21465,
+          "rms_m": 6.005082507184557e-11,
+          "p95_m": 1.4952650039774493e-10,
+          "max_m": 2.34614105920633e-10,
+          "max_uv": [
+            0.424,
+            0.499
+          ],
+          "delta_at_max_m": [
+            2.346141059206275e-10,
+            5.0960876183420795e-17,
+            0.0
+          ],
+          "passed": true
+        },
+        "main": {
+          "count": 20655,
+          "rms_m": 8.428848953037117e-15,
+          "p95_m": 1.422396751169702e-14,
+          "max_m": 4.2636936870118196e-14,
+          "max_uv": [
+            0.788,
+            0.7975
+          ],
+          "delta_at_max_m": [
+            4.263256414560601e-14,
+            6.106226635438361e-16,
+            0.0
+          ],
+          "passed": true
+        },
+        "tip_cap": {
+          "count": 20655,
+          "rms_m": 1.1286807701236993e-14,
+          "p95_m": 2.842887781328254e-14,
+          "max_m": 5.684716092919662e-14,
+          "max_uv": [
+            0.924,
+            0.1275
+          ],
+          "delta_at_max_m": [
+            5.684341886080802e-14,
+            6.522560269672795e-16,
+            0.0
+          ],
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    "tessellation": {
+      "wing": {
+        "u_mode": "SectTess_U",
+        "u_values": [
+          11,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          3,
+          6,
+          6,
+          6,
+          6,
+          3,
+          4,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          2
+        ],
+        "tess_w": 33,
+        "cap_tess": 2
+      },
+      "horizontal_tail": {
+        "u_mode": "SectTess_U",
+        "u_values": [
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5
+        ],
+        "tess_w": 25,
+        "cap_tess": 2
+      },
+      "fuselage": {
+        "u_mode": "SectTess_U",
+        "u_values": [
+          6,
+          3,
+          4,
+          5,
+          13,
+          9,
+          102,
+          10,
+          13,
+          13,
+          7,
+          5,
+          5,
+          6,
+          6
+        ],
+        "tess_w": 65,
+        "cap_tess": null
+      },
+      "fairing": {
+        "u_mode": "SectTess_U",
+        "u_values": [
+          3,
+          3,
+          4,
+          4,
+          4,
+          7,
+          12,
+          9,
+          9,
+          6,
+          7,
+          4,
+          3,
+          3
+        ],
+        "tess_w": 49,
+        "cap_tess": null
+      },
+      "nacelle": {
+        "u_mode": "SectTess_U",
+        "u_values": [
+          3,
+          6,
+          7,
+          7,
+          2,
+          5,
+          6,
+          5,
+          3,
+          2,
+          2,
+          2,
+          2
+        ],
+        "tess_w": 33,
+        "cap_tess": null
+      },
+      "pylon": {
+        "u_mode": "SectTess_U",
+        "u_values": [
+          4,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          3,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          3,
+          7,
+          2
+        ],
+        "tess_w": 25,
+        "cap_tess": 2
+      },
+      "vertical_tail": {
+        "u_mode": "SectTess_U",
+        "u_values": [
+          11,
+          6,
+          35
+        ],
+        "tess_w": 53,
+        "cap_tess": 3
+      }
+    }
+  },
+  "serialization": {
+    "regions": {
+      "all": {
+        "count": 102465,
+        "rms_m": 0.0,
+        "p95_m": 0.0,
+        "max_m": 0.0,
+        "max_uv": [
+          0.0,
+          0.0
+        ],
+        "delta_at_max_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "passed": true
+      },
+      "root_cap": {
+        "count": 20655,
+        "rms_m": 0.0,
+        "p95_m": 0.0,
+        "max_m": 0.0,
+        "max_uv": [
+          0.0,
+          0.0
+        ],
+        "delta_at_max_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "passed": true
+      },
+      "root_base": {
+        "count": 20655,
+        "rms_m": 0.0,
+        "p95_m": 0.0,
+        "max_m": 0.0,
+        "max_uv": [
+          0.2,
+          0.0
+        ],
+        "delta_at_max_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "passed": true
+      },
+      "blend": {
+        "count": 21465,
+        "rms_m": 0.0,
+        "p95_m": 0.0,
+        "max_m": 0.0,
+        "max_uv": [
+          0.4,
+          0.0
+        ],
+        "delta_at_max_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "passed": true
+      },
+      "main": {
+        "count": 20655,
+        "rms_m": 0.0,
+        "p95_m": 0.0,
+        "max_m": 0.0,
+        "max_uv": [
+          0.6,
+          0.0
+        ],
+        "delta_at_max_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "passed": true
+      },
+      "tip_cap": {
+        "count": 20655,
+        "rms_m": 0.0,
+        "p95_m": 0.0,
+        "max_m": 0.0,
+        "max_uv": [
+          0.8,
+          0.0
+        ],
+        "delta_at_max_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "passed": true
+      }
+    },
+    "passed": true
+  },
+  "root_contact": {
+    "points": 8241,
+    "inside": 8241,
+    "boundary_or_near": 0,
+    "outside": 0,
+    "max_outside_distance_m": 0.0,
+    "boundary_tolerance_m": 1e-06,
+    "passed": true,
+    "scope": "native sampled cap-to-fuselage inside/projection test, not certified containment"
+  },
+  "compgeom": {
+    "base": {
+      "Total_Theo_Area": 2908.52907630919,
+      "Total_Wet_Area": 2198.3506535744687,
+      "Total_Theo_Vol": 2515.627732613505,
+      "Total_Wet_Vol": 1809.6863949672354,
+      "Num_Meshes": 8,
+      "Num_Degen_Tris_Removed": 0,
+      "Num_Open_Meshes_Removed": 0,
+      "Num_Open_Meshes_Merged": 2,
+      "Meshes_Removed_Names": [],
+      "Meshes_Merged_Names": [
+        "Main Wing",
+        "Horizontal Tail"
+      ],
+      "expected_merged_names": [
+        "Horizontal Tail",
+        "Main Wing"
+      ],
+      "passed": true
+    },
+    "vertical_tail": {
+      "Total_Theo_Area": 147.35229809132613,
+      "Total_Wet_Area": 147.35229809132613,
+      "Total_Theo_Vol": 30.758815727663706,
+      "Total_Wet_Vol": 30.758815727663706,
+      "Num_Meshes": 1,
+      "Num_Degen_Tris_Removed": 0,
+      "Num_Open_Meshes_Removed": 0,
+      "Num_Open_Meshes_Merged": 0,
+      "Meshes_Removed_Names": [],
+      "Meshes_Merged_Names": [],
+      "expected_merged_names": [],
+      "passed": true
+    },
+    "fuselage": {
+      "Total_Theo_Area": 1056.9923887764326,
+      "Total_Wet_Area": 1056.9923887764326,
+      "Total_Theo_Vol": 1495.3370058160679,
+      "Total_Wet_Vol": 1495.3370058160679,
+      "Num_Meshes": 1,
+      "Num_Degen_Tris_Removed": 0,
+      "Num_Open_Meshes_Removed": 0,
+      "Num_Open_Meshes_Merged": 0,
+      "Meshes_Removed_Names": [],
+      "Meshes_Merged_Names": [],
+      "expected_merged_names": [],
+      "passed": true
+    },
+    "horizontal_tail": {
+      "Total_Theo_Area": 192.1399345322663,
+      "Total_Wet_Area": 192.1399345322663,
+      "Total_Theo_Vol": 27.875982865796043,
+      "Total_Wet_Vol": 27.875982865796043,
+      "Num_Meshes": 1,
+      "Num_Degen_Tris_Removed": 0,
+      "Num_Open_Meshes_Removed": 0,
+      "Num_Open_Meshes_Merged": 1,
+      "Meshes_Removed_Names": [],
+      "Meshes_Merged_Names": [
+        "Horizontal Tail"
+      ],
+      "expected_merged_names": [
+        "Horizontal Tail"
+      ],
+      "passed": true
+    },
+    "fuselage_vt": {
+      "Total_Theo_Area": 1204.34468686776,
+      "Total_Wet_Area": 1165.9278586778769,
+      "Total_Theo_Vol": 1526.0958215437292,
+      "Total_Wet_Vol": 1520.100228008374,
+      "Num_Meshes": 2,
+      "Num_Degen_Tris_Removed": 0,
+      "Num_Open_Meshes_Removed": 0,
+      "Num_Open_Meshes_Merged": 0,
+      "Meshes_Removed_Names": [],
+      "Meshes_Merged_Names": [],
+      "expected_merged_names": [],
+      "passed": true
+    },
+    "horizontal_tail_vt": {
+      "Total_Theo_Area": 339.4922326235926,
+      "Total_Wet_Area": 339.4922326235926,
+      "Total_Theo_Vol": 58.63479859345995,
+      "Total_Wet_Vol": 58.63479859345995,
+      "Num_Meshes": 2,
+      "Num_Degen_Tris_Removed": 0,
+      "Num_Open_Meshes_Removed": 0,
+      "Num_Open_Meshes_Merged": 1,
+      "Meshes_Removed_Names": [],
+      "Meshes_Merged_Names": [
+        "Horizontal Tail"
+      ],
+      "expected_merged_names": [
+        "Horizontal Tail"
+      ],
+      "passed": true
+    },
+    "wbnph": {
+      "Total_Theo_Area": 2908.52907630919,
+      "Total_Wet_Area": 2198.3506535744687,
+      "Total_Theo_Vol": 2515.627732613505,
+      "Total_Wet_Vol": 1809.6863949672354,
+      "Num_Meshes": 8,
+      "Num_Degen_Tris_Removed": 0,
+      "Num_Open_Meshes_Removed": 0,
+      "Num_Open_Meshes_Merged": 2,
+      "Meshes_Removed_Names": [],
+      "Meshes_Merged_Names": [
+        "Main Wing",
+        "Horizontal Tail"
+      ],
+      "expected_merged_names": [
+        "Horizontal Tail",
+        "Main Wing"
+      ],
+      "passed": true
+    },
+    "wbtv": {
+      "Total_Theo_Area": 2735.4619803557293,
+      "Total_Wet_Area": 2015.8799347947825,
+      "Total_Theo_Vol": 2503.692520903259,
+      "Total_Wet_Vol": 1793.5706209783818,
+      "Num_Meshes": 5,
+      "Num_Degen_Tris_Removed": 0,
+      "Num_Open_Meshes_Removed": 0,
+      "Num_Open_Meshes_Merged": 2,
+      "Meshes_Removed_Names": [],
+      "Meshes_Merged_Names": [
+        "Main Wing",
+        "Horizontal Tail"
+      ],
+      "expected_merged_names": [
+        "Horizontal Tail",
+        "Main Wing"
+      ],
+      "passed": true
+    },
+    "wbnphv": {
+      "Total_Theo_Area": 3055.881374400516,
+      "Total_Wet_Area": 2307.2861234759107,
+      "Total_Theo_Vol": 2546.386548341169,
+      "Total_Wet_Vol": 1834.4496171595438,
+      "Num_Meshes": 9,
+      "Num_Degen_Tris_Removed": 0,
+      "Num_Open_Meshes_Removed": 0,
+      "Num_Open_Meshes_Merged": 2,
+      "Meshes_Removed_Names": [],
+      "Meshes_Merged_Names": [
+        "Main Wing",
+        "Horizontal Tail"
+      ],
+      "expected_merged_names": [
+        "Horizontal Tail",
+        "Main Wing"
+      ],
+      "passed": true
+    }
+  },
+  "fuselage_overlap": {
+    "overlap_estimate_m3": 5.995593535357557,
+    "numerical_screen_m3": 0.0030758815727663707,
+    "passed": true
+  },
+  "horizontal_tail_overlap": {
+    "overlap_estimate_m3": -1.9895196601282805e-13,
+    "numerical_screen_m3": 0.0027875982865796043,
+    "passed": true
+  },
+  "base_compgeom_comparison": {
+    "Total_Theo_Area": {
+      "base": 2908.52907630919,
+      "integrated": 2908.52907630919,
+      "passed": true
+    },
+    "Total_Wet_Area": {
+      "base": 2198.3506535744687,
+      "integrated": 2198.3506535744687,
+      "passed": true
+    },
+    "Total_Theo_Vol": {
+      "base": 2515.627732613505,
+      "integrated": 2515.627732613505,
+      "passed": true
+    },
+    "Total_Wet_Vol": {
+      "base": 1809.6863949672354,
+      "integrated": 1809.6863949672354,
+      "passed": true
+    }
+  },
+  "base_unchanged": true,
+  "candidate_unchanged": true,
+  "gates": {
+    "root_cap_sampled_containment": true,
+    "fuselage_overlap": true,
+    "horizontal_tail_no_overlap": true,
+    "compgeom_diagnostics": true,
+    "base_compgeom": true,
+    "base_unchanged": true,
+    "candidate_unchanged": true
+  }
+}
