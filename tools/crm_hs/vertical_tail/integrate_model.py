@@ -130,6 +130,14 @@ def references(vsp):
     return result
 
 
+def valid_w_count(requested):
+    # OpenVSP 3.50.5 Geom::m_TessW is LimIntParm(4, 1), upper bound 1001.
+    w = max(33, requested)
+    w += (1 - w) % 4
+    require(w <= 1001, f'VT Tess_W exceeds native limit: {w}')
+    return w
+
+
 def adjust_tess(vsp, wing, tail):
     # Measure the existing wing, never set a parameter on it.
     target = _surface_tessellation_metrics(vsp,wing)['w_edge_median']
@@ -144,8 +152,8 @@ def adjust_tess(vsp, wing, tail):
             'metrics':_surface_tessellation_metrics(vsp,tail)}
     # Keep at least six points in short sections and 33 around the profile;
     # retain the existing cap resolution and clustering.
-    w=max(33,round(_representative_w_surface_length(vsp,tail)/target)+1)
-    w += (w+1)%2  # odd W count
+    requested_w=round(_representative_w_surface_length(vsp,tail)/target)+1
+    w=valid_w_count(requested_w)
     assignments=[(wpid,w)]+[(p,max(6,round(l/target)+1)) for p,l in zip(parms,sections)]
     set_checked(vsp,assignments,tail)
     vsp.Update()
@@ -154,7 +162,8 @@ def adjust_tess(vsp, wing, tail):
            'interval_edge_medians_m':_u_interval_edge_medians(vsp,tail,intervals)}
     require(all(np.isfinite(after['interval_edge_medians_m'])) and min(after['interval_edge_medians_m'])>0, 'Invalid VT tessellation metrics')
     return {'target_m':target,'before':before,'after':after,'intervals':intervals,
-            'policy':'length-based initialization; short sections min 6, W min 33 odd; caps and clustering retained; not mesh convergence'}
+            'requested_w_raw':requested_w,'requested_w_legal':w,
+            'policy':'length-based initialization; short sections min 6, W min 33 and 4k+1; caps and clustering retained; not mesh convergence'}
 
 
 def root_contact(vsp, body, tail, out):
@@ -180,9 +189,34 @@ def root_contact(vsp, body, tail, out):
             'scope':'native sampled cap-to-fuselage inside/projection test, not certified containment'}
 
 
-def compgeom_valid(s):
+def compgeom_valid(s, expected_merged):
+    # A known legacy merge is allowed only for the same component name and count.
     return (s['Num_Meshes']>0 and s['Total_Wet_Area']>0 and s['Total_Wet_Vol']>0
-            and s['Num_Open_Meshes_Removed']==0 and s['Num_Open_Meshes_Merged']==0)
+            and s['Num_Open_Meshes_Removed']==0 and not s['Meshes_Removed_Names']
+            and s['Num_Open_Meshes_Merged']==len(expected_merged)
+            and sorted(s['Meshes_Merged_Names'])==sorted(expected_merged))
+
+
+def expected_compgeom_merges():
+    # Use the archived measurements of the exact released, retessellated base.
+    path=CRM/'validation/compgeom/after/summary.json'
+    manifest=read(CRM/'validation/manifest.json')
+    require(digest(path)==manifest['files']['compgeom/after/summary.json'], 'Base CompGeom evidence hash mismatch')
+    saved=read(path)
+    require(saved['model_sha256']==BASE_HASH, 'Base CompGeom model hash mismatch')
+    by_component={}
+    aircraft=read(CRM/'data/aircraft.json')
+    for key in KEYS:
+        row=saved['cases'][key]
+        merged=row['Meshes_Merged_Names']
+        require(compgeom_valid(row,merged) and all(n==aircraft['names'][key] for n in merged),
+                f'Invalid base CompGeom evidence: {key}')
+        by_component[key]=merged
+    by_component[VT]=[]
+    cases={'base':KEYS, **CASES}
+    expected={case:sorted(n for key in members for n in by_component[key]) for case,members in cases.items()}
+    require(compgeom_valid(saved['cases']['all'],expected['base']), 'Inconsistent base CompGeom evidence')
+    return expected
 
 
 def pair_overlap(a,b,union):
@@ -201,13 +235,23 @@ def run(out):
     def stage(name,fn):
         report['stages'][name]={'status':'RUNNING'}; write(path,report)
         print(f'[START] {name}',flush=True); t=time.monotonic()
-        value=fn()
-        report['stages'][name]={'status':'COMPLETED','elapsed_s':time.monotonic()-t}; write(path,report)
+        try:
+            value=fn()
+        except Exception as exc:
+            report['stages'][name]={'status':'ERROR','elapsed_s':time.monotonic()-t,'error':str(exc)}
+            write(path,report)
+            print(f'[ERROR] {name}: {exc}',flush=True)
+            raise
+        elapsed=time.monotonic()-t
+        report['stages'][name]={'status':'COMPLETED','elapsed_s':elapsed}; write(path,report)
+        print(f'[END] {name}: {elapsed:.3f}s',flush=True)
         return value
     cwd=Path.cwd()
     try:
         a,n=stage('prior_evidence',evidence)
         d,p,u,w,ref=stage('fixed_inputs',load_inputs)
+        expected_merges=stage('compgeom_baseline_evidence',expected_compgeom_merges)
+        report['expected_compgeom_merges']=expected_merges
         report['input_sha256']={'base':BASE_HASH,'design':digest(DATA/'design_candidate.json'),
                                 'reference':digest(DATA/'native_reference.npz'),'acceptance':digest(EVIDENCE/'acceptance.json')}
         os.chdir(out)
@@ -266,7 +310,8 @@ def run(out):
         def cg(case,ids,members):
             table,s=vsp_comp_geom(vsp,geom_ids=[ids[k] for k in members],verbose=2)
             table.to_csv(out/f'compgeom_{case}.csv',index=False)
-            return {**s,'passed':compgeom_valid(s)}
+            return {**s,'expected_merged_names':expected_merges[case],
+                    'passed':compgeom_valid(s,expected_merges[case])}
         # Reload original model separately to compare the six-component union.
         base_ids=stage('reload_base_compgeom',lambda:load_saved(vsp,BASE,aircraft,CRM/'data'))
         report['compgeom']['base']=stage('compgeom_base',lambda:cg('base',base_ids,KEYS))

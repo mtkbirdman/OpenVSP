@@ -43,10 +43,67 @@ def test_parameter_comparison_detects_changes():
 
 
 def test_compgeom_and_overlap_screens():
-    s={'Num_Meshes':1,'Total_Wet_Area':2.,'Total_Wet_Vol':1.,'Num_Open_Meshes_Removed':0,'Num_Open_Meshes_Merged':0}
-    assert i.compgeom_valid(s)
-    assert not i.compgeom_valid({**s,'Num_Open_Meshes_Merged':1})
+    s={'Num_Meshes':1,'Total_Wet_Area':2.,'Total_Wet_Vol':1.,'Num_Open_Meshes_Removed':0,
+       'Num_Open_Meshes_Merged':0,'Meshes_Removed_Names':[],'Meshes_Merged_Names':[]}
+    assert i.compgeom_valid(s,[])
+    merged={**s,'Num_Open_Meshes_Merged':1,'Meshes_Merged_Names':['Horizontal Tail']}
+    assert i.compgeom_valid(merged,['Horizontal Tail'])
+    assert not i.compgeom_valid(merged,[])
+    assert not i.compgeom_valid(s,['Horizontal Tail'])
+    assert not i.compgeom_valid({**merged,'Meshes_Merged_Names':['Vertical Tail']},['Horizontal Tail'])
+    assert not i.compgeom_valid({**merged,'Num_Open_Meshes_Merged':2},['Horizontal Tail'])
+    assert not i.compgeom_valid({**merged,'Num_Open_Meshes_Removed':1},['Horizontal Tail'])
+    assert not i.compgeom_valid({**merged,'Meshes_Removed_Names':['Vertical Tail']},['Horizontal Tail'])
+    both={**s,'Num_Open_Meshes_Merged':2,'Meshes_Merged_Names':['Main Wing','Horizontal Tail']}
+    assert i.compgeom_valid(both,['Horizontal Tail','Main Wing'])
+    assert not i.compgeom_valid({**both,'Meshes_Merged_Names':['Main Wing','Main Wing']},['Horizontal Tail','Main Wing'])
     assert i.pair_overlap(100.,10.,109.)=={'overlap_estimate_m3':1.,'numerical_screen_m3':.001}
+
+
+def test_expected_merges_from_released_compgeom():
+    expected=i.expected_compgeom_merges()
+    assert expected=={'base':['Horizontal Tail','Main Wing'], 'vertical_tail':[], 'fuselage':[],
+                      'horizontal_tail':['Horizontal Tail'], 'fuselage_vt':[],
+                      'horizontal_tail_vt':['Horizontal Tail'], 'wbnph':['Horizontal Tail','Main Wing'],
+                      'wbtv':['Horizontal Tail','Main Wing'], 'wbnphv':['Horizontal Tail','Main Wing']}
+
+
+def test_native_w_count_constraint():
+    assert [i.valid_w_count(n) for n in (1,33,34,35,36,37,49,50,51,52,53,1000,1001)]==[33,33,37,37,37,37,49,53,53,53,53,1001,1001]
+    for n in range(1,1002):
+        w=i.valid_w_count(n)
+        assert 33<=w<=1001 and w%4==1 and w>=n and w-max(n,33)<4
+    with pytest.raises(RuntimeError,match='native limit'):i.valid_w_count(1002)
+
+
+def test_adjust_tess_requests_53_not_51(monkeypatch):
+    values={'w':81,'u1':6,'u2':6,'u3':6}
+    v=SimpleNamespace(GetParm=lambda *a:'w',GetParmVal=values.__getitem__,Update=lambda:None)
+    monkeypatch.setattr(i,'_surface_tessellation_metrics',lambda *a:{'w_edge_median':.331})
+    monkeypatch.setattr(i,'_representative_w_surface_length',lambda *a:50*.331)
+    monkeypatch.setattr(i,'_u_tessellation_parms',lambda *a:('SectTess_U',['u1','u2','u3']))
+    intervals=[('section',0,.2,0),('section',.2,.4,1),('section',.4,.6,2)]
+    monkeypatch.setattr(i,'_u_intervals',lambda *a:intervals)
+    monkeypatch.setattr(i,'_u_interval_surface_lengths',lambda *a:[1.,.4,9.])
+    monkeypatch.setattr(i,'_u_interval_edge_medians',lambda *a:[.2,.08,.33])
+    def set_checked(vsp,assignments,gid):
+        assert gid=='tail'
+        for p,n in assignments:
+            if p=='w':assert n%4==1
+            values[p]=n
+    monkeypatch.setattr(i,'set_checked',set_checked)
+    r=i.adjust_tess(v,'wing','tail')
+    assert r['requested_w_raw']==51 and r['requested_w_legal']==r['after']['w']==53
+
+
+def test_stage_exception_is_recorded(tmp_path,monkeypatch):
+    def fail():raise RuntimeError('test stage error')
+    monkeypatch.setattr(i,'evidence',fail)
+    r=i.run(tmp_path/'output')
+    assert r['status']=='ERROR'
+    stage=r['stages']['prior_evidence']
+    assert stage['status']=='ERROR' and stage['elapsed_s']>=0 and stage['error']=='test stage error'
+    assert i.read(tmp_path/'output/integration.json')['stages']['prior_evidence']==stage
 
 
 def test_root_contact_detects_exposure(tmp_path,monkeypatch):
