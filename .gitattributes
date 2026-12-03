@@ -5,3 +5,6 @@ tests/fixtures/** -text
 examples/models/CRM-HS/CRM-HS.vsp3 -text
 examples/models/CRM-HS/data/** -text
 examples/models/CRM-HS/validation/** -text
+
+# Frozen ONERA B4 verification inputs and reference coordinates.
+examples/models/CRM-HS/vertical_tail/** -text

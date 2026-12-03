@@ -1,0 +1,93 @@
+{
+  "stations": [
+    7.858433183,
+    8.638553921,
+    9.072999999999999,
+    18.420684701848987
+  ],
+  "le": [
+    [
+      46.72022659500001,
+      7.858433183
+    ],
+    [
+      52.601,
+      8.638553920000001
+    ],
+    [
+      53.865400145,
+      9.072999999999999
+    ],
+    [
+      63.053899160152895,
+      18.420684701848987
+    ]
+  ],
+  "te": [
+    [
+      61.299648520000005,
+      7.858433183
+    ],
+    [
+      61.61844078,
+      8.638553920999998
+    ],
+    [
+      61.795974900000004,
+      9.072999999999999
+    ],
+    [
+      65.61585737630352,
+      18.420684701848987
+    ]
+  ],
+  "blends": [
+    [
+      1,
+      7.538286214614119,
+      0.982970575947581,
+      1.1669203464263025,
+      0.9525459727383871
+    ]
+  ],
+  "rms_mm_final": 1.903373020423143,
+  "max_mm_final": 4.217345725692212,
+  "candidate_id": "B4_refined",
+  "status": "RESEARCH_ONLY_NATIVE_UNVERIFIED",
+  "blend_modes": {
+    "xsec_0_based_1": {
+      "OutLEMode": "BLEND_MATCH_IN_LE_TRAP",
+      "OutLEStrength": 1.1669203464263025
+    },
+    "xsec_0_based_2": {
+      "InLEMode": "BLEND_MATCH_OUT_LE_TRAP",
+      "InLEStrength": 0.9525459727383871
+    },
+    "others": "BLEND_FREE"
+  },
+  "tip_cap": {
+    "mode": "ROUND_END_CAP",
+    "CapUMaxLength": 0.498667714927624,
+    "CapUMaxOffset": 0.0,
+    "CapUMaxStrength": 1.0,
+    "CapUMaxSweepFlag": 1,
+    "length_input_m": 0.06748879549722744,
+    "target_z_m": 18.48654381494489,
+    "status": "LOCAL_RMS_ABOVE_5_MM"
+  },
+  "root_cap": {
+    "proposed": "FLAT_END_CAP",
+    "status": "UNTESTED"
+  },
+  "local_airfoil_profile": "profile.json",
+  "coordinate_convention": "global X aft, Y starboard, Z up; le/te arrays are [X,Z] in m. Rotate local wing +90 deg about X, symmetry disabled.",
+  "fit_metrics_initial_guide": {
+    "rms_mm": 0.2867156962801255,
+    "max_mm": 0.8575704255591177
+  },
+  "source_sha256": {
+    "OpenVSP-main_v20261203.1.zip": "f1b3dbf88acb23eac20cae61602ff6d1b816159b261d0c18c71ef1d7485eaec3",
+    "CRM05_LRM-CAD-Files.zip": "63d26e41e7568cdd68e997f751287a2e43b849c6c512a8fba45041f911eb5c2c",
+    "OpenVSP-OpenVSP_3.50.5.zip": "f6ab402a463149af5e6e1a3ca90b1ba6852310c682f466ce65e94bfd8bcd84aa"
+  }
+}

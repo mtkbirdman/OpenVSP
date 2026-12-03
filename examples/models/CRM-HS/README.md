@@ -76,6 +76,10 @@ CRMの主翼設計諸元と空力設計条件を示す（文献[1]の第2節お�
 
 最終設計データは`data/`に収録した。[再生成・検証手順](../../../tools/crm_hs/README.md)、[開発経緯](../../../docs/CRM_HS_DEVELOPMENT.md)、[CADからのモデル構築方法](../../../docs/CAD_TO_VSP.md)を参照。
 
+## 6. ONERA垂直尾翼の派生形態（開発中）
+
+`vertical_tail/` に4設計断面、1代表翼型、1 Blending区間、2 Strengthの固定設計と独立参照座標を収録した。正式の `CRM-HS.vsp3` は上記6 Geomのままとし、垂直尾翼単体のネイティブ同等性を別途確認する。[単体検証手順](../../../tools/crm_hs/vertical_tail/README.md)を参照。
+
 ## 参考文献
 
 [1] J. C. Vassberg, M. A. DeHaan, S. M. Rivers, R. A. Wahls, “Development of a Common Research Model for Applied CFD Validation Studies,” AIAA 2008-6919, 2008, https://doi.org/10.2514/6.2008-6919.

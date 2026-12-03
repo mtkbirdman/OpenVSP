@@ -53,7 +53,7 @@ def sha256(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def compile_section(source, work, compiler):
+def prepare_libraries(source, work):
     # Extract only the exact libraries bundled with the provided OpenVSP source.
     if sha256(source) != 'f6ab402a463149af5e6e1a3ca90b1ba6852310c682f466ce65e94bfd8bcd84aa':
         raise ValueError('Unexpected OpenVSP source archive hash')
@@ -70,6 +70,11 @@ def compile_section(source, work, compiler):
         config=config.replace('@'+key+'@','0')
     (include/'eli/code_eli.hpp').write_text(config)
     eigen=next((work/'eigen').glob('*/Eigen/Core')).parents[1]
+    return include, eigen
+
+
+def compile_section(source, work, compiler):
+    include, eigen = prepare_libraries(source, work)
     exe=work/'section_curve'
     subprocess.run([compiler,'-std=c++17','-O1','-I',str(include),'-I',str(eigen),str(HERE/'section_curve.cpp'),'-o',str(exe)],check=True)
     return exe

@@ -147,6 +147,8 @@ fig, ax = plot_visibility_area_contour(az, el, percent)
 
 [NASA High-Speed CRM（CRM-HS）](examples/models/CRM-HS/README.md)は、NASAの公式CADを基に作成した編集可能なOpenVSPの形状サンプルです。モデル仕様、形状精度、再生成手順はリンク先に示します。
 
+ONERA垂直尾翼付き派生形態は開発中です。[垂直尾翼の単体ネイティブ同等性検証](tools/crm_hs/vertical_tail/README.md)を参照してください。上記の正式CRM-HSモデルは維持しています。
+
 ## 6. 利用上の注意・詳細資料
 
 解析結果は、形状、基準量、座標系、メッシュ、Wake、操縦舵面、物理モデルの仮定に依存します。計算の正常終了、ファイルの整合性、数値収束、物理的な予測精度を個別に評価してください。本ツール単独で実機安全性や耐空性を保証しません。

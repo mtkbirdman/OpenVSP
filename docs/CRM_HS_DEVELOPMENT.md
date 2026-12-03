@@ -39,6 +39,10 @@ OpenVSP 3.50.5のソース [4] と同梱Code-Eli、Eigenに基づく独立再構
 
 最終構成を6 Geom・105 XSecとし、主翼Tess_W=33を基準に曲面分割を調整したVSP3を採用した。分割前後の曲面座標、CompGeom各10ケース、CADとの距離は[形状精度の検証](../examples/models/CRM-HS/validation/README.md) に示す。局所的な公差超過と検証方法の制約を許容し、幾何形状のサンプルとして採用した。空力妥当性は対象外である。
 
+## 5. ONERA垂直尾翼の派生形態（開発中）
+
+既存6 Geomの完成形状を固定し、ONERA原典IGES由来の4設計断面、単一代表FileAirfoil、翼根前縁の1 Blending区間、2 Strengthを採用候補とした。翼端は標準ROUNDとし、局所RMS目標の未達を残存課題とする。v20261203.2で単体ネイティブ同等性検証を実装し、v20261203.3で改訂済み文書と統合した。形状最適化は保留し、独立再構成との固定UV座標比較を先行する。[専用検証手順](../tools/crm_hs/vertical_tail/README.md)を参照。正式モデルと既存検証記録は維持する。
+
 ## Appendix: 開発の節目
 
 | 形状版 | XSec数 | 主な成果 |
