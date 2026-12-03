@@ -1,0 +1,39 @@
+{
+  "intent_revision": "v20261202.10",
+  "baseline_sha256": "ec7946c776acda40398db654db2fb8793b07f928f43e49d51f6fb71429870a66",
+  "source_archive_sha256": "f6ab402a463149af5e6e1a3ca90b1ba6852310c682f466ce65e94bfd8bcd84aa",
+  "checks": {
+    "wing": {
+      "points": 19126,
+      "max_m": 2.930988785010413e-14
+    },
+    "horizontal_tail": {
+      "points": 7991,
+      "max_m": 4.281720149348427e-14
+    },
+    "fuselage": {
+      "points": 9956,
+      "max_m": 8.530675265957777e-14
+    },
+    "fairing": {
+      "points": 9301,
+      "max_m": 4.26650778125287e-14
+    },
+    "nacelle": {
+      "points": 8646,
+      "max_m": 1.432833034877994e-14
+    },
+    "pylon": {
+      "points": 13886,
+      "max_m": 5.753483791177021e-14
+    }
+  },
+  "design_hashes": {
+    "wing": "0de0ee2f7e34548cbf81f45e9b6903c4ee643c243c3d5676dd3596243c56c3c5",
+    "horizontal_tail": "02fb2ccca604454eed9477a2b769a1ed20132d44d4b2ab8bc90eecda60e469a8",
+    "fuselage": "d2bd7d2d911304bba387bd660467cc745483cef0186e463683daa051fe0db8b5",
+    "fairing": "e6671758acb815c51dafa92b044f8854dda32ae76b1de49fb08f38530024f51f",
+    "nacelle": "5b65ccc2d6a13163d5c14e9b56c264a63429055738784f0f70ca016b003a796a",
+    "pylon": "aaf7a48490b85c4079cd19fa9e99de4ab49c0a56b0a3f2e9bd17bdf3f936aa86"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "case": "pylon",
+  "model_sha256": "ae257de6cc6d8967b919da7902a737fe90fefea7cf6c399268f0057a16f80e6d",
+  "summary": {
+    "Total_Theo_Area": 57.236060984989734,
+    "Total_Wet_Area": 57.236060984989734,
+    "Total_Theo_Vol": 9.16769192284921,
+    "Total_Wet_Vol": 9.16769192284921,
+    "Num_Meshes": 2,
+    "Num_Degen_Tris_Removed": 0,
+    "Num_Open_Meshes_Removed": 0,
+    "Num_Open_Meshes_Merged": 0,
+    "Meshes_Removed_Names": [],
+    "Meshes_Merged_Names": []
+  }
+}

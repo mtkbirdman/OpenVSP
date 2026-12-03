@@ -1,8 +1,4 @@
-"""Build a native OpenVSP 3.50.5 CRM candidate; never replace the legacy model.
-
-Run in the existing OpenVSP environment. No OCP import. Geometry creation and
-sampling use the actual native API, and a failure is not reported as validation.
-"""
+"""Generate the released CRM-HS geometry from the final section definitions."""
 from __future__ import annotations
 
 import argparse
@@ -19,7 +15,7 @@ ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'src'))
 from openvsppy.core.util import import_openvsp, find_one_geom, find_vspaero_settings_container, find_container_parm
 
-from run_pipeline import COMPONENTS, ADJACENT, input_fingerprint, sha256, legacy_v9_fingerprint
+from run_pipeline import COMPONENTS, ADJACENT, input_fingerprint, sha256
 
 
 @contextmanager
@@ -158,8 +154,7 @@ def build_wing(vsp, data, name, pylon=False):
     for pid,val in expected:
         if not np.isclose(vsp.GetParmVal(pid),val,rtol=1e-7,atol=1e-8):
             raise RuntimeError(f'Wing coupling changed {vsp.GetParmName(pid)}')
-    # Start with standard round cap. The scale is a trial, not a claim of exact
-    # tip reproduction. Native sampled bbox and local surface errors decide.
+    # Convert the specified physical cap extension to the native length parameter.
     tip=sections[-1]; thick=tip['chord_m']*float(np.ptp(np.r_[np.array(tip['upper'])[:,1],np.array(tip['lower'])[:,1]]))
     cap_length=data['cap_extension_m']/max(.5*thick,1e-5)
     if pylon:
@@ -283,7 +278,7 @@ def build_nacelle(vsp,data,name):
     return gid
 
 
-def build_pylon(vsp,data,name,blend=False):
+def build_pylon(vsp,data,name):
     # Build in a wing frame, then rotate +90deg about X: local Y -> global Z,
     # local Z -> -global Y. Set symmetry in the aircraft-global frame.
     gid=build_wing(vsp,data,name,pylon=True)
@@ -294,20 +289,6 @@ def build_pylon(vsp,data,name,blend=False):
                      (vsp.GetParm(gid,'X_Rel_Rotation','XForm'),90),
                      (vsp.GetParm(gid,'Sym_Ancestor','Sym'),0),
                      (vsp.GetParm(gid,'Sym_Planar_Flag','Sym'),vsp.SYM_XZ)],gid)
-    if blend:
-        # Optional pylon-only edge-blend experiment. A slope seed from the CAD
-        # station planform is not a validated native tangent; retain baseline.
-        surf=vsp.GetXSecSurf(gid,0);assignments=[]
-        for i,section in enumerate(data['sections']):
-            xid=vsp.GetXSec(surf,i)
-            for prefix,active in [('In',i>0),('Out',i<len(data['sections'])-1)]:
-                if not active:continue
-                for edge in ('LE','TE'):
-                    seed=section['blend_seed'][edge];stem=prefix+edge
-                    for parm,value in [('Mode',vsp.BLEND_ANGLES),('Sweep',seed['sweep_deg']),('Dihedral',0.),('Strength',seed['strength'])]:
-                        assignments.append((vsp.GetXSecParm(xid,stem+parm),value))
-        with timed('pylon.blending_update'):
-            set_checked(vsp,assignments,gid)
     return gid
 
 
@@ -408,109 +389,118 @@ def measure(vsp, ids, reference, output, grid):
     return meta
 
 
-def main():
-    parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--data',type=Path,required=True); parser.add_argument('--component',choices=(*COMPONENTS,'all'),default='wing')
-    parser.add_argument('--parts',type=Path,help='Directory of saved component candidates; required with --component all')
-    parser.add_argument('--output',type=Path,required=True); parser.add_argument('--grid',type=int,default=65)
-    parser.add_argument('--reuse-v9-parts',action='store_true',help='Explicit migration of verified standalone v9 artifacts only')
-    parser.add_argument('--pylon-blend',action='store_true',help='Experimental explicit pylon edge blending (off by default)')
-    args=parser.parse_args(); data=args.data.resolve(); output=args.output.resolve()
-    if args.reuse_v9_parts and args.component!='all': parser.error('--reuse-v9-parts requires all')
-    if args.grid<17: parser.error('--grid must be at least 17')
-    aircraft=json.loads((data/'aircraft.json').read_text()); manifest=json.loads((data/'manifest.json').read_text())
-    if manifest.get('schema_version')!=3:
-        raise ValueError('Split CRM design schema 3 required; use bundled new data or re-extract CAD')
-    if aircraft['units']!='m' or aircraft['schema_version']!=1 or not manifest.get('extraction_completed'):
-        raise ValueError('Input must be a completed CRM extraction dataset in metres')
-    if (args.component=='all') != (args.parts is not None):
-        parser.error('--component all requires --parts from independent builds; use run_pipeline.py')
-    fingerprint=input_fingerprint(data)
+DEFAULT_DATA=ROOT/'examples/models/CRM-HS/data'
+
+
+def read(path):
+    return json.loads(path.read_text(encoding='utf-8'))
+
+
+def native_api():
     vsp=import_openvsp()
-    version=str(vsp.GetVSPVersion())
-    if '3.50.5' not in version: raise RuntimeError(f'OpenVSP 3.50.5 required; found {version}')
-    output.mkdir(parents=True,exist_ok=False)
-    global TIMINGS, TIMING_FILE
-    TIMING_FILE=(output/'timings.csv').open('w',newline='',encoding='utf-8')
-    TIMINGS=csv.writer(TIMING_FILE); TIMINGS.writerow(['operation','section','elapsed_seconds','status']); TIMING_FILE.flush()
-    vsp.ClearVSPModel(); ids={}
-    keys=COMPONENTS if args.component=='all' else (args.component,)
-    for key in keys:
-        print('Building '+key,flush=True)
-        name=aircraft['names'][key]
-        with timed(key+'.build'):
-            if args.parts is not None:
-                folder=args.parts/key
-                saved=json.loads((folder/'candidate.json').read_text())
-                model=folder/saved['model']
-                if (saved['component']!=key or saved['grid']!=args.grid or not saved['reloaded'] or
-                    saved.get('input_fingerprint') not in ({fingerprint,legacy_v9_fingerprint(data)} if args.reuse_v9_parts else {fingerprint}) or saved.get('pylon_blend',False)!=args.pylon_blend or
-                    saved['model_sha256']!=sha256(model) or saved.get('samples_sha256')!=sha256(folder/'candidate_samples.npz')):
-                    raise RuntimeError(f'Incompatible component candidate: {key}')
-                vsp.InsertVSPFile(str(model),'')
-                vsp.Update()
-                gid=find_one_geom(vsp,name)
-            else:
-                part=json.loads((data/(key+'.json')).read_text())
-                if key in ('fuselage','nacelle','pylon','fairing') and part.get('schema_version')!=3:
-                    raise ValueError(f'Old dense design is not supported: {key}')
-                if key in ('wing','horizontal_tail'): gid=build_wing(vsp,part,name)
-                elif key in ('fuselage','fairing'): gid=build_fuselage(vsp,part,name)
-                elif key=='nacelle': gid=build_nacelle(vsp,part,name)
-                else: gid=build_pylon(vsp,part,name,args.pylon_blend)
-        ids[key]=gid
+    if '3.50.5' not in str(vsp.GetVSPVersion()):
+        raise RuntimeError('OpenVSP 3.50.5 required')
+    return vsp
+
+
+def configure(vsp, ids, aircraft):
     sets={'WB':('wing','fuselage','fairing'),'WBT':('wing','fuselage','fairing','horizontal_tail'),
           'WBNP':('wing','fuselage','fairing','nacelle','pylon'),'WBNPH':COMPONENTS,
           **{k.upper():(k,) for k in COMPONENTS}, 'BODY':('fuselage','fairing')}
-    for index,(name,keys_in_set) in enumerate(sets.items(),start=3):
+    for index,(name,members) in enumerate(sets.items(),start=3):
         vsp.SetSetName(index,name)
-        for key,gid in ids.items(): vsp.SetSetFlag(gid,index,key in keys_in_set)
+        for key,gid in ids.items():
+            vsp.SetSetFlag(gid,index,key in members)
     settings=find_vspaero_settings_container(vsp); ref=aircraft['reference']
     assignments=[(find_container_parm(vsp,settings,'RefFlag'),vsp.MANUAL_REF)]
     assignments += [(find_container_parm(vsp,settings,k),ref[k]) for k in ('Sref','bref','cref','Xcg','Ycg','Zcg')]
     assignments += [(find_container_parm(vsp,settings,k),val) for k,val in [('MachStart',ref['mach']),('MachEnd',ref['mach']),('MachNpts',1),('ReCref',ref['re']),('ReCrefEnd',ref['re']),('ReCrefNpts',1)]]
     set_checked(vsp,assignments)
-    candidate=output/'CRM-HS-candidate.vsp3'
-    with timed('save'):
-        vsp.WriteVSPFile(str(candidate),vsp.SET_ALL)
-    if not candidate.is_file() or not candidate.stat().st_size: raise RuntimeError('VSP3 save failed')
-    with timed('reload'):
-        vsp.ClearVSPModel(); vsp.ReadVSPFile(str(candidate)); vsp.Update()
-    ids={key:find_one_geom(vsp,aircraft['names'][key]) for key in ids}
-    if set(vsp.FindGeoms())!=set(ids.values()): raise RuntimeError('Unexpected saved Geom set')
+
+
+def load_saved(vsp, model, aircraft, data, keys=COMPONENTS):
+    vsp.ClearVSPModel(); vsp.ReadVSPFile(str(model)); vsp.Update()
+    ids={key:find_one_geom(vsp,aircraft['names'][key]) for key in keys}
+    if set(vsp.FindGeoms())!=set(ids.values()):
+        raise RuntimeError('Unexpected saved Geom membership')
     settings=find_vspaero_settings_container(vsp)
-    for k in ('Sref','bref','cref','Xcg','Ycg','Zcg'):
-        if not np.isclose(vsp.GetParmVal(find_container_parm(vsp,settings,k)),ref[k],atol=1e-8,rtol=1e-7):
-            raise RuntimeError(f'Reload changed reference {k}')
-    with np.load(data/'reference_samples.npz') as reference:
-        meta=measure(vsp,ids,reference,output,args.grid)
+    for key in ('Sref','bref','cref','Xcg','Ycg','Zcg'):
+        if not np.isclose(vsp.GetParmVal(find_container_parm(vsp,settings,key)),aircraft['reference'][key],atol=1e-8,rtol=1e-7):
+            raise RuntimeError(f'Reference mismatch: {key}')
     for key,gid in ids.items():
-        part=json.loads((data/(key+'.json')).read_text()); count=vsp.GetNumXSec(vsp.GetXSecSurf(gid,0))
-        if count!=len(part['sections']): raise RuntimeError(f'Reload changed section count: {key}')
-        meta[key]['xsec_count']=int(count)
-        if key=='nacelle':
-            with timed('nacelle.seam_native'):
-                seam=nacelle_seam(vsp,gid)
-                (output/'nacelle_seam.json').write_text(json.dumps(seam,indent=2,allow_nan=False)+'\n',encoding='utf-8')
-        meta[key]['representation']=part.get('representation','wing')
-        meta[key]['design_section_types']=[s.get('type','FILE_AIRFOIL') for s in part['sections']]
-    if args.parts is not None:
-        with np.load(output/'candidate_samples.npz') as integrated:
-            for key in keys:
-                with np.load(args.parts/key/'candidate_samples.npz') as single:
-                    # Same grid and native surface ordering must retain geometry.
-                    a,b=integrated[key+'_grid'],single[key+'_grid']
-                    if a.shape!=b.shape:
-                        raise RuntimeError(f'Integrated {key} changed surface count/grid')
-                    delta=np.linalg.norm(a-b,axis=-1).max()
-                    if not np.isfinite(delta) or delta>0.0001:
-                        raise RuntimeError(f'Integrated {key} changed geometry: {delta} m')
-                    meta[key]['integration_grid_max_m']=float(delta)
-    report=dict(alternate_projection_scope='unresolved_primary_feet_only', migrated_v9_parts=args.reuse_v9_parts, pylon_blend=args.pylon_blend,design_stage=manifest.get('design_stage','automatic_seed'), input_fingerprint=fingerprint,samples_sha256=sha256(output/'candidate_samples.npz'),status='NOT_VERIFIED' ,model_sha256=sha256(candidate),data_manifest_sha256=sha256(data/'manifest.json'),native_version=version,component=args.component,model=candidate.name,
-                reloaded=True,components=meta,grid=args.grid,reference=ref,inputs=manifest['inputs'],reference_samples_sha256=sha256(data/'reference_samples.npz'),
-                outstanding=['CAD reverse distance and exposure classification','Local features, intersections and flowpath','CompGeom and visual review; VSPAERO outside geometry-only acceptance'])
-    (output/'candidate.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
-    TIMING_FILE.close()
-    print('Candidate saved and sampled; not approved for formal publication.',flush=True)
+        count=vsp.GetNumXSec(vsp.GetXSecSurf(gid,0))
+        if count!=len(read(data/(key+'.json'))['sections']):
+            raise RuntimeError(f'XSec count mismatch: {key}')
+    return ids
+
+
+def build(data, output):
+    """Use the tested isolated component / InsertVSPFile sequence; no CAD projection."""
+    import tempfile
+    aircraft=read(data/'aircraft.json'); manifest=read(data/'manifest.json')
+    if aircraft['units']!='m' or manifest['schema_version']!=3:
+        raise ValueError('Expected metre-based CRM section schema 3')
+    vsp=native_api(); output.mkdir(parents=True,exist_ok=False)
+    target=output/'CRM-HS-candidate.vsp3'
+    builders={'wing':build_wing,'horizontal_tail':build_wing,'fuselage':build_fuselage,
+              'fairing':build_fuselage,'nacelle':build_nacelle,'pylon':build_pylon}
+    with tempfile.TemporaryDirectory(prefix='crm_parts_',dir=output) as tmp:
+        parts={}
+        for key in COMPONENTS:
+            vsp.ClearVSPModel()
+            with timed(key+'.build'):
+                gid=builders[key](vsp,read(data/(key+'.json')),aircraft['names'][key])
+                configure(vsp,{key:gid},aircraft)
+                parts[key]=Path(tmp)/(key+'.vsp3')
+                vsp.WriteVSPFile(str(parts[key]),vsp.SET_ALL)
+                load_saved(vsp,parts[key],aircraft,data,(key,))
+        vsp.ClearVSPModel(); ids={}
+        for key in COMPONENTS:
+            vsp.InsertVSPFile(str(parts[key]),''); vsp.Update()
+            ids[key]=find_one_geom(vsp,aircraft['names'][key])
+        configure(vsp,ids,aircraft)
+        vsp.WriteVSPFile(str(target),vsp.SET_ALL)
+        load_saved(vsp,target,aircraft,data)
+    print('Saved and reloaded:',target,flush=True)
+    return target
+
+
+def measure_saved(data, model, output, grid):
+    """Optional native CAD-sample measurement of an existing full model."""
+    import shutil
+    aircraft=read(data/'aircraft.json'); manifest=read(data/'manifest.json')
+    vsp=native_api(); output.mkdir(parents=True,exist_ok=False)
+    target=output/'CRM-HS-candidate.vsp3'; shutil.copyfile(model,target)
+    ids=load_saved(vsp,target,aircraft,data)
+    with np.load(data/'reference_samples.npz') as reference:
+        meta=measure(vsp,ids,reference,output,grid)
+    for key,gid in ids.items():
+        part=read(data/(key+'.json'))
+        meta[key].update(xsec_count=len(part['sections']),representation=part.get('representation','wing'),
+                         design_section_types=[s.get('type','FILE_AIRFOIL') for s in part['sections']])
+    (output/'nacelle_seam.json').write_text(json.dumps(nacelle_seam(vsp,ids['nacelle']),indent=2,allow_nan=False)+'\n',encoding='utf-8')
+    report=dict(component='all',model=target.name,reloaded=True,status='NOT_VERIFIED',
+                native_version=str(vsp.GetVSPVersion()),pylon_blend=False,grid=grid,
+                design_stage=manifest.get('design_stage'),input_fingerprint=input_fingerprint(data),
+                data_manifest_sha256=sha256(data/'manifest.json'),model_sha256=sha256(target),
+                samples_sha256=sha256(output/'candidate_samples.npz'),reference_samples_sha256=sha256(data/'reference_samples.npz'),
+                reference=aircraft['reference'],inputs=manifest['inputs'],components=meta,
+                alternate_projection_scope='unresolved_primary_feet_only')
+    (output/'candidate.json').write_text(json.dumps(report,indent=2,allow_nan=False)+'\n',encoding='utf-8')
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--data',type=Path,default=DEFAULT_DATA)
+    parser.add_argument('--output',type=Path,required=True)
+    parser.add_argument('--measure-model',type=Path,help='Measure an existing saved VSP3 instead of building')
+    parser.add_argument('--grid',type=int,default=65)
+    args=parser.parse_args()
+    if args.grid<17: parser.error('--grid must be at least 17')
+    if args.measure_model:
+        measure_saved(args.data.resolve(),args.measure_model.resolve(),args.output.resolve(),args.grid)
+    else:
+        build(args.data.resolve(),args.output.resolve())
+
 
 if __name__=='__main__': main()

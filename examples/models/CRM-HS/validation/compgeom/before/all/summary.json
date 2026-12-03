@@ -1,0 +1,21 @@
+{
+  "model_sha256": "0ef52733653682891a36b5dace79c2f0ffcd3b0796c902222cf5d3b2b10907a7",
+  "case": "all",
+  "summary": {
+    "Total_Theo_Area": 2911.277898247892,
+    "Total_Wet_Area": 2198.732033889385,
+    "Total_Theo_Vol": 2521.122550190766,
+    "Total_Wet_Vol": 1812.7227927005927,
+    "Num_Meshes": 8,
+    "Num_Degen_Tris_Removed": 0,
+    "Num_Open_Meshes_Removed": 0,
+    "Num_Open_Meshes_Merged": 2,
+    "Meshes_Removed_Names": [],
+    "Meshes_Merged_Names": [
+      "Main Wing",
+      "Horizontal Tail"
+    ]
+  },
+  "diagnostic_status": "REVIEW",
+  "formal_acceptance": "NOT_VERIFIED"
+}

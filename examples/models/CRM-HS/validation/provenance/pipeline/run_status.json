@@ -1,0 +1,142 @@
+{
+  "pipeline_status": "COMPLETED",
+  "formal_acceptance": "NOT_VERIFIED",
+  "stages": {
+    "build_wing": {
+      "status": "PASSED",
+      "seconds": 373.8278328999877,
+      "returncode": 0,
+      "log": "C:\\Users\\mtkbirdman\\AppData\\Local\\OpenVSP\\results\\crm_hs\\CRM_HS_v20261202.10_native_20261203_092855_445\\pipeline\\logs\\build_wing.log"
+    },
+    "validate_wing": {
+      "status": "PASSED",
+      "seconds": 66.95645359996706,
+      "returncode": 0,
+      "log": "C:\\Users\\mtkbirdman\\AppData\\Local\\OpenVSP\\results\\crm_hs\\CRM_HS_v20261202.10_native_20261203_092855_445\\pipeline\\logs\\validate_wing.log",
+      "geometry_diagnostics": {
+        "wing": "FAIL"
+      },
+      "external_diagnostics": {
+        "wing": "NOT_VERIFIED"
+      }
+    },
+    "build_horizontal_tail": {
+      "status": "PASSED",
+      "seconds": 28.96735830011312,
+      "returncode": 0,
+      "log": "C:\\Users\\mtkbirdman\\AppData\\Local\\OpenVSP\\results\\crm_hs\\CRM_HS_v20261202.10_native_20261203_092855_445\\pipeline\\logs\\build_horizontal_tail.log"
+    },
+    "validate_horizontal_tail": {
+      "status": "PASSED",
+      "seconds": 54.982205700012855,
+      "returncode": 0,
+      "log": "C:\\Users\\mtkbirdman\\AppData\\Local\\OpenVSP\\results\\crm_hs\\CRM_HS_v20261202.10_native_20261203_092855_445\\pipeline\\logs\\validate_horizontal_tail.log",
+      "geometry_diagnostics": {
+        "horizontal_tail": "FAIL"
+      },
+      "external_diagnostics": {
+        "horizontal_tail": "NOT_VERIFIED"
+      }
+    },
+    "build_fuselage": {
+      "status": "PASSED",
+      "seconds": 198.9720573000377,
+      "returncode": 0,
+      "log": "C:\\Users\\mtkbirdman\\AppData\\Local\\OpenVSP\\results\\crm_hs\\CRM_HS_v20261202.10_native_20261203_092855_445\\pipeline\\logs\\build_fuselage.log"
+    },
+    "validate_fuselage": {
+      "status": "PASSED",
+      "seconds": 501.11671550001483,
+      "returncode": 0,
+      "log": "C:\\Users\\mtkbirdman\\AppData\\Local\\OpenVSP\\results\\crm_hs\\CRM_HS_v20261202.10_native_20261203_092855_445\\pipeline\\logs\\validate_fuselage.log",
+      "geometry_diagnostics": {
+        "fuselage": "FAIL"
+      },
+      "external_diagnostics": {
+        "fuselage": "NOT_VERIFIED"
+      }
+    },
+    "build_nacelle": {
+      "status": "PASSED",
+      "seconds": 11.238596000010148,
+      "returncode": 0,
+      "log": "C:\\Users\\mtkbirdman\\AppData\\Local\\OpenVSP\\results\\crm_hs\\CRM_HS_v20261202.10_native_20261203_092855_445\\pipeline\\logs\\build_nacelle.log"
+    },
+    "validate_nacelle": {
+      "status": "PASSED",
+      "seconds": 58.877819500048645,
+      "returncode": 0,
+      "log": "C:\\Users\\mtkbirdman\\AppData\\Local\\OpenVSP\\results\\crm_hs\\CRM_HS_v20261202.10_native_20261203_092855_445\\pipeline\\logs\\validate_nacelle.log",
+      "geometry_diagnostics": {
+        "nacelle": "PASS"
+      },
+      "external_diagnostics": {
+        "nacelle": "NOT_VERIFIED"
+      }
+    },
+    "build_pylon": {
+      "status": "PASSED",
+      "seconds": 211.61085739999544,
+      "returncode": 0,
+      "log": "C:\\Users\\mtkbirdman\\AppData\\Local\\OpenVSP\\results\\crm_hs\\CRM_HS_v20261202.10_native_20261203_092855_445\\pipeline\\logs\\build_pylon.log"
+    },
+    "validate_pylon": {
+      "status": "PASSED",
+      "seconds": 40.685985399992205,
+      "returncode": 0,
+      "log": "C:\\Users\\mtkbirdman\\AppData\\Local\\OpenVSP\\results\\crm_hs\\CRM_HS_v20261202.10_native_20261203_092855_445\\pipeline\\logs\\validate_pylon.log",
+      "geometry_diagnostics": {
+        "pylon": "FAIL"
+      },
+      "external_diagnostics": {
+        "pylon": "NOT_VERIFIED"
+      }
+    },
+    "build_fairing": {
+      "status": "PASSED",
+      "seconds": 40.362257300061174,
+      "returncode": 0,
+      "log": "C:\\Users\\mtkbirdman\\AppData\\Local\\OpenVSP\\results\\crm_hs\\CRM_HS_v20261202.10_native_20261203_092855_445\\pipeline\\logs\\build_fairing.log"
+    },
+    "validate_fairing": {
+      "status": "PASSED",
+      "seconds": 327.6302143000066,
+      "returncode": 0,
+      "log": "C:\\Users\\mtkbirdman\\AppData\\Local\\OpenVSP\\results\\crm_hs\\CRM_HS_v20261202.10_native_20261203_092855_445\\pipeline\\logs\\validate_fairing.log",
+      "geometry_diagnostics": {
+        "fairing": "FAIL"
+      },
+      "external_diagnostics": {
+        "fairing": "NOT_VERIFIED"
+      }
+    },
+    "build_all": {
+      "status": "PASSED",
+      "seconds": 917.191920699901,
+      "returncode": 0,
+      "log": "C:\\Users\\mtkbirdman\\AppData\\Local\\OpenVSP\\results\\crm_hs\\CRM_HS_v20261202.10_native_20261203_092855_445\\pipeline\\logs\\build_all.log"
+    },
+    "validate_all": {
+      "status": "PASSED",
+      "seconds": 1578.4296392000979,
+      "returncode": 0,
+      "log": "C:\\Users\\mtkbirdman\\AppData\\Local\\OpenVSP\\results\\crm_hs\\CRM_HS_v20261202.10_native_20261203_092855_445\\pipeline\\logs\\validate_all.log",
+      "geometry_diagnostics": {
+        "wing": "FAIL",
+        "horizontal_tail": "FAIL",
+        "fuselage": "FAIL",
+        "nacelle": "PASS",
+        "pylon": "FAIL",
+        "fairing": "FAIL"
+      },
+      "external_diagnostics": {
+        "wing": "NOT_VERIFIED",
+        "horizontal_tail": "PASS",
+        "fuselage": "NOT_VERIFIED",
+        "nacelle": "NOT_VERIFIED",
+        "pylon": "FAIL",
+        "fairing": "FAIL"
+      }
+    }
+  }
+}

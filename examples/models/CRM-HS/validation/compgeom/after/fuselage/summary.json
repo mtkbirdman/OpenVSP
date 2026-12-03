@@ -1,0 +1,16 @@
+{
+  "case": "fuselage",
+  "model_sha256": "ae257de6cc6d8967b919da7902a737fe90fefea7cf6c399268f0057a16f80e6d",
+  "summary": {
+    "Total_Theo_Area": 1056.9923887764326,
+    "Total_Wet_Area": 1056.9923887764326,
+    "Total_Theo_Vol": 1495.3370058160679,
+    "Total_Wet_Vol": 1495.3370058160679,
+    "Num_Meshes": 1,
+    "Num_Degen_Tris_Removed": 0,
+    "Num_Open_Meshes_Removed": 0,
+    "Num_Open_Meshes_Merged": 0,
+    "Meshes_Removed_Names": [],
+    "Meshes_Merged_Names": []
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "input_fingerprint": "0555416f1bb90eb4d1b1b02b5cf2d964b8bd5786a6e8e4ba0c3b146547428948",
+  "step_sha256": "e9fa944f0161587088d025a90d28b346467a44c667176e53ceee58e1c260ab3d",
+  "grid": 65,
+  "pylon_blend": false,
+  "reverse_count": 1000,
+  "components": [
+    "wing",
+    "horizontal_tail",
+    "fuselage",
+    "nacelle",
+    "pylon",
+    "fairing"
+  ],
+  "builder_python": "C:\\Users\\mtkbirdman\\miniconda3\\envs\\vsppytools.3.50.5\\python.exe",
+  "cad_command": [
+    "C:\\Users\\mtkbirdman\\miniconda3\\Scripts\\conda.exe",
+    "run",
+    "--no-capture-output",
+    "-n",
+    "crm-cad",
+    "C:\\Users\\mtkbirdman\\miniconda3\\envs\\crm-cad\\python.exe"
+  ]
+}

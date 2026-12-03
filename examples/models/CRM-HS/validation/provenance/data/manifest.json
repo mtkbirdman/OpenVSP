@@ -1,0 +1,944 @@
+{
+  "schema_version": 3,
+  "status": "PARTIAL",
+  "source_url": "https://www.nasa.gov/common_research_model/high-speed-crm/geometry/",
+  "source_units": "inch (OCCT imports mm)",
+  "output_units": "m",
+  "inputs": [
+    {
+      "role": "primary",
+      "name": "CRM03_DPW4_wbt_ih+0_n+p_v04.stp",
+      "sha256": "e9fa944f0161587088d025a90d28b346467a44c667176e53ceee58e1c260ab3d"
+    },
+    {
+      "role": "crosscheck",
+      "name": "CRM02_DPW4_wbt_ih0_np_v04_rev_barrel.igs",
+      "sha256": "cd99b1184429d2002858cd2d9d98380d475824470ab9ebab88daf2480441f27b"
+    }
+  ],
+  "ocp_version": "7.9.3.1",
+  "face_count": 61,
+  "iges_face_count": 61,
+  "bbox_crosscheck_max_m": 7.382192137583843e-06,
+  "faces": [
+    {
+      "id": 1,
+      "bbox_m": [
+        30.701030799899996,
+        9.510443376885743,
+        3.158123380077335,
+        35.68894663014501,
+        10.02087984039607,
+        3.2879309400999994
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "pylon",
+      "exposure": "unknown"
+    },
+    {
+      "id": 2,
+      "bbox_m": [
+        31.135818801752965,
+        10.871164439899998,
+        4.177935302656638,
+        47.95911668010001,
+        29.381528740100013,
+        6.873398242100002
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "wing",
+      "exposure": "unknown"
+    },
+    {
+      "id": 3,
+      "bbox_m": [
+        64.44030768940192,
+        10.667999999899996,
+        7.704658398019999,
+        65.52217294455473,
+        10.721986346007363,
+        7.793941544485031
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "horizontal_tail",
+      "exposure": "unknown"
+    },
+    {
+      "id": 4,
+      "bbox_m": [
+        32.25906679989999,
+        9.542172939900002,
+        3.1581216999,
+        35.86243780010001,
+        10.020876580099998,
+        3.4238869801
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "pylon",
+      "exposure": "unknown"
+    },
+    {
+      "id": 5,
+      "bbox_m": [
+        3.428999951217243,
+        -1.000092654772743e-10,
+        3.4354215837910203,
+        4.979020543964297,
+        1.7017972656489064,
+        6.011385154194772
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "fuselage",
+      "exposure": "unknown"
+    },
+    {
+      "id": 6,
+      "bbox_m": [
+        24.608011357346438,
+        9.592734179542695,
+        0.2513260663689874,
+        25.7808706940561,
+        11.430878505859019,
+        3.554853112457126
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "nacelle",
+      "exposure": "unknown"
+    },
+    {
+      "id": 7,
+      "bbox_m": [
+        3.4908130580672356,
+        -3.773250491181741e-10,
+        6.14676285799532,
+        3.991221324682556,
+        0.031799055353192315,
+        6.647169277230761
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "fuselage",
+      "exposure": "unknown"
+    },
+    {
+      "id": 8,
+      "bbox_m": [
+        25.217575859751115,
+        3.0439199818164826,
+        3.044245939404566,
+        38.39459174010001,
+        10.871164440100006,
+        4.599197812099998
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "wing",
+      "exposure": "unknown"
+    },
+    {
+      "id": 9,
+      "bbox_m": [
+        30.34264383472921,
+        9.695222039406977,
+        3.4945675602042647,
+        32.26453410125097,
+        10.19451860006735,
+        4.454185168890783
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "pylon",
+      "exposure": "unknown"
+    },
+    {
+      "id": 10,
+      "bbox_m": [
+        21.807803002163613,
+        0.49814114777077506,
+        2.311385315687492,
+        42.05391640009999,
+        3.071953229342641,
+        5.209916364109973
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "fairing",
+      "exposure": "unknown"
+    },
+    {
+      "id": 11,
+      "bbox_m": [
+        3.9912206705723787,
+        -1.0000852830129768e-10,
+        6.637375555338061,
+        4.979021060576215,
+        1.1514028388285211,
+        7.266022662718907
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "fuselage",
+      "exposure": "unknown"
+    },
+    {
+      "id": 12,
+      "bbox_m": [
+        31.135820379899997,
+        10.871164439899998,
+        4.5090102859000005,
+        47.95825308010001,
+        29.381528740100013,
+        6.89582141278926
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "wing",
+      "exposure": "unknown"
+    },
+    {
+      "id": 13,
+      "bbox_m": [
+        40.91838055976463,
+        -9.999999999999999e-11,
+        4.029307685262691,
+        43.524651778863145,
+        3.0987981780991207,
+        8.715756000099999
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "fuselage",
+      "exposure": "unknown"
+    },
+    {
+      "id": 14,
+      "bbox_m": [
+        19.78865466447468,
+        -9.999875655021242e-11,
+        2.5181559999,
+        23.343351526650437,
+        2.489477738567502,
+        3.771687262724207
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "fuselage",
+      "exposure": "unknown"
+    },
+    {
+      "id": 15,
+      "bbox_m": [
+        25.2179427059,
+        3.0140978650339365,
+        3.5693421119,
+        38.3947670001,
+        10.871164440100006,
+        4.942967200094851
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "wing",
+      "exposure": "unknown"
+    },
+    {
+      "id": 16,
+      "bbox_m": [
+        3.4289999673450735,
+        -1.7009342584129995e-10,
+        5.59844938397353,
+        4.739636940304445,
+        1.4859007909474535,
+        6.146922262931995
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "fuselage",
+      "exposure": "unknown"
+    },
+    {
+      "id": 17,
+      "bbox_m": [
+        40.85960587182378,
+        -1.000033337796499e-10,
+        2.5181559999000003,
+        43.52465177940625,
+        1.7883123649290755,
+        3.08623986498085
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "fuselage",
+      "exposure": "unknown"
+    },
+    {
+      "id": 18,
+      "bbox_m": [
+        45.2307223399,
+        29.38152873989999,
+        6.600933643282731,
+        47.98056150419204,
+        29.460152429025804,
+        6.8877014901
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "wing",
+      "exposure": "unknown"
+    },
+    {
+      "id": 19,
+      "bbox_m": [
+        37.04959569989999,
+        3.0545430399,
+        3.5560807719,
+        38.3947670001,
+        10.871164440100001,
+        4.5090102861
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "wing",
+      "exposure": "unknown"
+    },
+    {
+      "id": 20,
+      "bbox_m": [
+        6.1467999224185155,
+        -4.705832203195524e-07,
+        2.5178516895850414,
+        12.573000000099746,
+        3.098799992886487,
+        8.71575599288691
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "fuselage",
+      "exposure": "unknown"
+    },
+    {
+      "id": 21,
+      "bbox_m": [
+        22.6174028219,
+        -1.0156448376957552e-07,
+        2.3100635352496104,
+        41.0886630601,
+        1.5710046835837355,
+        2.732207388099999
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "fairing",
+      "exposure": "unknown"
+    },
+    {
+      "id": 22,
+      "bbox_m": [
+        65.47713823509999,
+        10.66799900270418,
+        7.609687450039997,
+        66.71188296795573,
+        10.721825561368362,
+        7.704658398220001
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "horizontal_tail",
+      "exposure": "unknown"
+    },
+    {
+      "id": 23,
+      "bbox_m": [
+        19.788654664623014,
+        -1.0000002842170943e-10,
+        4.627146853721258,
+        23.09285068555454,
+        3.098801122682013,
+        8.7157560001
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "fuselage",
+      "exposure": "unknown"
+    },
+    {
+      "id": 24,
+      "bbox_m": [
+        24.629541799900004,
+        7.840785440537452,
+        -0.06571522566000763,
+        30.724721513111454,
+        10.144782860100003,
+        3.9238410647966635
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "nacelle",
+      "exposure": "unknown"
+    },
+    {
+      "id": 25,
+      "bbox_m": [
+        2.349499982512446,
+        -1.0213159643967106e-10,
+        4.041415988247056,
+        3.428999980576445,
+        1.0019889199701435,
+        6.115694879731752
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "fuselage",
+      "exposure": "unknown"
+    },
+    {
+      "id": 26,
+      "bbox_m": [
+        30.270698458169985,
+        9.480153934793458,
+        3.4238869799,
+        32.2665344001,
+        9.704296060099999,
+        4.3860186600999995
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "pylon",
+      "exposure": "unknown"
+    },
+    {
+      "id": 27,
+      "bbox_m": [
+        32.2437505999,
+        9.927887756228234,
+        3.365350139900002,
+        36.67302814264454,
+        10.204320874558894,
+        4.33355903812494
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "pylon",
+      "exposure": "unknown"
+    },
+    {
+      "id": 28,
+      "bbox_m": [
+        64.44022943911182,
+        10.667999999899996,
+        7.6096364740970275,
+        65.5220967179,
+        10.721982584152656,
+        7.7180205310609855
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "horizontal_tail",
+      "exposure": "unknown"
+    },
+    {
+      "id": 29,
+      "bbox_m": [
+        43.52464146734461,
+        -1.000041069370127e-10,
+        2.5180602078736984,
+        65.09722820009999,
+        3.098827735275194,
+        8.715756146694861
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "fuselage",
+      "exposure": "unknown"
+    },
+    {
+      "id": 30,
+      "bbox_m": [
+        12.572999999999745,
+        -3.359119793687798e-13,
+        2.5181559999999994,
+        19.78865466472302,
+        3.098799999999999,
+        8.715755999999999
+      ],
+      "type": "GeomAbs_Cylinder",
+      "component": "fuselage",
+      "exposure": "unknown"
+    },
+    {
+      "id": 31,
+      "bbox_m": [
+        24.62954178999651,
+        8.11611453470511,
+        0.2417154471747818,
+        25.805268747223494,
+        9.965923067504425,
+        3.5452380200657605
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "nacelle",
+      "exposure": "unknown"
+    },
+    {
+      "id": 32,
+      "bbox_m": [
+        30.326860000741103,
+        9.430748729544874,
+        3.4238869799,
+        32.28640631609955,
+        9.706766583341777,
+        4.453790737495959
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "pylon",
+      "exposure": "unknown"
+    },
+    {
+      "id": 33,
+      "bbox_m": [
+        56.890754173197934,
+        0.8614382625946058,
+        6.211175619415134,
+        62.19948933608462,
+        1.805766773351823,
+        6.7917059704519955
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "seal",
+      "exposure": "unknown"
+    },
+    {
+      "id": 34,
+      "bbox_m": [
+        29.19858764331454,
+        9.669442179899999,
+        3.4945675599,
+        32.2437506001,
+        10.1945186001,
+        4.341594543742373
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "pylon",
+      "exposure": "unknown"
+    },
+    {
+      "id": 35,
+      "bbox_m": [
+        32.266534399899996,
+        9.471291556614535,
+        3.3653501399,
+        36.67302814264454,
+        10.004483420099998,
+        4.333559038124914
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "pylon",
+      "exposure": "unknown"
+    },
+    {
+      "id": 36,
+      "bbox_m": [
+        24.607985421118073,
+        9.584480778909578,
+        -0.05420486215836067,
+        30.7013610001,
+        11.85753727889461,
+        3.9355779914428366
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "nacelle",
+      "exposure": "unknown"
+    },
+    {
+      "id": 37,
+      "bbox_m": [
+        30.68851271911147,
+        9.8326346399,
+        3.158122948776522,
+        35.68893795454336,
+        10.227220458282885,
+        3.296556945442984
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "pylon",
+      "exposure": "unknown"
+    },
+    {
+      "id": 38,
+      "bbox_m": [
+        19.78865466462301,
+        2.4894756003364504,
+        3.7716843784562615,
+        23.092849654945304,
+        2.9364700021303674,
+        4.627149068847487
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "fuselage",
+      "exposure": "unknown"
+    },
+    {
+      "id": 39,
+      "bbox_m": [
+        26.20713085126685,
+        9.608811816347888,
+        3.678538376150951,
+        29.2197028001,
+        10.067489392825497,
+        4.319582031921666
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "pylon",
+      "exposure": "unknown"
+    },
+    {
+      "id": 40,
+      "bbox_m": [
+        29.21968776712793,
+        9.400018384437038,
+        3.423887068658268,
+        32.26653106177089,
+        9.7864244201,
+        4.338605176223787
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "pylon",
+      "exposure": "unknown"
+    },
+    {
+      "id": 41,
+      "bbox_m": [
+        4.97901985824384,
+        -1.5635385285102742e-09,
+        3.1148187871017323,
+        6.146801087926369,
+        2.0668787173353778,
+        7.690725247812772
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "fuselage",
+      "exposure": "unknown"
+    },
+    {
+      "id": 42,
+      "bbox_m": [
+        56.89075638688001,
+        0.862150505737366,
+        6.492684373357423,
+        66.6980835201,
+        10.668000000099997,
+        7.793933404517719
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "horizontal_tail",
+      "exposure": "unknown"
+    },
+    {
+      "id": 43,
+      "bbox_m": [
+        38.394591739899965,
+        10.871164439899946,
+        4.495917093899996,
+        47.9591166801,
+        29.38152874010005,
+        6.886583636100009
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "wing",
+      "exposure": "unknown"
+    },
+    {
+      "id": 44,
+      "bbox_m": [
+        26.207243133276137,
+        9.367942643901474,
+        3.6080158360425414,
+        29.22144257293389,
+        9.669442180099997,
+        4.3166690401
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "pylon",
+      "exposure": "unknown"
+    },
+    {
+      "id": 45,
+      "bbox_m": [
+        65.48018300929999,
+        10.667999240936162,
+        7.680120962017829,
+        66.71189447909084,
+        10.721831215812005,
+        7.7862681461
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "horizontal_tail",
+      "exposure": "unknown"
+    },
+    {
+      "id": 46,
+      "bbox_m": [
+        47.9582530799,
+        29.381528739899995,
+        6.873398241899999,
+        47.980561504193055,
+        29.423842600100002,
+        6.890307789589492
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "wing",
+      "exposure": "unknown"
+    },
+    {
+      "id": 47,
+      "bbox_m": [
+        32.23628299989999,
+        10.004483419899998,
+        3.1581242399,
+        35.862437800100004,
+        10.227220034451708,
+        3.4945675600999997
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "pylon",
+      "exposure": "unknown"
+    },
+    {
+      "id": 48,
+      "bbox_m": [
+        45.23071204092053,
+        29.38152873989999,
+        6.701192337899997,
+        47.98055936010001,
+        29.460153734866367,
+        6.895858403200968
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "wing",
+      "exposure": "unknown"
+    },
+    {
+      "id": 49,
+      "bbox_m": [
+        29.707051528828988,
+        10.098796574720403,
+        3.2458437171259473,
+        32.24375068494311,
+        10.221206596736524,
+        3.5605864373114606
+      ],
+      "type": "GeomAbs_Plane",
+      "component": "pylon",
+      "exposure": "unknown"
+    },
+    {
+      "id": 50,
+      "bbox_m": [
+        30.30204906053008,
+        9.701430781310018,
+        3.4945675598999997,
+        32.2437506001,
+        10.194518600099999,
+        4.390351916080762
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "pylon",
+      "exposure": "unknown"
+    },
+    {
+      "id": 51,
+      "bbox_m": [
+        25.21760660087233,
+        3.014097864979239,
+        3.044245938226619,
+        37.050642180100006,
+        3.055696306956953,
+        4.902349036115171
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "wing",
+      "exposure": "internal"
+    },
+    {
+      "id": 52,
+      "bbox_m": [
+        23.09284782837809,
+        -1.0000001506148876e-10,
+        4.029300538312083,
+        40.918381362185556,
+        3.098807063258098,
+        8.715756000100003
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "fuselage",
+      "exposure": "unknown"
+    },
+    {
+      "id": 53,
+      "bbox_m": [
+        4.1252843831691886,
+        0.7562656172150848,
+        5.95632316403518,
+        4.979024100690022,
+        1.5745976336586407,
+        6.720508600311435
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "fuselage",
+      "exposure": "unknown"
+    },
+    {
+      "id": 54,
+      "bbox_m": [
+        25.663892781050897,
+        8.184396909689672,
+        0.2313188687512006,
+        30.723690611490508,
+        10.14248782421,
+        3.611004355655758
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "nacelle",
+      "exposure": "unknown"
+    },
+    {
+      "id": 55,
+      "bbox_m": [
+        40.91837502688086,
+        1.7883113491570817,
+        3.0862396341777796,
+        43.524651778863145,
+        2.661193913088931,
+        4.029307685462695
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "fuselage",
+      "exposure": "unknown"
+    },
+    {
+      "id": 56,
+      "bbox_m": [
+        25.639554631502723,
+        9.63818091052103,
+        0.24143184804256823,
+        30.700712129725407,
+        11.583660139237063,
+        3.6205646090834227
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "nacelle",
+      "exposure": "unknown"
+    },
+    {
+      "id": 57,
+      "bbox_m": [
+        56.890791930156645,
+        0.8620080403210819,
+        6.21117942560398,
+        66.6978549201,
+        10.668000000100001,
+        7.716192250669166
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "horizontal_tail",
+      "exposure": "unknown"
+    },
+    {
+      "id": 58,
+      "bbox_m": [
+        30.2767237999,
+        9.677407619899999,
+        4.335544876866565,
+        30.361712200099998,
+        9.7462695601,
+        4.390108060099999
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "pylon",
+      "exposure": "unknown"
+    },
+    {
+      "id": 59,
+      "bbox_m": [
+        62.199150666546466,
+        0.862008040321096,
+        6.55929874037082,
+        66.7118940270686,
+        10.698344485119364,
+        7.684225477756771
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "horizontal_tail",
+      "exposure": "unknown"
+    },
+    {
+      "id": 60,
+      "bbox_m": [
+        29.72974053311357,
+        9.446415370614023,
+        3.1750848303958965,
+        32.26653318157564,
+        9.568866272639314,
+        3.489919193395076
+      ],
+      "type": "GeomAbs_Plane",
+      "component": "pylon",
+      "exposure": "unknown"
+    },
+    {
+      "id": 61,
+      "bbox_m": [
+        3.5006455045363145,
+        0.03179870530438633,
+        6.145213622514925,
+        4.538578627639095,
+        0.9882641797684805,
+        6.709178503669647
+      ],
+      "type": "GeomAbs_BSplineSurface",
+      "component": "fuselage",
+      "exposure": "unknown"
+    }
+  ],
+  "unresolved": [
+    "Exposure classification and exact STEP/IGES surface-distance comparison",
+    "Original assembly/root airfoil",
+    "Pylon closure/concavity",
+    "Nacelle outlet trim, plane approximation and BOR decision",
+    "Fuselage end closure/seal",
+    "Official wetted-area baseline",
+    "Split body/fairing intersection and native closure; local derivative seeds and pylon edge blending not yet natively verified"
+  ],
+  "reference_sample_counts": {
+    "wing": 3516,
+    "horizontal_tail": 867,
+    "fuselage": 4537,
+    "nacelle": 1326,
+    "pylon": 310,
+    "fairing": 848
+  },
+  "reference_sampling": "OCCT 2 mm linear deflection, 0.15 rad angular; area-weighted UV samples; not certified surface error",
+  "extraction_completed": true,
+  "sparse_design_revision": "20261201",
+  "design_status": "PROVISIONAL",
+  "reference_reused": "Verified original v04 CAD samples and wing/tail designs retained unchanged. Three sparse designs re-extracted from hash-verified STEP.",
+  "fit_sample_counts": {
+    "fuselage": 1033,
+    "nacelle": 276,
+    "pylon": 272,
+    "fairing": 171
+  },
+  "fit_sampling": "Independent seed 1201; held-out reference seed 302",
+  "design_version": "v20261201.1",
+  "reference_partition": "Unchanged v20261201 sampled coordinates and weights, partitioned by CAD Face 10/21 into fairing; remaining fuselage and seal unchanged.",
+  "design_stage": "manual_design_intent",
+  "design_intent_revision": "v20261202.10",
+  "design_intent_manifest_sha256": "ebf69322245a3c73bf7e2cface6ac316b1778f99b713039cc80f0178bd6d7244",
+  "baseline_model_sha256": "8bdb0fe45881e8c5bdce492e833f2e0725b668b6841ac377c428e71c4c5c1a7c",
+  "design_intent_overrides": {
+    "fuselage": {
+      "file": "fuselage.json",
+      "sha256": "d2bd7d2d911304bba387bd660467cc745483cef0186e463683daa051fe0db8b5",
+      "reason": "B12: measured x=63.45 and complete underlying Face 29 x=60.4 sections; fixed mid-height correspondence, local derivative and GetScale compensation; Seal 33 retained in evaluation. B11 trim-only derivative rejected."
+    },
+    "fairing": {
+      "file": "fairing.json",
+      "sha256": "e6671758acb815c51dafa92b044f8854dda32ae76b1de49fb08f38530024f51f",
+      "reason": "F14: measured radial transition ribs at x=22.2 and 40.9, fixed 45 degree landmark and finite buried ends; local side-control updates and GetScale compensation."
+    },
+    "nacelle": {
+      "file": "nacelle.json",
+      "sha256": "5b65ccc2d6a13163d5c14e9b56c264a63429055738784f0f70ca016b003a796a",
+      "reason": "N2: adjust first-interval strengths from CAD midpoint condition, retaining all 14 rings and the internal duct."
+    },
+    "pylon": {
+      "file": "pylon.json",
+      "sha256": "aaf7a48490b85c4079cd19fa9e99de4ab49c0a56b0a3f2e9bd17bdf3f936aa86",
+      "reason": "P28: upper CAD sections at 4.260, 4.320, 4.338, 4.343 m, replacing 4.250, 4.335, 4.360. Unchanged lower geometry and terminal caps. Offline upper dense proxy within sampled tolerance; lower three new sample exceedances and external union remain unresolved."
+    },
+    "wing": {
+      "file": "wing.json",
+      "sha256": "0de0ee2f7e34548cbf81f45e9b6903c4ee643c243c3d5676dd3596243c56c3c5",
+      "reason": "W28: root 3.03 partial trimmed arc and 3.06 CAD section; tip 29.42 CAD rib and ROUND cap span adjustment; 201 point root candidate."
+    }
+  },
+  "design_intent_unchanged": {
+    "horizontal_tail": "keep verified geometry"
+  }
+}

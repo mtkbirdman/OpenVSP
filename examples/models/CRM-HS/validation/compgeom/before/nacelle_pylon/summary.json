@@ -1,0 +1,18 @@
+{
+  "model_sha256": "0ef52733653682891a36b5dace79c2f0ffcd3b0796c902222cf5d3b2b10907a7",
+  "case": "nacelle_pylon",
+  "summary": {
+    "Total_Theo_Area": 321.02215695035204,
+    "Total_Wet_Area": 309.08894866844264,
+    "Total_Theo_Vol": 43.25054131926866,
+    "Total_Wet_Vol": 42.82557783237891,
+    "Num_Meshes": 4,
+    "Num_Degen_Tris_Removed": 0,
+    "Num_Open_Meshes_Removed": 0,
+    "Num_Open_Meshes_Merged": 0,
+    "Meshes_Removed_Names": [],
+    "Meshes_Merged_Names": []
+  },
+  "diagnostic_status": "NO_OPEN_MESH_MODIFICATION_REPORTED",
+  "formal_acceptance": "NOT_VERIFIED"
+}

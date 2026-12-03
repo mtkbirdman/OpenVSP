@@ -9,7 +9,7 @@ import pytest
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tools/crm_hs'))
 from build_model import largest_interval, allocate_sections
-from run_pipeline import reusable, sha256, input_fingerprint, COMPONENTS
+from run_pipeline import sha256, input_fingerprint, COMPONENTS
 from validate_geometry import mesh_shell, classify_exposure
 
 
@@ -72,17 +72,6 @@ def test_closed_tube_does_not_hide_air_passage():
     assert labels.tolist()==['exposed','internal','exposed']
 
 
-def test_reuse_requires_model_samples_and_fingerprint(tmp_path):
-    model=tmp_path/'CRM-HS-candidate.vsp3';model.write_bytes(b'model')
-    samples=tmp_path/'candidate_samples.npz';samples.write_bytes(b'samples')
-    report=dict(component='wing',grid=65,reloaded=True,native_version='3.50.5',components={'wing':{}},input_fingerprint='abc',model=model.name,model_sha256=sha256(model),samples_sha256=sha256(samples))
-    (tmp_path/'candidate.json').write_text(json.dumps(report))
-    assert reusable(tmp_path,'wing','abc',65)
-    assert not reusable(tmp_path,'wing','xyz',65)
-    assert not reusable(tmp_path,'wing','abc',33)
-    samples.write_bytes(b'changed');assert not reusable(tmp_path,'wing','abc',65)
-
-
 def test_fingerprint_covers_component_data(tmp_path):
     for name in ['manifest.json','aircraft.json','reference_samples.npz',*[k+'.json' for k in COMPONENTS]]:
         (tmp_path/name).write_bytes(b'a')
@@ -91,54 +80,22 @@ def test_fingerprint_covers_component_data(tmp_path):
     assert before!=input_fingerprint(tmp_path)
 
 
-def test_pipeline_continues_after_failure_and_reuses_valid_parts(tmp_path,monkeypatch):
+def test_build_pipeline_stops_on_failure_and_omits_cad(tmp_path,monkeypatch):
     import run_pipeline
     sys.path.insert(0,str(ROOT/'tools'))
     import run_native_pytest
-    data=tmp_path/'data';data.mkdir()
-    for name in ['manifest.json','aircraft.json','reference_samples.npz',*[k+'.json' for k in COMPONENTS]]:
-        (data/name).write_bytes(b'a')
-    step=tmp_path/'source.stp';step.write_bytes(b'cad')
-    out=tmp_path/'run'
-    fingerprint=input_fingerprint(data)
     calls=[]
-    fail_fuselage=True
     def execute(command,log_path,timeout,heartbeat,env,cwd):
-        log_path.write_text('mock child process')
-        target=Path(command[command.index('--output')+1])
-        calls.append(target.name)
-        if '--component' in command:
-            key=command[command.index('--component')+1]
-            target.mkdir(parents=True)
-            if key=='fuselage' and fail_fuselage:
-                return 'TIMEOUT',.2,-1
-            model=target/'CRM-HS-candidate.vsp3';model.write_bytes(key.encode())
-            samples=target/'candidate_samples.npz';samples.write_bytes(b'samples')
-            report=dict(component=key,grid=65,reloaded=True,native_version='3.50.5',components={k:{} for k in (COMPONENTS if key=='all' else [key])},input_fingerprint=fingerprint,model=model.name,model_sha256=sha256(model),samples_sha256=sha256(samples))
-            (target/'candidate.json').write_text(json.dumps(report))
-        else:
-            target.mkdir(parents=True)
-            keys=COMPONENTS if target.name=='all' else [target.name]
-            (target/'summary.json').write_text(json.dumps({'components':{k:{'diagnostic_threshold_status':'FAIL','external_diagnostic_threshold_status':'NOT_VERIFIED'} for k in keys}}))
-        return 'PASSED',.1,0
+        calls.append(command);log_path.write_text('mock child process')
+        return ('TIMEOUT',.2,-1) if len(calls)==2 else ('PASSED',.1,0)
     monkeypatch.setattr(run_native_pytest,'execute_command',execute)
-    args=['--data',str(data),'--step',str(step),'--output',str(out),'--cad-python',sys.executable]
-    assert run_pipeline.main(args)==1
-    status=json.loads((out/'run_status.json').read_text())
-    assert status['pipeline_status']=='FAILED'
-    assert status['stages']['build_fuselage']['status']=='TIMEOUT'
-    assert status['stages']['build_pylon']['status']=='PASSED'
-    assert status['stages']['build_all']['status']=='NOT_RUN'
-    fail_fuselage=False
-    assert run_pipeline.main([*args,'--resume'])==0
-    status=json.loads((out/'run_status.json').read_text())
-    assert status['pipeline_status']=='COMPLETED'
-    assert status['formal_acceptance']=='NOT_VERIFIED'
-    assert status['stages']['build_wing']['status']=='REUSED'
-    assert status['stages']['build_fuselage']['status']=='PASSED'
-    assert status['stages']['validate_all']['geometry_diagnostics']['wing']=='FAIL'
-    assert (out/'components/fuselage.previous1').is_dir()
-    assert (out/'run_status.json.previous1').is_file()
+    out=tmp_path/'run'
+    assert run_pipeline.main(['build','--output',str(out)])==1
+    status=json.loads((out/'stage_status.json').read_text())
+    assert status['stages']['build']['status']=='PASSED'
+    assert status['stages']['equalize']['status']=='TIMEOUT'
+    assert status['stages']['verify']['status']=='NOT_RUN'
+    assert all('--step' not in cmd and '--measure-model' not in cmd for cmd in calls)
 
 
 def test_existing_runner_timeout(tmp_path):

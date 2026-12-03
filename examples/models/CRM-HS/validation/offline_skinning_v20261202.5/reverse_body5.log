@@ -1,8 +1,0 @@
-B7_aft59 n 120
-B7_aft59 {'n': 120, 'counts': {np.str_('exposed'): 120}, 'not_internal_stats_mm': [9.907982249105876, 25.368238189047972, 47.57480509580116]}
-F11_front24 n 73
-F11_front24 {'n': 73, 'counts': {np.str_('exposed'): 70, np.str_('junction'): 3}, 'not_internal_stats_mm': [18.557457172564504, 52.73734630751812, 82.3178672481397]}
-B3 n 131
-B3 {'n': 131, 'counts': {np.str_('exposed'): 131}, 'not_internal_stats_mm': [17.763924464362795, 42.047391574650746, 99.67810137425037]}
-F7 n 116
-F7 {'n': 116, 'counts': {np.str_('exposed'): 114, np.str_('junction'): 2}, 'not_internal_stats_mm': [23.33306769618296, 46.9727850009706, 80.0164032503421]}

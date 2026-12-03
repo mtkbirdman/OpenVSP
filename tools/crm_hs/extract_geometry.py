@@ -297,7 +297,7 @@ def main():
         barrel_diameter_m=244*.0254,tail_span_m=float(2*max(bounds[i-1,4] for i in GROUPS['horizontal_tail'])))
     write_json(output/'aircraft.json',aircraft)
     import OCP
-    manifest=dict(schema_version=3,design_version='v20261201.1',status='PARTIAL',source_url=NASA_URL,source_units='inch (OCCT imports mm)',output_units='m',
+    manifest=dict(schema_version=3,design_version='initial_cad_fit',status='PARTIAL',source_url=NASA_URL,source_units='inch (OCCT imports mm)',output_units='m',
         inputs=[dict(role='primary',name=step.name,sha256=STEP_HASH),dict(role='crosscheck',name=iges.name,sha256=IGES_HASH)],
         ocp_version=getattr(OCP,'__version__','unknown'),face_count=len(faces),iges_face_count=len(ig_faces),
         bbox_crosscheck_max_m=float(np.abs(ig_bounds[ig_order]-bounds).max()),

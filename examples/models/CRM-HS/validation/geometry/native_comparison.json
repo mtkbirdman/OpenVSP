@@ -1,0 +1,81 @@
+{
+  "model_sha256": "0ef52733653682891a36b5dace79c2f0ffcd3b0796c902222cf5d3b2b10907a7",
+  "reference_grid_sha256": "83b0b22333d62522c360368520e0ff8fd2d75488954fefdbcc6ba6ab13266052",
+  "criterion_m": 0.0001,
+  "scope": "first native surface; reconstructed side surfaces for body/fairing/nacelle, pylon includes FLAT caps; wing/tail independent source-derived root, side and round-cap grids; no CAD accuracy claim",
+  "components": {
+    "wing": {
+      "xsec_count": 28,
+      "expected_xsec_count": 28,
+      "rms_m": 6.070003993942252e-15,
+      "max_m": 2.930988785010413e-14,
+      "worst_uv": [
+        0.9379310344827586,
+        0.676923076923077
+      ],
+      "n": 19126,
+      "comparison_status": "PASS"
+    },
+    "horizontal_tail": {
+      "xsec_count": 11,
+      "expected_xsec_count": 11,
+      "rms_m": 8.82444888742254e-15,
+      "max_m": 4.281720149348427e-14,
+      "worst_uv": [
+        0.9,
+        0.19230769230769232
+      ],
+      "n": 7991,
+      "comparison_status": "PASS"
+    },
+    "fuselage": {
+      "xsec_count": 16,
+      "expected_xsec_count": 16,
+      "rms_m": 9.83922832243477e-15,
+      "max_m": 8.530675265957777e-14,
+      "worst_uv": [
+        0.9375,
+        0.07692307692307693
+      ],
+      "n": 9956,
+      "comparison_status": "PASS"
+    },
+    "fairing": {
+      "xsec_count": 15,
+      "expected_xsec_count": 15,
+      "rms_m": 5.2146977639933114e-15,
+      "max_m": 4.26650778125287e-14,
+      "worst_uv": [
+        0.41250000000000003,
+        0.17692307692307693
+      ],
+      "n": 9301,
+      "comparison_status": "PASS"
+    },
+    "nacelle": {
+      "xsec_count": 14,
+      "expected_xsec_count": 14,
+      "rms_m": 3.581325033496831e-15,
+      "max_m": 1.432833034877994e-14,
+      "worst_uv": [
+        0.015384615384615385,
+        0.6230769230769231
+      ],
+      "n": 8646,
+      "comparison_status": "PASS"
+    },
+    "pylon": {
+      "xsec_count": 21,
+      "expected_xsec_count": 21,
+      "rms_m": 1.3263390005930956e-14,
+      "max_m": 5.753483791177021e-14,
+      "worst_uv": [
+        0.5,
+        0.8923076923076924
+      ],
+      "n": 14541,
+      "comparison_status": "PASS"
+    }
+  },
+  "formal_acceptance": "NOT_VERIFIED"
+}

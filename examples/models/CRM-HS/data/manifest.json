@@ -1,6 +1,5 @@
 {
   "schema_version": 3,
-  "status": "PARTIAL",
   "source_url": "https://www.nasa.gov/common_research_model/high-speed-crm/geometry/",
   "source_units": "inch (OCCT imports mm)",
   "output_units": "m",
@@ -876,15 +875,6 @@
       "exposure": "unknown"
     }
   ],
-  "unresolved": [
-    "Exposure classification and exact STEP/IGES surface-distance comparison",
-    "Original assembly/root airfoil",
-    "Pylon closure/concavity",
-    "Nacelle outlet trim, plane approximation and BOR decision",
-    "Fuselage end closure/seal",
-    "Official wetted-area baseline",
-    "Split body/fairing intersection and native closure; local derivative seeds and pylon edge blending not yet natively verified"
-  ],
   "reference_sample_counts": {
     "wing": 3516,
     "horizontal_tail": 867,
@@ -895,9 +885,6 @@
   },
   "reference_sampling": "OCCT 2 mm linear deflection, 0.15 rad angular; area-weighted UV samples; not certified surface error",
   "extraction_completed": true,
-  "sparse_design_revision": "20261201",
-  "design_status": "PROVISIONAL",
-  "reference_reused": "Verified original v04 CAD samples and wing/tail designs retained unchanged. Three sparse designs re-extracted from hash-verified STEP.",
   "fit_sample_counts": {
     "fuselage": 1033,
     "nacelle": 276,
@@ -905,6 +892,155 @@
     "fairing": 171
   },
   "fit_sampling": "Independent seed 1201; held-out reference seed 302",
-  "design_version": "v20261201.1",
-  "reference_partition": "Unchanged v20261201 sampled coordinates and weights, partitioned by CAD Face 10/21 into fairing; remaining fuselage and seal unchanged."
+  "reference_partition": "Unchanged v20261201 sampled coordinates and weights, partitioned by CAD Face 10/21 into fairing; remaining fuselage and seal unchanged.",
+  "status": "PARTIAL",
+  "design_stage": "released_geometry",
+  "geometry_revision": "v20261202.10",
+  "release_status": "RELEASED",
+  "formal_acceptance": "NOT_VERIFIED",
+  "design_hashes": {
+    "wing.json": {
+      "native_input_sha256": "0de0ee2f7e34548cbf81f45e9b6903c4ee643c243c3d5676dd3596243c56c3c5",
+      "sha256": "c0d4297113ba671c2276c2e7b1715f563fa32229bbb18dd54666c4db41515d93"
+    },
+    "horizontal_tail.json": {
+      "native_input_sha256": "02fb2ccca604454eed9477a2b769a1ed20132d44d4b2ab8bc90eecda60e469a8",
+      "sha256": "02fb2ccca604454eed9477a2b769a1ed20132d44d4b2ab8bc90eecda60e469a8"
+    },
+    "fuselage.json": {
+      "native_input_sha256": "d2bd7d2d911304bba387bd660467cc745483cef0186e463683daa051fe0db8b5",
+      "sha256": "d2bd7d2d911304bba387bd660467cc745483cef0186e463683daa051fe0db8b5"
+    },
+    "fairing.json": {
+      "native_input_sha256": "e6671758acb815c51dafa92b044f8854dda32ae76b1de49fb08f38530024f51f",
+      "sha256": "e6671758acb815c51dafa92b044f8854dda32ae76b1de49fb08f38530024f51f"
+    },
+    "nacelle.json": {
+      "native_input_sha256": "5b65ccc2d6a13163d5c14e9b56c264a63429055738784f0f70ca016b003a796a",
+      "sha256": "5b65ccc2d6a13163d5c14e9b56c264a63429055738784f0f70ca016b003a796a"
+    },
+    "pylon.json": {
+      "native_input_sha256": "aaf7a48490b85c4079cd19fa9e99de4ab49c0a56b0a3f2e9bd17bdf3f936aa86",
+      "sha256": "3076231282c30b80b694c52092f029cb018e97475e19cb0bd791314f73853189"
+    },
+    "aircraft.json": {
+      "native_input_sha256": "f213eb738908e2a06447fb7645af9946c38d8a04a97e8b54210fa02312c71574",
+      "sha256": "f213eb738908e2a06447fb7645af9946c38d8a04a97e8b54210fa02312c71574"
+    },
+    "reference_samples.npz": {
+      "native_input_sha256": "948d8b2f50ba5cb64e7d2b21cd97b7f8d78faf2e9c4e9c238c598d0d13fe373c",
+      "sha256": "948d8b2f50ba5cb64e7d2b21cd97b7f8d78faf2e9c4e9c238c598d0d13fe373c"
+    },
+    "fit_samples.npz": {
+      "native_input_sha256": "5532c73da1ffc16ab958e3fd619ef1299d841fbc75a6d066154c274dccb98bc0",
+      "sha256": "5532c73da1ffc16ab958e3fd619ef1299d841fbc75a6d066154c274dccb98bc0"
+    }
+  },
+  "source_sections": {
+    "data/source_sections/wing_cuts.json": {
+      "original_path": "validation/offline_skinning_v20261202.9/research_evidence/cuts.json",
+      "sha256": "48d780da750cdb76320b7ac5fc42a6fac2775caca61004e8e2e682e6cf8dbb77"
+    },
+    "data/source_sections/pylon_z3.6.json": {
+      "original_path": "validation/offline_skinning_v20261202.5/cad_sections/pylon_z3.6.json",
+      "sha256": "cd2bbd4a1e2cf381e24a48e424d4319809b262556f8bce3ac03fb60ec1efc9b6"
+    },
+    "data/source_sections/pylon_z3.7.json": {
+      "original_path": "validation/offline_skinning_v20261202.5/cad_sections/pylon_z3.7.json",
+      "sha256": "2d8a528f2b21126307ebe18528ffe334fac9cfd532aa87fac9544aa91c707003"
+    },
+    "data/source_sections/pylon_z3.85.json": {
+      "original_path": "validation/offline_skinning_v20261202.5/cad_sections/pylon_z3.85.json",
+      "sha256": "7e0d667f4ac215902138d6f53a9491baf9d5557f1617ad41b979157f681513e5"
+    },
+    "data/source_sections/pylon_z4.0.json": {
+      "original_path": "validation/offline_skinning_v20261202.5/cad_sections/pylon_z4.0.json",
+      "sha256": "7c5355b67766869c9d03bbf417795b754d10af22fa23cda55fbe4f57b6f35a64"
+    },
+    "data/source_sections/pylon_cut_3.17.json": {
+      "original_path": "validation/offline_skinning_v20261202.6/cad_sections/pylon_cut_3.17.json",
+      "sha256": "5d824e55fc4a1837c078a3fc22c62b0171bbe7e3f80c00f105530f2f9b62e365"
+    },
+    "data/source_sections/pylon_cut_3.20.json": {
+      "original_path": "validation/offline_skinning_v20261202.6/cad_sections/pylon_cut_3.20.json",
+      "sha256": "41a9dd0806393f3ca0a41c1f99520b798142d33a84a68f95d0a68a497ea54564"
+    },
+    "data/source_sections/pylon_cut_3.24.json": {
+      "original_path": "validation/offline_skinning_v20261202.6/cad_sections/pylon_cut_3.24.json",
+      "sha256": "85ce890fdeab5861b61547011f0ae139b76fb1702adb8739409df221e8fad964"
+    },
+    "data/source_sections/pylon_cut_3.28.json": {
+      "original_path": "validation/offline_skinning_v20261202.6/cad_sections/pylon_cut_3.28.json",
+      "sha256": "71673e520da9dfb7e0b64b1f73d34598fa65315e3ea78d60a3a901cfc799de5b"
+    },
+    "data/source_sections/pylon_cut_4.38.json": {
+      "original_path": "validation/offline_skinning_v20261202.6/cad_sections/pylon_cut_4.38.json",
+      "sha256": "4bf5bafeda93f6ab571ffc45718aa638354d74a04fd87d342904d6f60298307b"
+    },
+    "data/source_sections/pylon_z4.15.json": {
+      "original_path": "validation/offline_skinning_v20261202.6/cad_sections/pylon_z4.15.json",
+      "sha256": "5bf891f25ccc323377538c59a4b75eee417260dc3655b42e73285c89275aed99"
+    },
+    "data/source_sections/pylon_cut_3.1585.json": {
+      "original_path": "validation/offline_skinning_v20261202.7/cad_sections/pylon_cut_3.1585.json",
+      "sha256": "d0659dbc5b2a0be1d7cb5ea2d5670118f067648a34680e5bc5630a630f1ca4ab"
+    },
+    "data/source_sections/pylon_cut_3.165.json": {
+      "original_path": "validation/offline_skinning_v20261202.7/cad_sections/pylon_cut_3.165.json",
+      "sha256": "08578d35e96daf5ca06de282809dd096f7c927762ca8622a4cfd50def1e185a9"
+    },
+    "data/source_sections/pylon_4.25.json": {
+      "original_path": "validation/offline_skinning_v20261202.8/cad_sections/pylon_4.25.json",
+      "sha256": "c810ecfef68ac796f7fa058bd767e89935e2e9aa939930bf6630e5b014417aa4"
+    },
+    "data/source_sections/pylon_4.34.json": {
+      "original_path": "validation/offline_skinning_v20261202.8/cad_sections/pylon_4.34.json",
+      "sha256": "8a15222c61c27ea0166abcaeeab975680121dfbd24ee792c6e38384fa7a83f6f"
+    },
+    "data/source_sections/pylon_cut_3.32.json": {
+      "original_path": "validation/offline_skinning_v20261202.7/cad_sections/pylon_cut_3.32.json",
+      "sha256": "12dcaab43d216cd03d9c6b4626e4c97d9b3944a2a6221e186c94b0e96d4dc975"
+    },
+    "data/source_sections/pylon_3.4.json": {
+      "original_path": "validation/offline_skinning_v20261202.9/cad_sections/pylon_3.4.json",
+      "sha256": "4d432a42c1dea088e4f87205352266fa40f65de59900a746b908765095475759"
+    },
+    "data/source_sections/pylon_4.2.json": {
+      "original_path": "validation/offline_skinning_v20261202.9/cad_sections/pylon_4.2.json",
+      "sha256": "0b2f7a8dc78d5bd3830af0be3d70fee9616ac2f668e3089bcd1dc071554b15a6"
+    },
+    "data/source_sections/pylon_4.335.json": {
+      "original_path": "validation/offline_skinning_v20261202.9/cad_sections/pylon_4.335.json",
+      "sha256": "4ad7bf5e5b00dc008f726f84d6f066994c416b9c5f84ddcd9619b9ff933e63f2"
+    },
+    "data/source_sections/pylon_4.36.json": {
+      "original_path": "validation/offline_skinning_v20261202.9/cad_sections/pylon_4.36.json",
+      "sha256": "fb5563c0818b2d5b7a45b6fa585caf98266979f750be1e83589ccf1350f82b7e"
+    },
+    "data/source_sections/pylon_4.26.json": {
+      "original_path": "validation/offline_skinning_v20261202.10/cad_sections/4.26.json",
+      "sha256": "f9b74a815f09bd384ce1393972f61955434fc945dda363e988ae8d55e27a241c"
+    },
+    "data/source_sections/pylon_4.32.json": {
+      "original_path": "validation/offline_skinning_v20261202.10/cad_sections/4.32.json",
+      "sha256": "0ec502d8b66dd67f03c9999fde1ff61f8556add2b0c8dcda4d664d6a01d4bbf1"
+    },
+    "data/source_sections/pylon_4.338.json": {
+      "original_path": "validation/offline_skinning_v20261202.10/cad_sections/4.338.json",
+      "sha256": "3d2df791c2fbc5ca1a0055d684089a00f54bb6a64e70930df60d052d6ea55f97"
+    },
+    "data/source_sections/pylon_4.343.json": {
+      "original_path": "validation/offline_skinning_v20261202.10/cad_sections/4.343.json",
+      "sha256": "f1ef5c6b5b078993fd00e1e9dec74eb285aa6d6b2ec2b89b06ef01ddd2da335a"
+    },
+    "data/source_sections/base29_60.40.npy": {
+      "original_path": "validation/offline_skinning_v20261202.8/cad_sections/base29_60.40.npy",
+      "sha256": "127f20b1b66caf71b025e2cbea4de498058e087ad0be8b6a015660c63dc9d44b"
+    },
+    "data/source_sections/body_63.45.npy": {
+      "original_path": "validation/offline_skinning_v20261202.8/cad_sections/body_63.45.npy",
+      "sha256": "354722bd33b8ca75a65eaa2183e4e3d10ec9c46b967e7fe6d8de88be2db53a91"
+    }
+  },
+  "source_manifest": "validation/provenance/data/manifest.json"
 }

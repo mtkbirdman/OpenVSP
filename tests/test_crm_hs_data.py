@@ -88,19 +88,10 @@ def test_nacelle_ring_coverage():
     assert part['axis_fit']['status']=='SCREEN_ONLY'
 
 
-def test_sparse_design_and_independent_fitting_data():
-    body=json.loads((DATA/'fuselage.json').read_text())['sections']
-    assert len(body)==9 and sum(s['type']=='FILE_FUSE' for s in body)<len(body)/2
-    fairing=json.loads((DATA/'fairing.json').read_text())['sections'];assert len(fairing)==5
-    assert body[-1]['type']=='ELLIPSE' and body[-1]['height_m']==pytest.approx(1.230625,abs=1e-5)
-    assert body[-1]['width_m']==pytest.approx(.001)
-    barrel=[s for s in body if s['type']=='CIRCLE']
-    assert len(barrel)==2
-    assert all(s['width_m']==pytest.approx(6.1976) and s['skinning']['symmetry']=='ALL' for s in barrel)
-    pylon=json.loads((DATA/'pylon.json').read_text())
-    assert len(pylon['sections'])==6
-    assert max(s['width_m'] for s in pylon['sections'])<.86
-    assert len(pylon['source_curves'])==5
+def test_final_design_and_independent_fitting_data():
+    counts={'wing':28,'horizontal_tail':11,'fuselage':16,'fairing':15,'nacelle':14,'pylon':21}
+    for key,count in counts.items():
+        assert len(json.loads((DATA/(key+'.json')).read_text())['sections'])==count
     with np.load(DATA/'fit_samples.npz') as fit,np.load(DATA/'reference_samples.npz') as ref:
         for k in ('fuselage','nacelle','pylon','fairing'):
             p=fit[k+'_points'];q=ref[k+'_points']
@@ -140,9 +131,9 @@ def test_file_fuse_quadrants_and_tail():
     for key in ('fuselage','fairing'):
         for s in json.loads((DATA/(key+'.json')).read_text())['sections']:
             if s['type']=='FILE_FUSE':
-                r=np.array(s['points_2d_m']);assert len(r)==64
-                np.testing.assert_allclose(r,r[(32-np.arange(64))%64]*[-1,1],atol=1e-12)
-                assert r[16,0]==pytest.approx(0) and r[48,0]==pytest.approx(0)
+                r=np.array(s['points_2d_m']);n=len(r);assert n%4==0
+                np.testing.assert_allclose(r,r[(n//2-np.arange(n))%n]*[-1,1],atol=1e-12)
+                assert r[n//4,0]==pytest.approx(0) and r[3*n//4,0]==pytest.approx(0)
 
 
 def test_angle_branch_and_stack_end_scale():

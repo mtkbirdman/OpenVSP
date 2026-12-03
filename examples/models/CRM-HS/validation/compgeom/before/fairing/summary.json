@@ -1,0 +1,18 @@
+{
+  "model_sha256": "0ef52733653682891a36b5dace79c2f0ffcd3b0796c902222cf5d3b2b10907a7",
+  "case": "fairing",
+  "summary": {
+    "Total_Theo_Area": 486.15197861632686,
+    "Total_Wet_Area": 486.15197861632686,
+    "Total_Theo_Vol": 677.7734999526273,
+    "Total_Wet_Vol": 677.7734999526273,
+    "Num_Meshes": 1,
+    "Num_Degen_Tris_Removed": 0,
+    "Num_Open_Meshes_Removed": 0,
+    "Num_Open_Meshes_Merged": 0,
+    "Meshes_Removed_Names": [],
+    "Meshes_Merged_Names": []
+  },
+  "diagnostic_status": "NO_OPEN_MESH_MODIFICATION_REPORTED",
+  "formal_acceptance": "NOT_VERIFIED"
+}

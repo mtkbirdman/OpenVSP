@@ -1,0 +1,6 @@
+wing {'count': 19126, 'max_m': 0.0, 'status': 'PASS'}
+horizontal_tail {'count': 7991, 'max_m': 0.0, 'status': 'PASS'}
+fuselage {'count': 9956, 'max_m': 0.0, 'status': 'PASS'}
+fairing {'count': 9301, 'max_m': 0.0, 'status': 'PASS'}
+nacelle {'count': 8646, 'max_m': 0.0, 'status': 'PASS'}
+pylon {'count': 14541, 'max_m': 0.0, 'status': 'PASS'}

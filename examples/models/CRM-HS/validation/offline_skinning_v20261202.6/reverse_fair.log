@@ -1,2 +1,0 @@
-shells [('wing', True), ('tail', True), ('nacelle', True)]
-F14_both {'n': 77, 'counts': {np.str_('exposed'): 75, np.str_('junction'): 2}, 'not_internal_stats_mm': [8.290928405934599, 20.154089553415474, 38.6474194434068], 'exposed_stats_mm': [6.057267417950916, 17.013272956805906, 22.48706651694355], 'junction_stats_mm': [35.64515662854441, 38.6474194434068, 38.6474194434068]}

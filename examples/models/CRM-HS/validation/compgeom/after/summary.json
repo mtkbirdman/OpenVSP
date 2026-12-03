@@ -1,0 +1,202 @@
+{
+  "model_sha256": "ae257de6cc6d8967b919da7902a737fe90fefea7cf6c399268f0057a16f80e6d",
+  "cases": {
+    "wing": {
+      "Total_Theo_Area": 853.6844263687868,
+      "Total_Wet_Area": 853.6844263687868,
+      "Total_Theo_Vol": 274.11847696403703,
+      "Total_Wet_Vol": 274.11847696403703,
+      "Num_Meshes": 1,
+      "Num_Degen_Tris_Removed": 0,
+      "Num_Open_Meshes_Removed": 0,
+      "Num_Open_Meshes_Merged": 1,
+      "Meshes_Removed_Names": [],
+      "Meshes_Merged_Names": [
+        "Main Wing"
+      ]
+    },
+    "horizontal_tail": {
+      "Total_Theo_Area": 192.1399345322663,
+      "Total_Wet_Area": 192.1399345322663,
+      "Total_Theo_Vol": 27.875982865796043,
+      "Total_Wet_Vol": 27.875982865796043,
+      "Num_Meshes": 1,
+      "Num_Degen_Tris_Removed": 0,
+      "Num_Open_Meshes_Removed": 0,
+      "Num_Open_Meshes_Merged": 1,
+      "Meshes_Removed_Names": [],
+      "Meshes_Merged_Names": [
+        "Horizontal Tail"
+      ]
+    },
+    "fuselage": {
+      "Total_Theo_Area": 1056.9923887764326,
+      "Total_Wet_Area": 1056.9923887764326,
+      "Total_Theo_Vol": 1495.3370058160679,
+      "Total_Wet_Vol": 1495.3370058160679,
+      "Num_Meshes": 1,
+      "Num_Degen_Tris_Removed": 0,
+      "Num_Open_Meshes_Removed": 0,
+      "Num_Open_Meshes_Merged": 0,
+      "Meshes_Removed_Names": [],
+      "Meshes_Merged_Names": []
+    },
+    "fairing": {
+      "Total_Theo_Area": 485.29293258691575,
+      "Total_Wet_Area": 485.29293258691575,
+      "Total_Theo_Vol": 675.6022395297151,
+      "Total_Wet_Vol": 675.6022395297151,
+      "Num_Meshes": 1,
+      "Num_Degen_Tris_Removed": 0,
+      "Num_Open_Meshes_Removed": 0,
+      "Num_Open_Meshes_Merged": 0,
+      "Meshes_Removed_Names": [],
+      "Meshes_Merged_Names": []
+    },
+    "nacelle": {
+      "Total_Theo_Area": 263.1833330597972,
+      "Total_Wet_Area": 263.1833330597972,
+      "Total_Theo_Vol": 33.52633551506349,
+      "Total_Wet_Vol": 33.52633551506349,
+      "Num_Meshes": 2,
+      "Num_Degen_Tris_Removed": 0,
+      "Num_Open_Meshes_Removed": 0,
+      "Num_Open_Meshes_Merged": 0,
+      "Meshes_Removed_Names": [],
+      "Meshes_Merged_Names": []
+    },
+    "pylon": {
+      "Total_Theo_Area": 57.236060984989734,
+      "Total_Wet_Area": 57.236060984989734,
+      "Total_Theo_Vol": 9.16769192284921,
+      "Total_Wet_Vol": 9.16769192284921,
+      "Num_Meshes": 2,
+      "Num_Degen_Tris_Removed": 0,
+      "Num_Open_Meshes_Removed": 0,
+      "Num_Open_Meshes_Merged": 0,
+      "Meshes_Removed_Names": [],
+      "Meshes_Merged_Names": []
+    },
+    "body": {
+      "Total_Theo_Area": 1542.2853213633484,
+      "Total_Wet_Area": 1090.659075477415,
+      "Total_Theo_Vol": 2170.939245345783,
+      "Total_Wet_Vol": 1569.7239321759537,
+      "Num_Meshes": 2,
+      "Num_Degen_Tris_Removed": 0,
+      "Num_Open_Meshes_Removed": 0,
+      "Num_Open_Meshes_Merged": 0,
+      "Meshes_Removed_Names": [],
+      "Meshes_Merged_Names": []
+    },
+    "wing_pylon": {
+      "Total_Theo_Area": 910.9204873537766,
+      "Total_Wet_Area": 893.2223155366785,
+      "Total_Theo_Vol": 283.28616888688856,
+      "Total_Wet_Vol": 281.85388492359556,
+      "Num_Meshes": 3,
+      "Num_Degen_Tris_Removed": 0,
+      "Num_Open_Meshes_Removed": 0,
+      "Num_Open_Meshes_Merged": 1,
+      "Meshes_Removed_Names": [],
+      "Meshes_Merged_Names": [
+        "Main Wing"
+      ]
+    },
+    "nacelle_pylon": {
+      "Total_Theo_Area": 320.41939404478694,
+      "Total_Wet_Area": 309.1043604982249,
+      "Total_Theo_Vol": 42.6940274379132,
+      "Total_Wet_Vol": 42.311280144453306,
+      "Num_Meshes": 4,
+      "Num_Degen_Tris_Removed": 0,
+      "Num_Open_Meshes_Removed": 0,
+      "Num_Open_Meshes_Merged": 0,
+      "Meshes_Removed_Names": [],
+      "Meshes_Merged_Names": []
+    },
+    "all": {
+      "Total_Theo_Area": 2908.52907630919,
+      "Total_Wet_Area": 2198.3506535744687,
+      "Total_Theo_Vol": 2515.627732613505,
+      "Total_Wet_Vol": 1809.6863949672354,
+      "Num_Meshes": 8,
+      "Num_Degen_Tris_Removed": 0,
+      "Num_Open_Meshes_Removed": 0,
+      "Num_Open_Meshes_Merged": 2,
+      "Meshes_Removed_Names": [],
+      "Meshes_Merged_Names": [
+        "Main Wing",
+        "Horizontal Tail"
+      ]
+    }
+  },
+  "differences_from_dense": {
+    "wing": {
+      "Total_Theo_Area": -0.8784442789178684,
+      "Total_Wet_Area": -0.8784442789178684,
+      "Total_Theo_Vol": -1.850566356695822,
+      "Total_Wet_Vol": -1.850566356695822
+    },
+    "horizontal_tail": {
+      "Total_Theo_Area": -0.3399563252180542,
+      "Total_Wet_Area": -0.3399563252180542,
+      "Total_Theo_Vol": -0.30998741282334663,
+      "Total_Wet_Vol": -0.30998741282334663
+    },
+    "fuselage": {
+      "Total_Theo_Area": -0.06861239958971055,
+      "Total_Wet_Area": -0.06861239958971055,
+      "Total_Theo_Vol": -0.6064895033914581,
+      "Total_Wet_Vol": -0.6064895033914581
+    },
+    "fairing": {
+      "Total_Theo_Area": -0.859046029411104,
+      "Total_Wet_Area": -0.859046029411104,
+      "Total_Theo_Vol": -2.1712604229121553,
+      "Total_Wet_Vol": -2.1712604229121553
+    },
+    "nacelle": {
+      "Total_Theo_Area": -0.930527450550926,
+      "Total_Wet_Area": -0.930527450550926,
+      "Total_Theo_Vol": -0.4679426917756686,
+      "Total_Wet_Vol": -0.4679426917756686
+    },
+    "pylon": {
+      "Total_Theo_Area": 0.32776454498574026,
+      "Total_Wet_Area": 0.32776454498574026,
+      "Total_Theo_Vol": -0.08857118958480648,
+      "Total_Wet_Vol": -0.08857118958480648
+    },
+    "body": {
+      "Total_Theo_Area": -0.9276584290005303,
+      "Total_Wet_Area": -0.4143232752892345,
+      "Total_Theo_Vol": -2.7777499263038408,
+      "Total_Wet_Vol": -1.233722213086594
+    },
+    "wing_pylon": {
+      "Total_Theo_Area": -0.5506797339319291,
+      "Total_Wet_Area": -0.6358486539654677,
+      "Total_Theo_Vol": -1.9391375462813585,
+      "Total_Wet_Vol": -1.9075497670987147
+    },
+    "nacelle_pylon": {
+      "Total_Theo_Area": -0.6027629055651005,
+      "Total_Wet_Area": 0.015411829782237874,
+      "Total_Theo_Vol": -0.556513881355464,
+      "Total_Wet_Vol": -0.5142976879256054
+    },
+    "all": {
+      "Total_Theo_Area": -2.748821938702349,
+      "Total_Wet_Area": -0.3813803149164414,
+      "Total_Theo_Vol": -5.494817577261074,
+      "Total_Wet_Vol": -3.036397733357262
+    }
+  },
+  "overlap_proxies_m3": {
+    "body": 601.2153131698294,
+    "wing_pylon": 1.432283963290672,
+    "nacelle_pylon": 0.3827472934593885
+  },
+  "formal_acceptance": "NOT_VERIFIED"
+}

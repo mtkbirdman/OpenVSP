@@ -369,10 +369,6 @@ Fineの偽可視Ring 0はAz 91.113970934〜95.098652048 deg、El 87.049967739〜
 再現: `VSPAERO_BINARY` を設定し `python -m pytest -q -m native_solver`。オフラインは `python -m pytest -q`。APIを導入した環境では既存 `native_vspaero` / `native_openvsp` を別途実行すること。今回の変更は全仕様の完遂ではなく、実測可能だった機能の実装・検証を優先した部分リリース。公式ViewerおよびAPIの受入条件は未完了であり、地面効果CLIは限定検証済みの実験的対応とする。
 
 
-## CRM-HS 形状生成の実装スナップショット（2026-11-30）
-
-公式STEP/IGESの読込み、5部品断面抽出、独立評価点生成を実施。既存を含む標準オフラインpytestは96件PASS、24件除外。OpenVSP 3.50.5ネイティブ環境なしのため、新モデル生成・全機形状・解析の合格判定は未実施。旧モデルは保持。詳細・ログは [CRM-HS検証記録](../examples/models/CRM-HS/validation/README.md)。
-
 ## v20261130.2 定常Group後流力の反復混入補正
 
 基準: 添付 `OpenVSP-main_v20261130.1.zip`（SHA256 `7bdbce135ba31c0933ae41812c62ee84aa02d0eb17b572a25f4a0b398c3b9321`）。CRM-HS関連ファイルを全て保全。Windows診断の対象は旧v20261130.0（Git HEAD `a24e233a1e6bbf393abbd4a1513ae5175dc13137`）。今回の製品版をWindowsで再実行した結果ではない。
@@ -398,24 +394,6 @@ Fineの偽可視Ring 0はAz 91.113970934〜95.098652048 deg、El 87.049967739〜
 数値ゲートは有限精度出力からの復元に関する保守的な制約であり、物理モデルの精度保証ではない。旧版における粘性力の非再現性やアクセス違反を補正したものではない。ユーザー環境のWindows改修版ネイティブ再実行、OpenVSP APIによるG103A自由Wake OFF/ON（AoA=2/4°）、公式Viewer、Notebook全セル実行は未実施。API試験は追加済みだがOpenVSP APIが作成環境にないため実行していない。Mode・超音速・VSP3地面効果・非定常・推進系等の制約は維持。準備済み地面効果は実験的対応のまま。
 
 既存Mixed回帰（`test_component_sweep_native`, `test_component_sweep_additional_outputs`, `test_component_sweep_ground_height`）: 3 passed, 8 deselected, 28 warnings, 262.25秒。3試験の実行開始後、初回H1判定の丸め余裕の厳密化、補正メタデータ読込検査等を追加した。最終オフライン141件および新規ネイティブ8件を再実行したが、既存Mixed3件の最終コードでの一括再実行は行っていない。既存MixedはWakeIters=1であり初期化漏れ補正を必要としない条件。Windowsでの既存独立実行間比較が将来も安定することを保証しない。
-
-## CRM-HS v20261130.3 — 断面確保・独立生成・検証改訂
-
-基準は `OpenVSP-main_v20261130.2.zip`。旧版Windows診断で主翼生成・保存は成功、全機胴体生成は手動中断。C++断面挿入の動作に合わせた仮断面配置、部品別プロセス、保存・再開、タイムアウト、分類別誤差評価を実装した。原本CAD、抽出データ、正式モデル、汎用API、Wake Correctionは保持。
-
-| 検証 | 実績 |
-|---|---|
-| 標準オフラインpytest | 150 passed, 38 deselected (14.53秒) |
-| 断面確保（模擬API） | 95 FUSELAGE / 106 STACK：重複なし |
-| 露出分類（合成閉殻・開殻・穴のある閉殻） | PASS |
-| パイプライン失敗継続・再開・入力指紋 | PASS（模擬ビルド） |
-| 子プロセスタイムアウト | PASS（非ネイティブの実プロセス） |
-| 旧主翼誤差再集計 | 旧summaryと一致。新モデルの生成結果ではない |
-| 新版OpenVSPネイティブ形状・計算時間・統合 | NOT_RUN |
-| 厳密なOML分類・局所形状・解析適合性 | NOT_VERIFIED / NOT_RUN |
-
-証拠・手順は [CRM-HS検証記録](../examples/models/CRM-HS/validation/README.md) と [実装仕様](CRM_HS.md) を参照。全機受入はNOT_VERIFIED。
-
 
 ## v20261130.2 Windows最終統合検証
 
@@ -541,19 +519,6 @@ QuadTree等の追加出力制約の適正化、後流荷重の数理補正、純
 
 基準 `OpenVSP-main_v20261130.3.zip`（SHA256 `1be93eb432d4260e54cde9bc161d02a13193990cd2ff5902acc7f70b602d9afc`）。本版 v20261130.4 は README.md、docs/component_forces.md、docs/VERIFICATION.md のみを更新する。全219ファイルを保持し、他216ファイル（Python、テスト、fixture、CRM-HS関連を含む）はバイト一致を確認した。Pythonパッケージ版は `2026.11.30.2` を維持する（ZIPは文書の配布リビジョン）。既存検証記録は履歴として保持する。文書変更のため新規pytest・ネイティブ解析を実施せず、新たな実行合格を主張しない。配布時にZIPの完全性、ファイル差分、更新箇所の相対リンクを検査した。
 
-### CRM-HS 少数断面再構築（v20261201、基準 v20261130.4）
-
-- CADの実ファイルから胴体13、ナセル14（閉鎖用1複製）、パイロン6断面の初期設計を再生成。公式CADハッシュ照合済み。旧断面生成方式を廃止、主翼・水平尾翼・旧VSP3は維持。
-- オフライン回帰: **153 passed, 40 deselected in 15.02s**。独立フィットデータ、GeneralFuse近似、パイロン翼型の単調性・厚さ、断面ループ面積計算を確認。実行結果・比較図は `examples/models/CRM-HS/validation/` を参照。
-- ネイティブ OpenVSP は環境に存在しないため、実際の新VSP3生成、形状公差・計算時間・C1/C2/符号のネイティブ較正・限定的フィッティング・全機統合は NOT_RUN。正式受入 NOT_VERIFIED。
-
-
-### CRM-HS 局所形状修正（v20261201.1、基準 v20261201）
-
-- STEP/IGESの固定SHA256照合、STEPから基本胴体9・独立Fairing 5・ナセル14・パイロン6断面の再抽出実施。旧参照点/fit点の配列一致（Face 10/21の分割のみ）、主翼・尾翼のJSONバイト一致を検査した。
-- オフライン回帰 **157 passed, 41 deselected in 12.42s**。テストログ、設計断面図、旧版ネイティブ基準値は `examples/models/CRM-HS/validation/` を参照。
-- 新版のネイティブ生成、曲面微分、精度、処理時間、6 Geom統合、接合、解析適合性はNOT_RUN。正式受入NOT_VERIFIED。
-
 ## v20261201.2 多点From Point（Python実装・オフライン検証）
 
 基準ZIP: `OpenVSP-main_v20261201.1.zip`、SHA-256 `3adc6a7b03ce4302341befe4d76cb3de431b4c767ad6032d2dc747c0f5ab6327`、232ファイル。Git HEADはZIPに履歴がなく未確認。変更対象はAnalysisVisibility.py、Visibility Notebook、README、モデルREADME、THEORY、DEVELOPMENT、VERIFICATION、pyproject.tomlの8ファイルと、新規tests/test_visibility.py。既存VSP3・CRM-HS・他の解析コードをバイト同一で保持する。C++は変更しない。
@@ -573,43 +538,13 @@ QuadTree等の追加出力制約の適正化、後流荷重の数理補正、純
 
 OpenVSP 3.50.5ネイティブAPIは作成環境に存在しない。WindowsのStraightDuct-64（16/32/64の先頭部分比較）、Nacelle-64、Engine-4の選択実行テストを収録したが未実行。ネイティブの長時間メモリ安定性、オフセット感度、全機モデルの計算時間、等値線の位置精度、実機の保存・再開は未検証。既存単一点の極付近偽可視領域の制約を引き継ぐ。Look AtのExperimental警告は維持。収束指標と理論値の許容値は暫定であり、実機合格を主張しない。
 
-### v20261202.1
-
-自動CAD seedを固定し、設計意図の別ファイルから新規入力を生成。ハッシュ・不変性・CRLF・局所微分・有限端部・左右対称入力・代替投影の未解決点・ファイル置換リトライをオフライン試験。ネイティブ実曲面と接合線の正式評価は未実施。
-
 ## v20261202.2 統合・再実装検証
 
 - 基準: `OpenVSP-main_v20261201.2.zip`（SHA256 `25d7bc6c8320f5ce98cede950093781502bb55f3d9a1d8f317427adc810b8aff`）。移植元: `OpenVSP-main_v20261202.1.zip`（SHA256 `6bb3c390ba90311a9f07e464157cf4c888c8b7fe0229cfd88b89ae162f2ba124`）。共通祖先 v20261201.1 からの三者差分で統合した。READMEの両変更とVERIFICATIONの両追記を保持した。
 - v20261201.2 の多点From Point関連コード・Notebook・テスト・THEORY・DEVELOPMENT・モデルREADMEはバイト一致。CRM-HS の初期データと調整値、前回の設計根拠および設計リビジョン v20261202.1 は保持。パッケージ版のみ `2026.12.2.2` に更新。既存VSP3・C++は変更なし。
-- Linux/Python 3.13.5: `PYTHONPATH=src MPLBACKEND=Agg python -m pytest -q` → **184 passed, 47 deselected in 27.97s**。ログ `examples/models/CRM-HS/validation/pytest_v20261202.2.txt`。Design Intent適用CLIの実行、seed/overrideハッシュ照合、build_model/run_pipelineのヘルプから反復最適化引数の削除を確認した。
+- Linux/Python 3.13.5: `PYTHONPATH=src MPLBACKEND=Agg python -m pytest -q` → **184 passed, 47 deselected in 27.97s**。当時の試験ログはGit履歴を参照。Design Intent適用CLIの実行、seed/overrideハッシュ照合、build_model/run_pipelineのヘルプから反復最適化引数の削除を確認した。
 - 本版は統合リリースであり、新たなCAD抽出・設計値の変更はない。ネイティブOpenVSPが存在しないため、調整後VSP3生成、外部曲面精度・接合・解析適合性、多点From Pointのネイティブ精度・安定性は未検証。正式受入はNOT_VERIFIED。過去の実測・試験記録は当時の結果として保持する。
 
-### v20261202.3
+## CRM-HS完成形状
 
-- ソース準拠の独立曲面再構成: 後胴1834点、旧Fairing8515点、Nacelle6550点でネイティブ保存座標との最大差は2.17e-13 m以下。公式OpenVSPソース無変更、Code-Eli/Eigenを使用。研究コードは既存ネイティブパイプラインから独立。
-- 7断面のRightランドマーク固定と、実測28/34 mを追加した9断面案を明示的に比較。選択した9断面案のCAD評価点→三角形近似面距離RMS27.664 mm、細分化27.630 mm。単純な角度変更案は悪化し棄却。正式曲面精度は未合格。全機外部CSG・Cap・ネイティブVSP3・解析適合性は未検証。
-- 記録: `examples/models/CRM-HS/validation/offline_skinning_v20261202.3/results.json` と `execution.log`。全既存の自動フィッティング入力データ・正式VSP3・多点From Point等の汎用機能は保持。
-- 統合後オフライン回帰試験: 184 passed, 47 deselected (24.43 s)。ネイティブマーカーは未実施。
-
-
-## v20261202.4 — C0曲面再構成とDesign Intent候補
-
-基本胴体11断面、独立Fairing9断面、ナセル14断面（全機77断面）。従来の自動フィッティング入力を維持し、明示的なDesign Intentだけを更新。ナセルのソース準拠曲面距離は暫定基準内、胴体とFairingは未達。パイロンは変更なし。研究記録は `examples/models/CRM-HS/validation/offline_skinning_v20261202.4/README.md`。正式受入はNOT_VERIFIED。
-
-
-## v20261202.5 — Design Intent 追加検討
-
-基本胴体13、独立Fairing13、ナセル14（N2維持）、パイロン9断面、全機86断面。元のCAD自動フィッティングデータを変更せず、手動調整を更新。パイロンのBlending OFF・既定FILE_AIRFOIL側面のソース準拠再構成を追加した。Capsと厳密な全機交差は未検証。詳細は `examples/models/CRM-HS/validation/offline_skinning_v20261202.5/README.md`。正式受入はNOT_VERIFIED。旧版のPowerShellハッシュ照合はそのまま使用不可。
-
-
-## v20261202.6 — Design Intent 追加検討
-
-基本胴体14、独立Fairing15、ナセル14（N2維持）、パイロン13断面、全機93断面/6 Geom。B8/F14/P14を次回ネイティブ検証候補とする。自動フィッティングの初期データは不変。旧版と同じソース準拠側面再構成による順方向RMSは胴体7.949、Fairing6.402、パイロン6.677 mm。限定逆方向は7.953/8.291/37.554 mm、パイロンの露出点のみ6.967 mm（接合点を除外した正式合格ではない）。新規ネイティブ生成、キャップ、厳密な交差・解析適合性は未検証。詳細は `examples/models/CRM-HS/validation/offline_skinning_v20261202.6/README.md`。正式受入NOT_VERIFIED。
-
-## v20261202.7 — パイロン終端・接合の追加検討
-
-FLATキャップの旧ネイティブ曲面再現を確認。P20は後方下端の実測2断面を追加し、上端を40 mm延長する次回ネイティブ検証候補（パイロン15断面、全機95断面/6 Geom）。B8/F14/N2と自動フィッティングデータは不変。パイロンは全曲面順方向RMS 6.559 mm、新規500点逆方向は未達。サンプリング閉曲面で材料重なりと上端埋没を診断したが、厳密なBoolean・新規ネイティブ生成・解析適合性は未検証。詳細: `examples/models/CRM-HS/validation/offline_skinning_v20261202.7/README.md`。NOT_VERIFIED。
-
-## v20261202.8 — 実測データ再分類・局所調整
-
-距離ベース頂点結合と有限三角形距離判定によりv7実測データを再分類。全10サンプリング閉殻True、逆方向3,000点のunknown=0。Fairing逆方向RMS 5.999 mm、パイロン14.737 mm。基本胴体B12（16断面、x=60.4/63.45）、パイロンP26（17断面、z=4.25/4.34）を次回候補とする。全機99断面/6 Geom。オフライン順方向RMS 6.997/4.770 mm、局所逆方向RMS 8.322/7.961 mm。その他4部品、初期フィッティング、既存正式VSP3は不変。新候補の全域逆方向・ネイティブ・VSPAERO適合性は未検証。独自CFD Mesh/STL検証は対象外に変更（上流APIは維持）。詳細は `examples/models/CRM-HS/validation/offline_skinning_v20261202.8/README.md`。NOT_VERIFIED。
+形状リビジョン v20261202.10 の実測結果、評価条件と残存課題は [最終検証記録](../examples/models/CRM-HS/validation/README.md) に集約した。設計判断の経緯は [開発記録](CRM_HS_DEVELOPMENT.md) を参照。空力妥当性は未検証。

@@ -1,0 +1,472 @@
+{
+  "status": "PASS",
+  "scope": "Fixed UV coordinate, XSec, surface and set invariance; no solver or mesh convergence claim",
+  "input_model_sha256": "0ef52733653682891a36b5dace79c2f0ffcd3b0796c902222cf5d3b2b10907a7",
+  "output_model": "CRM-HS-equal-tess33.vsp3",
+  "output_model_sha256": "ae257de6cc6d8967b919da7902a737fe90fefea7cf6c399268f0057a16f80e6d",
+  "reference_grid_sha256": "83b0b22333d62522c360368520e0ff8fd2d75488954fefdbcc6ba6ab13266052",
+  "reference_wing": "Main Wing",
+  "requested_tess_w": 33,
+  "coordinate_tolerance_m": 1e-08,
+  "components": {
+    "wing": {
+      "before": {
+        "name": "Main Wing",
+        "type": "Wing",
+        "xsec_count": 28,
+        "surface_count": 2,
+        "set_flags": [
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "tess_w": 161
+      },
+      "after": {
+        "name": "Main Wing",
+        "type": "Wing",
+        "xsec_count": 28,
+        "surface_count": 2,
+        "set_flags": [
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "tess_w": 33
+      },
+      "surfaces": {
+        "wing:0": {
+          "count": 19126,
+          "max_m": 1.4217791915866692e-14,
+          "rms_m": 8.070999742478188e-16
+        },
+        "wing:1": {
+          "count": 19126,
+          "max_m": 1.4217791915866692e-14,
+          "rms_m": 8.070999742478188e-16
+        }
+      }
+    },
+    "horizontal_tail": {
+      "before": {
+        "name": "Horizontal Tail",
+        "type": "Wing",
+        "xsec_count": 11,
+        "surface_count": 2,
+        "set_flags": [
+          true,
+          true,
+          false,
+          false,
+          true,
+          false,
+          true,
+          false,
+          true,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "tess_w": 161
+      },
+      "after": {
+        "name": "Horizontal Tail",
+        "type": "Wing",
+        "xsec_count": 11,
+        "surface_count": 2,
+        "set_flags": [
+          true,
+          true,
+          false,
+          false,
+          true,
+          false,
+          true,
+          false,
+          true,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "tess_w": 25
+      },
+      "surfaces": {
+        "horizontal_tail:0": {
+          "count": 7991,
+          "max_m": 2.842170943040401e-14,
+          "rms_m": 8.97301223695043e-16
+        },
+        "horizontal_tail:1": {
+          "count": 7991,
+          "max_m": 2.842170943040401e-14,
+          "rms_m": 8.97301223695043e-16
+        }
+      }
+    },
+    "fuselage": {
+      "before": {
+        "name": "Fuselage",
+        "type": "Fuselage",
+        "xsec_count": 16,
+        "surface_count": 1,
+        "set_flags": [
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          false,
+          true,
+          false,
+          false,
+          false,
+          true,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "tess_w": 81
+      },
+      "after": {
+        "name": "Fuselage",
+        "type": "Fuselage",
+        "xsec_count": 16,
+        "surface_count": 1,
+        "set_flags": [
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          false,
+          true,
+          false,
+          false,
+          false,
+          true,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "tess_w": 65
+      },
+      "surfaces": {
+        "fuselage:0": {
+          "count": 9956,
+          "max_m": 0.0,
+          "rms_m": 0.0
+        }
+      }
+    },
+    "fairing": {
+      "before": {
+        "name": "Wing-Body Fairing",
+        "type": "Fuselage",
+        "xsec_count": 15,
+        "surface_count": 1,
+        "set_flags": [
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          false,
+          false,
+          false,
+          false,
+          true,
+          true,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "tess_w": 81
+      },
+      "after": {
+        "name": "Wing-Body Fairing",
+        "type": "Fuselage",
+        "xsec_count": 15,
+        "surface_count": 1,
+        "set_flags": [
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          false,
+          false,
+          false,
+          false,
+          true,
+          true,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "tess_w": 49
+      },
+      "surfaces": {
+        "fairing:0": {
+          "count": 9301,
+          "max_m": 0.0,
+          "rms_m": 0.0
+        }
+      }
+    },
+    "nacelle": {
+      "before": {
+        "name": "Nacelle",
+        "type": "Stack",
+        "xsec_count": 14,
+        "surface_count": 2,
+        "set_flags": [
+          true,
+          true,
+          false,
+          false,
+          false,
+          true,
+          true,
+          false,
+          false,
+          false,
+          true,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "tess_w": 81
+      },
+      "after": {
+        "name": "Nacelle",
+        "type": "Stack",
+        "xsec_count": 14,
+        "surface_count": 2,
+        "set_flags": [
+          true,
+          true,
+          false,
+          false,
+          false,
+          true,
+          true,
+          false,
+          false,
+          false,
+          true,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "tess_w": 33
+      },
+      "surfaces": {
+        "nacelle:0": {
+          "count": 8646,
+          "max_m": 0.0,
+          "rms_m": 0.0
+        },
+        "nacelle:1": {
+          "count": 8646,
+          "max_m": 0.0,
+          "rms_m": 0.0
+        }
+      }
+    },
+    "pylon": {
+      "before": {
+        "name": "Pylon",
+        "type": "Wing",
+        "xsec_count": 21,
+        "surface_count": 2,
+        "set_flags": [
+          true,
+          true,
+          false,
+          false,
+          false,
+          true,
+          true,
+          false,
+          false,
+          false,
+          false,
+          true,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "tess_w": 81
+      },
+      "after": {
+        "name": "Pylon",
+        "type": "Wing",
+        "xsec_count": 21,
+        "surface_count": 2,
+        "set_flags": [
+          true,
+          true,
+          false,
+          false,
+          false,
+          true,
+          true,
+          false,
+          false,
+          false,
+          false,
+          true,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "tess_w": 25
+      },
+      "surfaces": {
+        "pylon:0": {
+          "count": 14541,
+          "max_m": 0.0,
+          "rms_m": 0.0
+        },
+        "pylon:1": {
+          "count": 14541,
+          "max_m": 0.0,
+          "rms_m": 0.0
+        }
+      }
+    }
+  },
+  "formal_acceptance": "NOT_VERIFIED"
+}

@@ -48,10 +48,10 @@
               -7.41227366433219
             ],
             "strength": [
-              1.0243132703519826,
-              0.9972983079179834,
-              0.9750943593984706,
-              1.0026945676779864
+              0.618373662481028,
+              0.6049809263710796,
+              0.5947751629985873,
+              0.6075523855558246
             ]
           },
           "R": {
@@ -68,17 +68,17 @@
               -7.41227366433219
             ],
             "strength": [
-              1.0243132703519826,
-              0.9972983079179834,
-              0.9750943593984706,
-              1.0026945676779864
+              0.618373662481028,
+              0.6049809263710796,
+              0.5947751629985873,
+              0.6075523855558246
             ]
           }
         },
         "curvature": null
       },
       "native_scale_m": 0.7070646219981483,
-      "derivative_source": "local CAD isocurve circle/frame fit"
+      "derivative_source": "CAD midpoint condition, first interval Strength only"
     },
     {
       "region": "outer",
@@ -128,10 +128,10 @@
               0.47736035669856847
             ],
             "strength": [
-              1.02608542140237,
-              0.997144845466554,
-              0.9739949619213454,
-              1.0028568187339897
+              0.3990834911741988,
+              0.399974003411052,
+              0.4009070849472746,
+              0.3997150290398978
             ]
           },
           "R": {
@@ -158,7 +158,7 @@
         "curvature": null
       },
       "native_scale_m": 0.7070646219981483,
-      "derivative_source": "local CAD isocurve circle/frame fit"
+      "derivative_source": "CAD midpoint condition, L Strength only; R unchanged"
     },
     {
       "region": "outer",
@@ -1035,7 +1035,7 @@
       "derivative_source": "local CAD isocurve circle/frame fit"
     }
   ],
-  "representation": "sparse_stack_v3",
+  "representation": "N2_midpoint_design_intent_v20261202_4",
   "axis_fit": {
     "origin_m": [
       27.0771189539201,
@@ -1051,7 +1051,8 @@
     "status": "SCREEN_ONLY"
   },
   "notes": [
-    "13 independent analytic rings, one duplicate. Local isocurve derivatives include frame rotation; continuous angle branch and physical endpoint scale. Outlet and periodic seam require native derivative V&V."
+    "13 independent analytic rings, one duplicate. Local isocurve derivatives include frame rotation; continuous angle branch and physical endpoint scale. Outlet and periodic seam require native derivative V&V.",
+    "N2: preserve all 14 rings and directions. Change first physical interval strengths using the CAD midpoint ring; retain other intervals, flowpath, and endpoint shapes."
   ],
   "component": "nacelle",
   "schema_version": 3

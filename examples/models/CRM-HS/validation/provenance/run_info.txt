@@ -1,0 +1,7 @@
+﻿Start=2026-12-03T09:28:57.1621864+09:00
+Branch=main
+Base=c8609bd86fbda441ceca11078d1eb6c4e2af6c81
+Grid=65
+ReverseCount=1000
+Design=manual_design_intent
+PylonBlend=OFF

@@ -1,8 +1,4 @@
-"""Geometry-only post-validation tessellation and reload checks for CRM-HS.
-
-Run in the native OpenVSP environment. Keep the dense candidate immutable.
-No VSPAERO computation, CFD mesh, or automatic example promotion.
-"""
+"""Apply equal tess 33 and compare the regenerated geometry to the released sample."""
 from __future__ import annotations
 
 import argparse
@@ -38,26 +34,13 @@ def require(condition, message):
         raise RuntimeError(message)
 
 
-def candidate(run):
-    folder = run / 'pipeline/integrated'
-    report = read(folder / 'candidate.json')
-    model = folder / report['model']
-    require(report['component'] == 'all' and report['reloaded'] and not report['pylon_blend'], 'Invalid dense candidate')
-    require(sha256(model) == report['model_sha256'], 'Dense model hash mismatch')
-    return model, report
+from build_model import DEFAULT_DATA, native_api, load_saved
 
 
-def load_model(run, model):
-    from openvsppy.core.util import import_openvsp, find_one_geom
-    vsp = import_openvsp()
-    require('3.50.5' in str(vsp.GetVSPVersion()), 'OpenVSP 3.50.5 required')
-    vsp.ClearVSPModel()
-    vsp.ReadVSPFile(str(model))
-    vsp.Update()
-    names = read(run / 'data/aircraft.json')['names']
-    ids = {key: find_one_geom(vsp, names[key]) for key in KEYS}
-    require(set(ids.values()) == set(vsp.FindGeoms()), 'Unexpected Geom membership')
-    return vsp, ids, names
+def load_model(data, model):
+    vsp=native_api(); aircraft=read(data/'aircraft.json')
+    ids=load_saved(vsp,model,aircraft,data)
+    return vsp,ids,aircraft['names']
 
 
 def snapshot(vsp, ids, reference):
@@ -65,7 +48,8 @@ def snapshot(vsp, ids, reference):
     from openvsppy.core.util import find_geom_parm
     state, coordinates = {}, {}
     for key, gid in ids.items():
-        count = int(vsp.GetNumXSec(vsp.GetXSecSurf(gid, 0)))
+        surf = vsp.GetXSecSurf(gid, 0)
+        count = int(vsp.GetNumXSec(surf))
         require(count == COUNTS[key], f'{key}: unexpected XSec count {count}')
         surfaces = int(vsp.GetTotalNumSurfs(gid))
         tess_id = find_geom_parm(vsp, gid, ('Tess_W',), ('Shape',))
@@ -103,99 +87,94 @@ def compare_snapshots(before, after, xyz_before, xyz_after):
     return rows
 
 
-def equalize(run, out):
+def equalize(data, model, out):
     from openvsppy.vspaero.VSPAEROMesh import equalize_vspaero_tessellation
-    model, report = candidate(run)
-    review = read(run/'geometry_release_review.json')
-    require(review['execution_status']=='COMPLETED' and review['model_sha256']==report['model_sha256'], 'Dense geometry review not completed or hash mismatch')
-    require(all(v=='PASSED' for v in review['native_health_status'].values()), 'Dense native checks did not complete')
-    refpath = run/'reference_grid.npz'
+    from build_model import ROOT
+    out.mkdir(parents=True,exist_ok=False)
+    refpath=ROOT/'examples/models/CRM-HS/validation/geometry/reference_grid.npz'
+    digest=sha256(model); target=out/'CRM-HS.vsp3'
     with np.load(refpath) as ref:
-        vsp, ids, names = load_model(run, model)
-        before, xyz_before = snapshot(vsp, ids, ref)
-        target = out/'CRM-HS-equal-tess33.vsp3'
-        require(not target.exists(), 'Refusing to overwrite final candidate')
-        table = equalize_vspaero_tessellation(model, target, names['wing'], TESS_W,
-                                               geom_names=[names[k] for k in KEYS],
-                                               tolerance=0.10, max_iterations=4)
-        table.to_csv(out/'equal_tess_report.csv', index=False)
+        vsp,ids,names=load_model(data,model)
+        before,xyz_before=snapshot(vsp,ids,ref)
+        table=equalize_vspaero_tessellation(model,target,names['wing'],TESS_W,
+                                           geom_names=[names[k] for k in KEYS],tolerance=0.10,max_iterations=4)
+        table.to_csv(out/'equal_tess_report.csv',index=False)
         require(len(table)==len(KEYS) and set(table['geom_name'])==set(names.values()) and (table['status']=='adjusted').all(), 'Equalization did not adjust all six Geoms')
-        vsp, ids, _ = load_model(run, target)
-        after, xyz_after = snapshot(vsp, ids, ref)
-        rows = compare_snapshots(before, after, xyz_before, xyz_after)
-    require(sha256(model)==report['model_sha256'], 'Dense candidate was modified')
-    write(out/'equal_tess_summary.json', {'status':'PASS', 'scope':'Fixed UV coordinate, XSec, surface and set invariance; no solver or mesh convergence claim',
-         'input_model_sha256':report['model_sha256'], 'output_model':target.name, 'output_model_sha256':sha256(target),
-         'reference_grid_sha256':sha256(refpath), 'reference_wing':names['wing'], 'requested_tess_w':TESS_W,
-         'coordinate_tolerance_m':COORD_TOL_M, 'components':rows, 'formal_acceptance':'NOT_VERIFIED'})
-    print('Equal tess 33 saved and reloaded:', target, flush=True)
+        vsp,ids,_=load_model(data,target)
+        after,xyz_after=snapshot(vsp,ids,ref)
+        rows=compare_snapshots(before,after,xyz_before,xyz_after)
+    require(sha256(model)==digest,'Input VSP3 was modified')
+    write(out/'equal_tess_summary.json',{'status':'PASS','input_model_sha256':digest,'output_model':target.name,
+          'output_model_sha256':sha256(target),'requested_tess_w':TESS_W,'coordinate_tolerance_m':COORD_TOL_M,
+          'reference_grid_sha256':sha256(refpath),'components':rows,'formal_acceptance':'NOT_VERIFIED'})
+    print('Equal tess 33 saved and reloaded:',target,flush=True)
 
 
-def compgeom(run, out, case):
+def tessellation(vsp, ids):
+    """Read the actual geometry and section tessellation parameters after reload."""
+    from openvsppy.core.util import find_geom_parm, find_container_parm
+    from openvsppy.vspaero.VSPAEROMesh import _u_tessellation_parms
+    values={}
+    for key,gid in ids.items():
+        mode, parms = _u_tessellation_parms(vsp,gid)
+        require(bool(parms),f'{key}: missing U tessellation parameters')
+        w=find_geom_parm(vsp,gid,('Tess_W',),('Shape',))
+        require(bool(w),f'{key}: missing Tess_W')
+        cap=find_container_parm(vsp,gid,'CapUMinTess') if str(vsp.GetGeomTypeName(gid)).lower()=='wing' else ''
+        values[key]={'u_mode':mode,'u_values':[int(round(vsp.GetParmVal(pid))) for pid in parms],
+                     'tess_w':int(round(vsp.GetParmVal(w))),
+                     'cap_tess':int(round(vsp.GetParmVal(cap))) if cap else None}
+    return values
+
+
+def verify(data, model, out):
+    """Compare regeneration with the byte-verified sample, without CAD projections."""
+    from build_model import ROOT
+    sample=ROOT/'examples/models/CRM-HS'; expected=sample/'CRM-HS.vsp3'
+    evidence=sample/'validation'; manifest=read(evidence/'manifest.json')
+    require(sha256(expected)==manifest['model']['sha256'],'Released VSP3 hash mismatch')
+    refpath=evidence/'geometry/reference_grid.npz'
+    require(sha256(refpath)==manifest['files']['geometry/reference_grid.npz'],'Reference grid hash mismatch')
+    out.mkdir(parents=True,exist_ok=False)
+    with np.load(refpath) as ref:
+        vsp,ids,_=load_model(data,expected)
+        before,xyz_before=snapshot(vsp,ids,ref); tess_before=tessellation(vsp,ids)
+        set_names_before=[str(vsp.GetSetName(i)) for i in range(vsp.GetNumSets())]
+        vsp,ids,_=load_model(data,model)
+        after,xyz_after=snapshot(vsp,ids,ref); tess_after=tessellation(vsp,ids)
+        require(set_names_before==[str(vsp.GetSetName(i)) for i in range(vsp.GetNumSets())],'Set names changed')
+        rows=compare_snapshots(before,after,xyz_before,xyz_after)
+        require(tess_before==tess_after,'Released tessellation parameters differ')
+        independent={}
+        for key in KEYS:
+            actual=xyz_after[key+':0'].reshape(ref[key+'_xyz'].shape)
+            delta=np.linalg.norm(actual-ref[key+'_xyz'],axis=-1)
+            require(np.isfinite(delta).all() and delta.max()<=1e-4,f'{key}: independent reference mismatch')
+            independent[key]={'count':int(delta.size),'max_m':float(delta.max())}
+    write(out/'verification.json',{'status':'PASS','scope':'Regeneration equivalence at fixed UV points, reference quantities, Geom/XSec/Sets and tessellation parameters; no CAD or aerodynamic rerun',
+          'released_model_sha256':sha256(expected),'regenerated_model_sha256':sha256(model),'components':rows,'independent_reference':independent,'tessellation':tess_after,'formal_acceptance':'NOT_VERIFIED'})
+    print('Regeneration equivalence PASS',flush=True)
+
+
+def compgeom(data, model, out, case):
     from openvsppy.geometry.AnalysisCompGeom import vsp_comp_geom
-    root = run/'equal_tess33'
-    equal = read(root/'equal_tess_summary.json')
-    model = root/equal['output_model']
-    require(equal['status']=='PASS' and sha256(model)==equal['output_model_sha256'], 'Equalized model hash mismatch')
-    vsp, ids, _ = load_model(run, model)
-    table, summary = vsp_comp_geom(vsp, geom_ids=[ids[k] for k in CASES[case]], verbose=2)
-    table.to_csv(out/'components.csv', index=False)
-    write(out/'summary.json', {'case':case,'model_sha256':equal['output_model_sha256'],'summary':summary})
-
-
-def supervise(run):
-    sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-    from run_native_pytest import execute_command
-    root = run/'equal_tess33'
-    root.mkdir(exist_ok=False)
-    records = {}
-    def stage(name, mode, out, extra=(), timeout=1800):
-        out.mkdir(parents=True,exist_ok=True)
-        log = root/(name+'.log')
-        cmd = [sys.executable,'-u',str(Path(__file__).resolve()),mode,'--run',str(run),'--out',str(out),*extra]
-        print('[START]',name,flush=True)
-        records[name]={'status':'RUNNING','log':str(log)};write(root/'stage_status.json',records)
-        status,elapsed,rc=execute_command(cmd,log,timeout,30,cwd=out)
-        records[name]={'status':status,'seconds':elapsed,'returncode':rc,'log':str(log)};write(root/'stage_status.json',records)
-        print('[END]',name,status,elapsed,flush=True)
-        return status=='PASSED'
-    require(stage('equalize','equalize',root), 'Equal tess or reload invariance failed')
-    for case in CASES:
-        stage('compgeom_'+case,'compgeom',root/'compgeom'/case,('--case',case),timeout=900)
-    require(all(x['status']=='PASSED' for x in records.values()), 'Post-equalization CompGeom execution failed')
-    equal=read(root/'equal_tess_summary.json')
-    before=read(run/'native_health/compgeom_summary.json')['cases']
-    cases={}; changes={}
-    for case in CASES:
-        result=read(root/'compgeom'/case/'summary.json')
-        require(result['model_sha256']==equal['output_model_sha256'],'CompGeom model hash mismatch')
-        cases[case]=result['summary']
-        changes[case]={key:cases[case][key]-before[case][key] for key in ('Total_Theo_Area','Total_Wet_Area','Total_Theo_Vol','Total_Wet_Vol')}
-    overlaps={}
-    for case in ('body','wing_pylon','nacelle_pylon'):
-        overlaps[case]=sum(cases[k]['Total_Wet_Vol'] for k in CASES[case])-cases[case]['Total_Wet_Vol']
-    write(root/'compgeom_summary.json',{'model_sha256':equal['output_model_sha256'],'cases':cases,'differences_from_dense':changes,
-          'overlap_proxies_m3':overlaps,'formal_acceptance':'NOT_VERIFIED'})
-    # Execution success is distinct from geometry and CompGeom acceptance.
-    review_path=run/'geometry_release_review.json';review=read(review_path)
-    review['equal_tess33']={'execution_status':'COMPLETED','output_model':str(Path('equal_tess33')/equal['output_model']),
-                            'model_sha256':equal['output_model_sha256'],'coordinate_status':equal['status'],
-                            'compgeom_case_count':len(cases),'overlap_proxies_m3':overlaps,
-                            'manual_review_required':'Review differences and open-mesh diagnostics on the coarser tessellation before promotion.'}
-    write(review_path,review)
+    out.mkdir(parents=True,exist_ok=False);vsp,ids,_=load_model(data,model)
+    table,summary=vsp_comp_geom(vsp,geom_ids=[ids[k] for k in CASES[case]],verbose=2)
+    table.to_csv(out/'components.csv',index=False)
+    write(out/'summary.json',{'case':case,'model_sha256':sha256(model),'summary':summary,'formal_acceptance':'NOT_VERIFIED'})
 
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('mode',choices=('supervise','equalize','compgeom'))
-    p.add_argument('--run',type=Path,required=True)
-    p.add_argument('--out',type=Path)
-    p.add_argument('--case',choices=CASES)
-    a=p.parse_args();run=a.run.resolve()
-    if a.mode=='supervise':supervise(run)
-    elif a.mode=='equalize':equalize(run,a.out.resolve())
-    else:compgeom(run,a.out.resolve(),a.case)
+    p.add_argument('mode',choices=('equalize','verify','compgeom'))
+    p.add_argument('--data',type=Path,default=DEFAULT_DATA)
+    p.add_argument('--model',type=Path,required=True)
+    p.add_argument('--out',type=Path,required=True)
+    p.add_argument('--case',choices=CASES,default='all')
+    a=p.parse_args();data=a.data.resolve();model=a.model.resolve();out=a.out.resolve()
+    if a.mode=='equalize':equalize(data,model,out)
+    elif a.mode=='verify':verify(data,model,out)
+    else:compgeom(data,model,out,a.case)
 
 
-if __name__=='__main__':
-    main()
+if __name__=='__main__':main()

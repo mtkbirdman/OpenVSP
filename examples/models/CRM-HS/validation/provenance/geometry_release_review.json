@@ -1,0 +1,402 @@
+{
+  "scope": "Geometry-only; VSPAERO and aerodynamics excluded. No automatic promotion.",
+  "execution_status": "COMPLETED",
+  "native_health_status": {
+    "native_comparison": "PASSED",
+    "holdout_forward": "PASSED",
+    "new_pylon_holdout": "PASSED",
+    "compgeom_wing": "PASSED",
+    "compgeom_horizontal_tail": "PASSED",
+    "compgeom_fuselage": "PASSED",
+    "compgeom_fairing": "PASSED",
+    "compgeom_nacelle": "PASSED",
+    "compgeom_pylon": "PASSED",
+    "compgeom_body": "PASSED",
+    "compgeom_wing_pylon": "PASSED",
+    "compgeom_nacelle_pylon": "PASSED",
+    "compgeom_all": "PASSED"
+  },
+  "model_sha256": "0ef52733653682891a36b5dace79c2f0ffcd3b0796c902222cf5d3b2b10907a7",
+  "components": {
+    "wing": {
+      "xsec_expected": 28,
+      "xsec_actual": 28,
+      "native_coordinate_status": "PASS",
+      "assigned_forward": "PASS",
+      "holdout_forward": "PASS",
+      "assigned_reverse_external": "PASS",
+      "external_diagnostic": "NOT_VERIFIED",
+      "adjacent_reverse_proxy": "PASS_DIAGNOSTIC_ONLY",
+      "exposed_forward_candidates_unresolved": 0,
+      "exposed_forward_candidate_threshold": "REVIEW",
+      "closed_sampled_shells": [
+        true,
+        true
+      ]
+    },
+    "horizontal_tail": {
+      "xsec_expected": 11,
+      "xsec_actual": 11,
+      "native_coordinate_status": "PASS",
+      "assigned_forward": "PASS",
+      "holdout_forward": "PASS",
+      "assigned_reverse_external": "PASS",
+      "external_diagnostic": "PASS",
+      "adjacent_reverse_proxy": "PASS_DIAGNOSTIC_ONLY",
+      "exposed_forward_candidates_unresolved": 0,
+      "exposed_forward_candidate_threshold": "WITHIN_DIAGNOSTIC_ONLY",
+      "closed_sampled_shells": [
+        true,
+        true
+      ]
+    },
+    "fuselage": {
+      "xsec_expected": 16,
+      "xsec_actual": 16,
+      "native_coordinate_status": "PASS",
+      "assigned_forward": "PASS",
+      "holdout_forward": "PASS",
+      "assigned_reverse_external": "PASS",
+      "external_diagnostic": "NOT_VERIFIED",
+      "adjacent_reverse_proxy": "PASS_DIAGNOSTIC_ONLY",
+      "exposed_forward_candidates_unresolved": 0,
+      "exposed_forward_candidate_threshold": "REVIEW",
+      "closed_sampled_shells": [
+        true
+      ]
+    },
+    "fairing": {
+      "xsec_expected": 15,
+      "xsec_actual": 15,
+      "native_coordinate_status": "PASS",
+      "assigned_forward": "PASS",
+      "holdout_forward": "PASS",
+      "assigned_reverse_external": "FAIL",
+      "external_diagnostic": "FAIL",
+      "adjacent_reverse_proxy": "PASS_DIAGNOSTIC_ONLY",
+      "exposed_forward_candidates_unresolved": 0,
+      "exposed_forward_candidate_threshold": "REVIEW",
+      "closed_sampled_shells": [
+        true
+      ]
+    },
+    "nacelle": {
+      "xsec_expected": 14,
+      "xsec_actual": 14,
+      "native_coordinate_status": "PASS",
+      "assigned_forward": "PASS",
+      "holdout_forward": "PASS",
+      "assigned_reverse_external": "PASS",
+      "external_diagnostic": "NOT_VERIFIED",
+      "adjacent_reverse_proxy": "PASS_DIAGNOSTIC_ONLY",
+      "exposed_forward_candidates_unresolved": 0,
+      "exposed_forward_candidate_threshold": "REVIEW",
+      "closed_sampled_shells": [
+        true,
+        true
+      ]
+    },
+    "pylon": {
+      "xsec_expected": 21,
+      "xsec_actual": 21,
+      "native_coordinate_status": "PASS",
+      "assigned_forward": "PASS",
+      "holdout_forward": "PASS",
+      "assigned_reverse_external": "FAIL",
+      "external_diagnostic": "FAIL",
+      "adjacent_reverse_proxy": "PASS_DIAGNOSTIC_ONLY",
+      "exposed_forward_candidates_unresolved": 0,
+      "exposed_forward_candidate_threshold": "REVIEW",
+      "closed_sampled_shells": [
+        true,
+        true
+      ]
+    }
+  },
+  "new_pylon_holdout": {
+    "model_sha256": "0ef52733653682891a36b5dace79c2f0ffcd3b0796c902222cf5d3b2b10907a7",
+    "reference_sha256": "a9a0ade18f2ee6da0637e2cba9a065c2f1afd86d3dc89ccdfe5e18e7e9719f56",
+    "tolerances_m": [
+      0.005,
+      0.015,
+      0.03
+    ],
+    "regions": {
+      "all": {
+        "statistics_m": {
+          "n": 3119,
+          "mean": 0.0018701249374030698,
+          "rms": 0.004008791128899842,
+          "p50": 0.0005106804528708068,
+          "p95": 0.009423044197875952,
+          "p99": 0.017730585770880002,
+          "max": 0.03216421946003495
+        },
+        "threshold_status": "FAIL",
+        "over_max_count": 3,
+        "over_max_points": [
+          {
+            "point_m": [
+              32.18989149463663,
+              10.216574513979625,
+              3.2473988957882747
+            ],
+            "face": 37,
+            "distance_m": 0.03151261007807559
+          },
+          {
+            "point_m": [
+              32.19525232751744,
+              10.218349631598048,
+              3.247070211736394
+            ],
+            "face": 37,
+            "distance_m": 0.03216421946003495
+          },
+          {
+            "point_m": [
+              30.742947377604203,
+              10.164438196070934,
+              3.2885707028195976
+            ],
+            "face": 49,
+            "distance_m": 0.031475504195684824
+          }
+        ]
+      },
+      "upper": {
+        "statistics_m": {
+          "n": 429,
+          "mean": 0.0020436637000088528,
+          "rms": 0.0039019823051385017,
+          "p50": 0.0009817762321315117,
+          "p95": 0.010234692957768412,
+          "p99": 0.017298978062479715,
+          "max": 0.021952898964968916
+        },
+        "threshold_status": "PASS",
+        "over_max_count": 0,
+        "over_max_points": []
+      },
+      "lower": {
+        "statistics_m": {
+          "n": 2690,
+          "mean": 0.001844070590343328,
+          "rms": 0.004024582208608943,
+          "p50": 0.00040118381510972136,
+          "p95": 0.009333922752399517,
+          "p99": 0.017730585770880002,
+          "max": 0.03216421946003495
+        },
+        "threshold_status": "FAIL",
+        "over_max_count": 3,
+        "over_max_points": [
+          {
+            "point_m": [
+              32.18989149463663,
+              10.216574513979625,
+              3.2473988957882747
+            ],
+            "face": 37,
+            "distance_m": 0.03151261007807559
+          },
+          {
+            "point_m": [
+              32.19525232751744,
+              10.218349631598048,
+              3.247070211736394
+            ],
+            "face": 37,
+            "distance_m": 0.03216421946003495
+          },
+          {
+            "point_m": [
+              30.742947377604203,
+              10.164438196070934,
+              3.2885707028195976
+            ],
+            "face": 49,
+            "distance_m": 0.031475504195684824
+          }
+        ]
+      }
+    },
+    "formal_acceptance": "NOT_VERIFIED",
+    "scope": "Assigned native pylon; additional research CAD points, three lower exceedances observed offline. Upper selection verified separately. Not an exact exterior union."
+  },
+  "dimensions": {
+    "length": {
+      "reference_m": 64.3623944965784,
+      "sampled_m": 64.34846464980066,
+      "relative_error": 0.00021642834898696564,
+      "diagnostic_threshold_status": "FAIL",
+      "status": "NOT_VERIFIED",
+      "reason": "sampled extrema; convergence not established"
+    },
+    "span": {
+      "reference_m": 58.920307469732734,
+      "sampled_m": 58.92032488457289,
+      "relative_error": 2.9556600951762953e-07,
+      "diagnostic_threshold_status": "PASS",
+      "status": "NOT_VERIFIED",
+      "reason": "sampled extrema; convergence not established"
+    },
+    "height": {
+      "reference_m": 8.781471372354869,
+      "sampled_m": 8.780900286680955,
+      "relative_error": 6.503302803115898e-05,
+      "diagnostic_threshold_status": "PASS",
+      "status": "NOT_VERIFIED",
+      "reason": "sampled extrema; convergence not established"
+    },
+    "tail_span": {
+      "reference_m": 21.443972692014725,
+      "sampled_m": 21.42247047088922,
+      "relative_error": 0.0010027163079494284,
+      "diagnostic_threshold_status": "FAIL",
+      "status": "NOT_VERIFIED",
+      "reason": "sampled extrema; convergence not established"
+    }
+  },
+  "feature_regions": {
+    "wing_root": {
+      "assigned_external": {
+        "n": 972,
+        "mean": 0.0006527154222282232,
+        "rms": 0.0027915512059885498,
+        "p50": 6.848618900056841e-06,
+        "p95": 0.004163408776511856,
+        "p99": 0.014804826689251123,
+        "max": 0.030672211056990976
+      },
+      "adjacent_proxy_external": {
+        "n": 972,
+        "mean": 0.0005492305630746027,
+        "rms": 0.0022289880680868043,
+        "p50": 6.848618900056841e-06,
+        "p95": 0.003977170682690398,
+        "p99": 0.01353217159910222,
+        "max": 0.020541053079164307
+      },
+      "region_counts": {
+        "exposed": 773,
+        "junction": 199,
+        "internal": 743,
+        "unknown": 0
+      }
+    },
+    "wing_tip": {
+      "assigned_external": {
+        "n": 3185,
+        "mean": 0.0027604965149181536,
+        "rms": 0.0034559655695903697,
+        "p50": 0.0024447100277577493,
+        "p95": 0.007361901623899417,
+        "p99": 0.008658406274750381,
+        "max": 0.008994990304023457
+      },
+      "adjacent_proxy_external": {
+        "n": 3185,
+        "mean": 0.0027604965149181536,
+        "rms": 0.0034559655695903697,
+        "p50": 0.0024447100277577493,
+        "p95": 0.007361901623899417,
+        "p99": 0.008658406274750381,
+        "max": 0.008994990304023457
+      },
+      "region_counts": {
+        "exposed": 3185,
+        "junction": 0,
+        "internal": 0,
+        "unknown": 0
+      }
+    },
+    "pylon_lower": {
+      "assigned_external": {
+        "n": 1703,
+        "mean": 0.0020591222084138405,
+        "rms": 0.015965306278178482,
+        "p50": 2.1399289890325598e-05,
+        "p95": 0.003961441224933918,
+        "p99": 0.052022185175158775,
+        "max": 0.2425966181540419
+      },
+      "adjacent_proxy_external": {
+        "n": 1703,
+        "mean": 0.0005862503464186972,
+        "rms": 0.002538753482988304,
+        "p50": 2.1399289890325598e-05,
+        "p95": 0.0031610592689468556,
+        "p99": 0.014756734222396338,
+        "max": 0.025069712941799605
+      },
+      "region_counts": {
+        "exposed": 1688,
+        "junction": 15,
+        "internal": 61,
+        "unknown": 0
+      }
+    },
+    "pylon_upper": {
+      "assigned_external": {
+        "n": 736,
+        "mean": 0.0017248062996711082,
+        "rms": 0.0036921087767929715,
+        "p50": 0.0007095345568116285,
+        "p95": 0.008948243593129384,
+        "p99": 0.017321226080803425,
+        "max": 0.02403655910887357
+      },
+      "adjacent_proxy_external": {
+        "n": 736,
+        "mean": 0.001671624717582446,
+        "rms": 0.0035755852712183655,
+        "p50": 0.0007076832653496963,
+        "p95": 0.008304919734050864,
+        "p99": 0.016767175055728105,
+        "max": 0.02403655910887357
+      },
+      "region_counts": {
+        "exposed": 710,
+        "junction": 26,
+        "internal": 1175,
+        "unknown": 0
+      }
+    }
+  },
+  "compgeom_case_count": 10,
+  "overlap_proxies": {
+    "body": {
+      "trimmed_volume_difference_m3": 602.7593408830462,
+      "note": "tessellated CompGeom diagnostic; review open-mesh warnings"
+    },
+    "wing_pylon": {
+      "trimmed_volume_difference_m3": 1.463871742472577,
+      "note": "tessellated CompGeom diagnostic; review open-mesh warnings"
+    },
+    "nacelle_pylon": {
+      "trimmed_volume_difference_m3": 0.42496348689425645,
+      "note": "tessellated CompGeom diagnostic; review open-mesh warnings"
+    }
+  },
+  "formal_acceptance": "NOT_VERIFIED",
+  "manual_review_required": [
+    "CAD exterior exposure and constrained nearest exterior union",
+    "Junction geometry and local feature errors",
+    "Sampling/measurement convergence and visual review",
+    "Explicit user approval before replacing legacy example VSP3; legacy aerodynamic output remains separate"
+  ],
+  "equal_tess33": {
+    "execution_status": "COMPLETED",
+    "output_model": "equal_tess33\\CRM-HS-equal-tess33.vsp3",
+    "model_sha256": "ae257de6cc6d8967b919da7902a737fe90fefea7cf6c399268f0057a16f80e6d",
+    "coordinate_status": "PASS",
+    "compgeom_case_count": 10,
+    "overlap_proxies_m3": {
+      "body": 601.2153131698294,
+      "wing_pylon": 1.432283963290672,
+      "nacelle_pylon": 0.3827472934593885
+    },
+    "manual_review_required": "Review differences and open-mesh diagnostics on the coarser tessellation before promotion."
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "equalize": {
+    "status": "PASSED",
+    "seconds": 38.08117409993429,
+    "returncode": 0,
+    "log": "C:\\Users\\mtkbirdman\\AppData\\Local\\OpenVSP\\results\\crm_hs\\CRM_HS_v20261202.10_native_20261203_092855_445\\equal_tess33\\equalize.log"
+  },
+  "compgeom_wing": {
+    "status": "PASSED",
+    "seconds": 14.621997199952602,
+    "returncode": 0,
+    "log": "C:\\Users\\mtkbirdman\\AppData\\Local\\OpenVSP\\results\\crm_hs\\CRM_HS_v20261202.10_native_20261203_092855_445\\equal_tess33\\compgeom_wing.log"
+  },
+  "compgeom_horizontal_tail": {
+    "status": "PASSED",
+    "seconds": 13.249638800043613,
+    "returncode": 0,
+    "log": "C:\\Users\\mtkbirdman\\AppData\\Local\\OpenVSP\\results\\crm_hs\\CRM_HS_v20261202.10_native_20261203_092855_445\\equal_tess33\\compgeom_horizontal_tail.log"
+  },
+  "compgeom_fuselage": {
+    "status": "PASSED",
+    "seconds": 14.476034700055607,
+    "returncode": 0,
+    "log": "C:\\Users\\mtkbirdman\\AppData\\Local\\OpenVSP\\results\\crm_hs\\CRM_HS_v20261202.10_native_20261203_092855_445\\equal_tess33\\compgeom_fuselage.log"
+  },
+  "compgeom_fairing": {
+    "status": "PASSED",
+    "seconds": 13.612796799978241,
+    "returncode": 0,
+    "log": "C:\\Users\\mtkbirdman\\AppData\\Local\\OpenVSP\\results\\crm_hs\\CRM_HS_v20261202.10_native_20261203_092855_445\\equal_tess33\\compgeom_fairing.log"
+  },
+  "compgeom_nacelle": {
+    "status": "PASSED",
+    "seconds": 13.139596000080928,
+    "returncode": 0,
+    "log": "C:\\Users\\mtkbirdman\\AppData\\Local\\OpenVSP\\results\\crm_hs\\CRM_HS_v20261202.10_native_20261203_092855_445\\equal_tess33\\compgeom_nacelle.log"
+  },
+  "compgeom_pylon": {
+    "status": "PASSED",
+    "seconds": 13.649347400059924,
+    "returncode": 0,
+    "log": "C:\\Users\\mtkbirdman\\AppData\\Local\\OpenVSP\\results\\crm_hs\\CRM_HS_v20261202.10_native_20261203_092855_445\\equal_tess33\\compgeom_pylon.log"
+  },
+  "compgeom_body": {
+    "status": "PASSED",
+    "seconds": 15.380844699917361,
+    "returncode": 0,
+    "log": "C:\\Users\\mtkbirdman\\AppData\\Local\\OpenVSP\\results\\crm_hs\\CRM_HS_v20261202.10_native_20261203_092855_445\\equal_tess33\\compgeom_body.log"
+  },
+  "compgeom_wing_pylon": {
+    "status": "PASSED",
+    "seconds": 14.983548299991526,
+    "returncode": 0,
+    "log": "C:\\Users\\mtkbirdman\\AppData\\Local\\OpenVSP\\results\\crm_hs\\CRM_HS_v20261202.10_native_20261203_092855_445\\equal_tess33\\compgeom_wing_pylon.log"
+  },
+  "compgeom_nacelle_pylon": {
+    "status": "PASSED",
+    "seconds": 13.59247339994181,
+    "returncode": 0,
+    "log": "C:\\Users\\mtkbirdman\\AppData\\Local\\OpenVSP\\results\\crm_hs\\CRM_HS_v20261202.10_native_20261203_092855_445\\equal_tess33\\compgeom_nacelle_pylon.log"
+  },
+  "compgeom_all": {
+    "status": "PASSED",
+    "seconds": 17.321726299938746,
+    "returncode": 0,
+    "log": "C:\\Users\\mtkbirdman\\AppData\\Local\\OpenVSP\\results\\crm_hs\\CRM_HS_v20261202.10_native_20261203_092855_445\\equal_tess33\\compgeom_all.log"
+  }
+}

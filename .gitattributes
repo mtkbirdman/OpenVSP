@@ -1,2 +1,7 @@
 # Solver test fixtures retain their original line endings and binary bytes.
 tests/fixtures/** -text
+
+# CRM-HS published geometry and provenance are byte-identified.
+examples/models/CRM-HS/CRM-HS.vsp3 -text
+examples/models/CRM-HS/data/** -text
+examples/models/CRM-HS/validation/** -text
