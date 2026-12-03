@@ -20,8 +20,25 @@ MODES = ['ROUND_END_CAP', 'ROUND_EXT_END_CAP_NONE', 'ROUND_EXT_END_CAP_LE',
          'ROUND_EXT_END_CAP_TE', 'ROUND_EXT_END_CAP_BOTH']
 
 
+def parallel_edges(design):
+    """Use the LE station for both edges, as wing_data/build_wing do.
+
+    This evaluator supports only parallel sections (zero twist/dihedral).
+    Reject a non-parallel input rather than silently flattening it.
+    The 10 nm limit is an input consistency check, not a change to TOL.
+    """
+    le = np.asarray(design['le'], dtype=float)
+    te = np.asarray(design['te'], dtype=float).copy()
+    if (le.shape != (4, 2) or te.shape != le.shape
+            or not np.isfinite(le).all() or not np.isfinite(te).all()
+            or np.any(np.abs(te[:, 1] - le[:, 1]) > 1e-8)):
+        raise ValueError('Expected four parallel B4 sections with common LE/TE stations')
+    te[:, 1] = le[:, 1]
+    return le, te
+
+
 def ribs(approximate=False):
-    le, te = np.asarray(DESIGN['le']), np.asarray(DESIGN['te'])
+    le, te = parallel_edges(DESIGN)
     section, m0, m1, k0, k1 = DESIGN['blends'][0]
     assert section == 1 and len(le) == 4
     p0, p1 = le[section:section+2]

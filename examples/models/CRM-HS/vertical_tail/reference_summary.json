@@ -5,8 +5,8 @@
     3
   ],
   "points": 102465,
-  "guide_solver_max_difference_m": 7.668411683425802e-09,
-  "guide_solver_rms_difference_m": 9.470418805730765e-10,
+  "guide_solver_max_difference_m": 7.668361945434299e-09,
+  "guide_solver_rms_difference_m": 9.470576922188842e-10,
   "root_cap_z_range_m": [
     7.858433182999996,
     7.858433183000003

@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'tools/crm_hs/vertical_tail'))
 import contract as vt
 import verify_native as verify
-from independent_reference import ribs
+from independent_reference import ribs, parallel_edges
 
 
 def test_frozen_b4_design_and_reference():
@@ -38,6 +38,27 @@ def test_ribs_and_native_inputs_preserve_design():
     sections = verify.wing_data(d, p)['sections']
     np.testing.assert_array_equal([s['le_m'] for s in sections], np.c_[d['le'], np.zeros(4)])
     assert all(s['upper'] == p['upper'] and s['lower'] == p['lower'] and s['twist_deg'] == 0 for s in sections)
+
+
+def test_parallel_edges_use_native_le_station_without_changing_design():
+    d, *_ = vt.load_inputs()
+    original_te = np.array(d['te'])
+    le, te = parallel_edges(d)
+    assert original_te[1, 1] != le[1, 1]
+    np.testing.assert_array_equal(te[:, 1], le[:, 1])
+    np.testing.assert_array_equal(te[:, 0], original_te[:, 0])
+    np.testing.assert_array_equal(d['te'], original_te)
+    r = np.asarray(ribs())
+    fraction = np.array([.02, .25, .5, .75, .98])
+    expected_z = le[1, 1] + fraction * (le[2, 1] - le[1, 1])
+    np.testing.assert_array_equal(r[r[:, 4] == 1, 2], expected_z)
+
+
+def test_parallel_edges_reject_nonparallel_input():
+    d, *_ = vt.load_inputs()
+    d['te'][1][1] += 1e-5
+    with pytest.raises(ValueError, match='parallel B4 sections'):
+        parallel_edges(d)
 
 
 def test_uv_metrics_localize_failure_and_include_boundaries():

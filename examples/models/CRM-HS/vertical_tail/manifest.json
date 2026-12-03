@@ -1,15 +1,15 @@
 {
-  "repository_revision": "v20261203.2",
+  "repository_revision": "v20261203.4",
   "candidate_id": "B4_refined",
-  "status": "NATIVE_UNVERIFIED",
+  "status": "FRESH_NATIVE_REVALIDATION_PENDING",
   "base_model_sha256": "ae257de6cc6d8967b919da7902a737fe90fefea7cf6c399268f0057a16f80e6d",
   "research_archive_sha256": "de6b73b562918ec547964367661beff681f174c6ba89381f841685ba09ffd878",
   "files": {
     "cap_area_comparison.json": "4836f8093f2ed157dd504618c17e1739de76ea0285e9829c3d7c9645a53d87d9",
     "cap_comparison.json": "4279b076f6ae239287f5c35af09dd3740b0d99709497d27ad48e315ba841ab45",
     "design_candidate.json": "17b65c2ab7b7aaa7e6e358864590b0dd8dd10c091469f69bf33f237632d49d4d",
-    "native_reference.npz": "e9921aff21b072b00638f133e2ba7a4006ed3ddc774658942de50599723b6ff7",
+    "native_reference.npz": "2e3de2c61bc50e6ece4df4fbfbc2f7e80dbecdb219bdb730504632dc925362fe",
     "profile.json": "a115544d95d060e2c65d9374875b4d0775599821428c7aac001b9082d5c44b2a",
-    "reference_summary.json": "336bba5d0d1aa9782f3c5ca700df0e81292030dd6b0b5840089fa3a8ff6d8e25"
+    "reference_summary.json": "1f0a4f7ae081bac2d1b8263e8dac91855c42dd0d52bf7cdd10ceef2e1a6bb580"
   }
 }
