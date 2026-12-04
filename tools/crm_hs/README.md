@@ -1,6 +1,6 @@
 # CRM-HSの再生成・検証
 
-`examples/models/CRM-HS/data/` の最終断面データからOpenVSP 3.50.5でモデルを再生成する。`build` は形状生成、曲面分割の調整、公開モデルとの比較を行い、`validate` は公式CADとの距離を評価する。再生成物と検証結果は別ディレクトリへ出力する。
+基本形態（`CRM-HS.vsp3`）は、`examples/models/CRM-HS/data/`の最終断面データからOpenVSP 3.50.5で再生成する。`build` は形状生成、曲面分割の調整、公開モデルとの比較を行い、`validate` は公式CADとの距離を評価する。再生成物と検証結果は別ディレクトリへ出力する。
 
 ## 1. 環境と再生成
 
@@ -55,4 +55,6 @@ python tools/crm_hs/reconstruction/replay.py --openvsp-source /path/to/OpenVSP-O
 
 ## 5. ONERA垂直尾翼
 
-4断面のB4設計を固定し、単体ネイティブ同等性に合格した。既存6 Geomの再生成は行わず、派生モデルを追加する統合検証を実施する。[垂直尾翼の検証・統合手順](vertical_tail/README.md)を参照。既存正式モデルは変更しない。
+垂直尾翼付き派生形態（`CRM-HS-VT.vsp3`）は、基本形態のVSP3を読み込み、4断面の垂直尾翼を追加して再生成する。既存6 Geomの再生成は不要である。単体・全機統合のネイティブ検証とCompGeomに合格し、幾何形状のサンプルとして配置済みである。翼端キャップの局所RMSは設定公差を超過している。
+
+[垂直尾翼の検証・統合手順](vertical_tail/README.md)に再生成方法と検査条件を示す。再生成結果はリポジトリ外に保存する。公開済みVSP3および検証記録の上書きは行わない。

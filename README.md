@@ -145,9 +145,14 @@ fig, ax = plot_visibility_area_contour(az, el, percent)
 
 ## 5. サンプルモデル
 
-[NASA High-Speed CRM（CRM-HS）](examples/models/CRM-HS/README.md)は、NASAの公式CADを基に作成した編集可能なOpenVSPの形状サンプルです。モデル仕様、形状精度、再生成手順はリンク先に示します。
+[NASA High-Speed CRM（CRM-HS）](examples/models/CRM-HS/README.md)には、公式CADを基に作成した編集可能なOpenVSPモデルを2形態収録しています。
 
-ONERA垂直尾翼付き派生形態は、単体ネイティブ同等性に合格し、全機統合検証に合格した場合に `CRM-HS-VT.vsp3` として配置します。[垂直尾翼の検証・統合手順](tools/crm_hs/vertical_tail/README.md)を参照してください。上記の正式CRM-HSモデルは維持しています。
+| モデル | 構成 |
+|---|---|
+| [CRM-HS.vsp3](examples/models/CRM-HS/CRM-HS.vsp3) | NASA DPW4 v04形態（6 Geom・105 XSec） |
+| [CRM-HS-VT.vsp3](examples/models/CRM-HS/CRM-HS-VT.vsp3) | 上記形態にONERAの垂直尾翼を追加（7 Geom・109 XSec） |
+
+いずれも幾何形状のサンプルです。垂直尾翼付きモデルは全機統合検証に合格していますが、翼端キャップの局所形状誤差は設定公差を超過しています。両形態のVSPAERO実行可能性と空力予測精度は未検証です。仕様と検証結果は[モデルの説明](examples/models/CRM-HS/README.md)を参照してください。
 
 ## 6. 利用上の注意・詳細資料
 

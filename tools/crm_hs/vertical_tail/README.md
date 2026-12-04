@@ -1,15 +1,24 @@
-# ONERA垂直尾翼 B4 ― ネイティブ同等性検証
+# ONERA垂直尾翼の再生成・検証・全機統合
 
-対象：OpenVSP 3.50.5。v20261203.4の単体ネイティブ検証は合格。v20261203.5で全機統合処理を追加し、v20261203.6で検査処理を修正した。 既存の正式 `CRM-HS.vsp3`（6 Geom、105 XSec、形状リビジョン v20261202.10）は変更しない。単体検証と全機統合の手順を記載する。VSPAEROは対象外。
+本書では、ONERAの垂直尾翼CAD[1]を基に作成したモデルをOpenVSP 3.50.5で再生成し、基本形態（`CRM-HS.vsp3`）に追加する方法を示す。単体ネイティブ検証および全機統合検証に合格し、垂直尾翼付き派生形態（[CRM-HS-VT.vsp3](../../../examples/models/CRM-HS/CRM-HS-VT.vsp3)）を配置済みである。翼端キャップの局所形状誤差は設定公差を超過している。形状精度と統合結果は[形状精度の検証](../../../examples/models/CRM-HS/validation/README.md)を参照。
 
-## 1. 固定設計
+## 1. 設計入力
 
-`examples/models/CRM-HS/vertical_tail/` に前段階の研究成果の設計値・翼型をバイト同一で維持する。固定UV参照座標はv20261203.4で独立再生成した。設計の再最適化は行わない。
+設計候補B4 refinedは4設計断面に共通の代表翼型を用い、翼根前縁の1区間にWing Blendingを適用する構成である。入力データは`examples/models/CRM-HS/vertical_tail/`に収録した。各断面の機体Z座標は7.858433183、8.638553921、9.073、18.420684701848987 mである。翼のローカル+Y軸を機体+Z軸に合わせるため、X_Rel_Rotationを90°とし、左右対称コピーを生成しない。
 
-- 4設計断面、1 FileAirfoil、1前縁Blending区間、2 Strength。Z=7.858433183、8.638553921、9.073、18.420684701848987 m。WINGのローカル+Yを機体+Zへ回転（X_Rel_Rotation=90°）、対称コピーなし。
-- XSec index 1 の OutLEMode=BLEND_MATCH_IN_LE_TRAP、OutLEStrength=1.1669203464263025。index 2 の InLEMode=BLEND_MATCH_OUT_LE_TRAP、InLEStrength=0.9525459727383871。その他の前後縁ModeはBLEND_FREE。
-- 翼根FLAT、翼端ROUND_END_CAP、CapUMaxLength=0.498667714927624、Offset=0、Strength=1、SweepFlag=1。翼端局所RMSは5 mmの暫定目標を超過している（正方向5.994 mm、逆方向6.827 mm）。キャップの追加設計は保留。
-- `manifest.json` は固定入力のハッシュ、元研究ZIPのハッシュ、既存モデルのハッシュを保持。`native_reference.npz` は独立再構成による102,465点。実機APIの結果ではない。
+| 対象 | パラメータ | 値 |
+|---|---|---|
+| XSec index 1（0始まり） | OutLEMode | BLEND_MATCH_IN_LE_TRAP |
+| 同上 | OutLEStrength | 1.1669203464263025 |
+| XSec index 2（0始まり） | InLEMode | BLEND_MATCH_OUT_LE_TRAP |
+| 同上 | InLEStrength | 0.9525459727383871 |
+| その他の前後縁 | Mode | BLEND_FREE |
+| 翼根 | Cap | FLAT |
+| 翼端 | Cap | ROUND_END_CAP |
+| 翼端 | CapUMaxLength | 0.498667714927624 |
+| 翼端 | Offset / Strength / SweepFlag | 0 / 1 / 1 |
+
+`manifest.json`に入力ファイルと既存モデルのハッシュを記録した。`native_reference.npz`は独立再構成で得た102,465点の参照座標である。翼型、設計断面およびキャップの値を変更せずに再生成する。
 
 ## 2. Windows：単体ネイティブ同等性検証
 
@@ -25,7 +34,7 @@ $code = $LASTEXITCODE
 Write-Host "Exit code: $code; output: $out"
 ```
 
-新規出力ディレクトリはリポジトリ外に指定する。既存ディレクトリへの上書きは行わない。既存正式モデルのハッシュ、固定入力、OpenVSPバージョンを確認し、既存 `build_model.py::build_wing()` によって単体を生成する。最終Update後のアクティブパラメータと、保存・再読込後の設定値を照合する。
+新規出力ディレクトリはリポジトリ外に指定する。既存ディレクトリへの上書きは行わない。既存正式モデルのハッシュ、固定入力、OpenVSPバージョンを確認し、既存 `build_model.py::build_wing()` によって単体を生成する。最終更新後に有効なパラメータと、保存・再読込後の設定値を照合する。
 
 | 出力 | 内容 |
 |---|---|
@@ -34,45 +43,68 @@ Write-Host "Exit code: $code; output: $out"
 | `native_before.npz` | 保存前の固定UV座標（取得済みの場合） |
 | `native_samples.npz` | 保存前後の固定UV座標（再読込測定完了時） |
 
-3比較は、生成直後 vs 独立再構成、再読込後 vs 独立再構成、再読込後 vs 保存前。いずれも同じU/W座標での三次元位置差を比較し、全点最大1e-8 m以下を合格とする。領域境界は隣接する両方の集計に含める。CAD距離公差とは別の基準。
+生成直後と独立再構成、再読込後と独立再構成、再読込後と保存前の三次元位置を、同じ曲面パラメータU、Wで比較する。各比較の全点最大座標差が $10^{-8}$ m以下であれば合格とする。領域境界は隣接する両方の集計に含める。この基準は曲面生成処理の一致を確認するためのものであり、原典CADへの形状忠実度はCAD距離評価で判定する。
 
-終了コード0/PASSEDは全3比較の合格、1/FAILEDは数値不一致、2/ERRORはPythonで検出できたエラー。ネイティブプロセス異常終了時は `RUNNING` のまま残ることがあるので、OSの終了コード・コンソールログと併せて判定する。処理成功のみで合格とはしない。結果ZIPには出力ディレクトリ全体とコンソールログを含めること。
+終了コード0/PASSEDは全3比較の合格、1/FAILEDは数値不一致、2/ERRORはPythonで検出できたエラー。ネイティブプロセス異常終了時は `RUNNING` のまま残ることがあるので、OSの終了コード・コンソールログと併せて判定する。数値比較の合否は `native_equivalence.json` で確認する。結果ZIPには出力ディレクトリ全体とコンソールログを含めること。
 
 ## 3. 独立再構成の再実行（必要時）
 
-Linuxでの例（C++17対応g++、NumPy、SciPy、配布されたOpenVSP 3.50.5ソースZIP）。既存再構成のライブラリ準備処理を共用する。
+Linuxでの例（C++17対応g++、NumPy、SciPy、配布されたOpenVSP 3.50.5ソースZIP[2]）。既存再構成のライブラリ準備処理を共用する。
 
 ```sh
 python tools/crm_hs/vertical_tail/independent_reference.py --openvsp-source /path/to/OpenVSP-OpenVSP_3.50.5.zip --output /tmp/crm-vt-replay
 ```
 
-既存参照データを更新せず、新規座標と比較JSONを出力する。事前にビルドしたハーネスを使う場合は `--exe PATH`。`wing_blend.cpp` は同一翼型、ゼロTwist/Dihedral、前縁のみのBlendingに限定したソース由来の再構成である。一般的なWingGeomの再現器ではない。翼端比較の研究データにはROUND_EXT系も含むが、採用候補はROUNDのみ。
+既存参照データを更新せず、新規座標と比較JSONを出力する。事前にビルドした実行ファイルを使う場合は `--exe PATH`。`wing_blend.cpp` は同一翼型、捩り角・上反角0°、前縁のみのBlendingに限定したソース由来の再構成である。この条件に限定してWingGeomの曲面を再構成する。翼端比較の研究データにはROUND_EXT系も含むが、採用候補はROUNDのみ。
 
-## 4. v20261203.2の検証実績
+## 4. 全機統合の再実行
 
-- 新規オフライン試験：8件合格（ネイティブ処理のモックによる保存・再読込報告試験2件を含む）。全オフライン回帰試験：204件合格、38件選択除外。
-- 公式3.50.5ソースZIPから再コンパイルしたB4の102,465点は保存済み独立参照と最大差0 m。
-- 既存6 Geomの独立再構成69,561点も保存済み参照と最大差0 m。
-- ネイティブAPI未導入のためWindows試験未実行。独立再構成間の再現性はネイティブ同等性の証明ではない。全機VSP3はまだ生成しない。
+単体検証と同じConda環境を用い、リポジトリルートから次のコマンドを実行する。公開済みモデルと検証記録を維持するため、出力先はリポジトリ外の新規ディレクトリとする。
 
-## 5. v20261203.3の文書統合
+```powershell
+conda activate vsppytools.3.50.5
+$parent = Join-Path $env:LOCALAPPDATA 'OpenVSP\results\crm_hs\vertical_tail'
+New-Item -ItemType Directory -Path $parent -Force | Out-Null
+$out = Join-Path $parent ('integration_' + (Get-Date -Format 'yyyyMMdd_HHmmss_fff'))
+python -u tools/crm_hs/vertical_tail/integrate_model.py --output $out
+$code = $LASTEXITCODE
+Write-Host "Exit code: $code; output: $out"
+```
 
-CRM_HS_Documents_v20261203.2の6文書を基礎として、垂直尾翼関連の記述を4文書に追記した。固定設計、参照座標、ネイティブ検証コードはv20261203.2から変更していない。配布ZIPのルートにある `apply_and_verify.py` は、改訂済み文書を含むv20261203.1からの更新、オフライン試験、Git更新、単体ネイティブ検証と結果ZIPの保存を行う。
+既存VSP3に垂直尾翼を追加し、Set 14～16（WBTV、WBNPHV、VERTICAL_TAIL）を設定する。既存6 Geomの曲面座標・パラメータ・Tessellation・既存Set・空力基準量とソルバーのSet設定は保持する。
 
-## 6. v20261203.4の断面座標整合化
+主翼のW方向代表エッジ長に基づき垂直尾翼だけの分割数を初期設定する。SectTess_Uの下限を6、Tess_Wを33以上1001以下の $4k+1$（算出値以上の最小許容値）とし、キャップとClustering Parametersを保持する。空力メッシュの収束性は別途ソルバーで検証する。
 
-設計データの第2断面には前後縁のZ座標に約1 nmの差があった。ネイティブ生成は前縁のスパン方向座標を使用するため、限定条件（平行断面、ゼロTwist/Dihedral）の独立再構成でも前縁の座標を共通に使用する。入力差が10 nmを超える場合はエラーとする。入力データ、Strength、キャップ、ネイティブ生成コード、受入基準は変更しない。
+翼根閉鎖面の8,241点に対し、胴体の内外判定と最近接距離計算を行う。外部判定で距離1 µm超の点がある場合は不合格とする。CompGeomでは単体、翼胴、水平尾翼との組合せ、WBTV、WBNPH、WBNPHV、元モデルWBNPHの計9ケースを測定する。開曲面の除去は不合格とし、結合は既存正式モデルの保存済み結果と対象部品名および個数が一致する場合に許容する。垂直尾翼に由来する結合は不合格である。
 
-公式3.50.5ソースZIPのCode-Eli/Eigenから再コンパイルし、独立参照座標を再生成した。v20261203.3のWindows実測ZIP `CRM_HS_Vertical_Tail_Native_Verification_20261203_210641_226.zip` の保存前・再読込後の座標を新参照と比較した最大差は各2.34614105920633e-10 m、保存前後差は0 m。すべて1e-8 m以下である。詳細と元ZIPのハッシュは `offline_verification.json` に記録する。これは保存済み実測座標の再評価であり、v20261203.4の新規ネイティブ実行ではない。
+単体と組合せの濡れ体積の差から重なり体積を推定する。数値判定幅は0.001 m³と小さい方の単体体積の0.01%のうち大きい方とする。胴体との重なり体積は判定幅を超える正の値、水平尾翼との重なり体積の絶対値は判定幅以下を要求する。これらの検査は有限個のサンプルと離散曲面を用いた接合・交差評価であり、連続曲面の厳密な閉鎖性は未検証である。
 
-配布ZIPルートの `apply_and_verify.py` はv20261203.3のクリーンなmainを更新し、オフライン回帰試験、Git反映、ネイティブ再実行、結果ZIPの保存を行う。既存 `design_intent` ディレクトリがある場合は更新前に停止する。翼端局所CAD RMS超過、全域CAD検証、全機統合、空力検証は引き続き未完了。
+| 出力 | 内容 |
+|---|---|
+| `CRM-HS-VT.vsp3` | 統合後の候補モデル |
+| `integration.json` | 各工程の実行時間、座標・設定値・接合・CompGeomの検査結果 |
+| `root_contact.npz` | 翼根閉鎖面の評価座標と内外判定 |
+| `tail_samples.npz` | 垂直尾翼の保存前後の固定UV座標 |
+| `compgeom_*.csv` | 各ケースの面積・体積等 |
 
-## 7. v20261203.5：全機統合と正式exampleへの配置
+終了コードは0が合格、1が検査不合格、2が処理エラーである。公開済みの派生モデルと検証データは[統合マニフェスト](../../../examples/models/CRM-HS/validation/integration/manifest.json)に記録した。`publish_model.py --output PATH`は、全統合条件に合格した候補を初回配置するための処理であり、配置先が既に存在する場合は停止する。通常の再検証では実行しない。
 
-v20261203.4のWindows実測では全102,465点で最大2.34614105920633e-10 m、保存前後差0 m。独立CAD全域検証の記録は `examples/models/CRM-HS/validation/vertical_tail/` に収録した。全域RMSは正逆0.481/0.482 mm、翼端局所RMSは7.311/7.228 mmで5 mmを超過する。幾何形状受入はFAILEDのまま、既知の偏差を持つサンプルとしての配置のみを許容する。
+## Appendix A：開発時の検証経緯
 
-`integrate_model.py --output <新規リポジトリ外ディレクトリ>` は既存VSP3を読み込み、B4を追加する。既存Setの所属・基準量・6 Geomのパラメータ・Tessellation・固定UV座標を保存前後で照合する。既存主翼の実測W方向代表エッジ長からVTのみの分割を初期設定する。短区間はSectTess_Uを最低6、Tess_Wは33以上1001以下の4k+1とし（算出値以上の最小許容値）、キャップとClusteringは維持する。これは分割の初期設定であり、空力メッシュ収束試験ではない。
+| リポジトリ版 | 検証・修正内容 |
+|---|---|
+| v20261203.2 | 8件の新規オフライン試験（モック2件を含む）、全204件合格・38件選択除外。公式ソースから再計算した参照座標102,465点と既存6 Geomの69,561点は保存済み参照座標と全点一致 |
+| v20261203.3 | 改訂済み文書との統合、Windows単体検証でBlending区間の最大座標差18.713 nmを検出 |
+| v20261203.4 | 第2断面の前後縁Z座標差約1 nmを独立再構成側で整合化。入力差が10 nmを超える場合はエラー。全102,465点の最大座標差0.235 nm、保存前後差0 m。Windows単体検証合格 |
+| v20261203.5 | 既存6 Geomを保持した全機統合処理を実装。Windows試験ではTess_Wの要求値51が53に補正され停止 |
+| v20261203.6 | OpenVSP 3.50.5のLimIntParm(4,1)の制約への対応、CompGeomの結合対象の照合、例外時の記録を修正。Windows全機統合検証合格・正式配置 |
 
-翼根キャップ8,241点のネイティブ内外判定と最近接距離を記録する。外部判定で距離1 µm超の点がある場合は不合格。CompGeomは単体、翼胴、水平尾翼との組合せ、WBTV、WBNPH、WBNPHV、元モデルWBNPHを測定する。開放メッシュの削除は不合格。結合は既存正式モデルの保存済みCompGeom結果における対象部品名と個数に一致する場合のみ許容する。垂直尾翼の結合、結合対象の変更、個数不一致は不合格。単体と組合せの体積差による重なり評価は、絶対0.001 m³と小さい方の単体体積の0.01%の大きい方を数値判定幅とする。翼胴は正の重なり、水平尾翼は判定幅内を要求する。これらはサンプルによる接合・交差処理のスクリーニングであり、閉鎖性の厳密証明ではない。
+v20261203.4で再生成した独立参照座標については、先にv20261203.3のWindows実測データを再評価した。保存前・再読込後ともに最大座標差は $2.34614105920633\times10^{-10}$ m、保存前後差は0 mであった。元の実測ZIPのハッシュと比較結果は`examples/models/CRM-HS/vertical_tail/offline_verification.json`に記録した。その後、v20261203.4のWindows新規実行で同じ公差に適合した。初期の翼端キャップ研究で得た局所RMS（5.994 mm、6.827 mm）に対し、最終CAD評価では評価点と距離計算を更新した。採用判断には[最終受入記録](../../../examples/models/CRM-HS/validation/vertical_tail/acceptance.json)を用いる。
 
-配布ZIP直下の `apply_and_verify.py` はv20261203.5から更新し、オフライン試験、コードのコミット、統合ネイティブ試験を行う。`--publish` 指定時に統合ゲートが全件合格した場合のみ `CRM-HS-VT.vsp3` と `validation/integration/` を追加し、再度オフライン試験後にコミットする。失敗時は候補と診断データをリポジトリ外に残す。既存モデル・固定設計を自動修正しない。`--push` はコミットをorigin/mainへ反映する。v20261203.5のWindows試験ではTess_W=51の要求が53に補正され停止した。v20261203.6はOpenVSP 3.50.5のLimIntParm(4,1)に対応し、既存CompGeom結果（主翼・水平尾翼各1件の結合）を照合する。例外時のステージ状態と処理時間も記録する。修正版のネイティブ試験は未実行。
+開発中の配布ZIPには更新用`apply_and_verify.py`を含めていた。この処理は各版の更新前状態を照合し、回帰試験、Git反映、ネイティブ検証、結果ZIPの保存を行う。v20261203.5以降の`--publish`は初回配置用、`--push`はリモートへの反映用である。現行の再生成手順は第2～4節に示す。
+
+## 参考文献
+
+[1] ONERA, 垂直尾翼のCAD形状, `VTP_Shape_LRM.igs`（`LRM-CAD-Files.zip`収録）. https://www.nasa.gov/wp-content/uploads/2014/11/LRM-CAD-Files.zip
+
+[2] OpenVSP, [3.50.5 source code](https://github.com/OpenVSP/OpenVSP/tree/OpenVSP_3.50.5), including Code-Eli and Eigen.

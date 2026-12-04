@@ -545,6 +545,6 @@ OpenVSP 3.50.5ネイティブAPIは作成環境に存在しない。WindowsのSt
 - Linux/Python 3.13.5: `PYTHONPATH=src MPLBACKEND=Agg python -m pytest -q` → **184 passed, 47 deselected in 27.97s**。当時の試験ログはGit履歴を参照。Design Intent適用CLIの実行、seed/overrideハッシュ照合、build_model/run_pipelineのヘルプから反復最適化引数の削除を確認した。
 - 本版は統合リリースであり、新たなCAD抽出・設計値の変更はない。ネイティブOpenVSPが存在しないため、調整後VSP3生成、外部曲面精度・接合・解析適合性、多点From Pointのネイティブ精度・安定性は未検証。正式受入はNOT_VERIFIED。過去の実測・試験記録は当時の結果として保持する。
 
-## CRM-HS完成形状
+## CRM-HSの幾何形状検証
 
-形状リビジョン v20261202.10 の実測結果、評価条件と残存課題は [最終検証記録](../examples/models/CRM-HS/validation/README.md) に集約した。設計判断の経緯は [開発記録](CRM_HS_DEVELOPMENT.md) を参照。空力妥当性は未検証。
+基本形態（形状リビジョン v20261202.10）とONERA垂直尾翼付き派生形態（v20261203.6）の実測結果、評価条件、残存課題は[形状精度の検証](../examples/models/CRM-HS/validation/README.md)に集約した。設計判断の経緯は[開発経緯](CRM_HS_DEVELOPMENT.md)を参照。両形態は幾何形状のサンプルとして配置済みである。VSPAEROの実行可能性と空力予測精度は未検証である。
