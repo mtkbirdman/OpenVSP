@@ -1,0 +1,4 @@
+Case,Estimated_Input_Triangles,Num_Tris,Area_m2,Volume_m3,Genus,Boundary_Edges,Basic_Validation_Passed,CompGeom_Seconds,Native_Reused,Warnings
+R02,58360,52090,2198.3506535655915,1809.6863949553006,2,0,True,4.150800599998547,True,"Normalized 2 numerical boundary vertices; original STL retained.; CompGeom merged 2 open meshes: ['Main Wing', 'Horizontal Tail']"
+L01,69880,60970,2198.4599016050274,1810.7385134480646,2,0,True,4.108610499999486,False,"Normalized 2 numerical boundary vertices; original STL retained.; CompGeom merged 2 open meshes: ['Main Wing', 'Horizontal Tail']"
+L02,79864,70882,2198.631760666699,1810.88190378439,2,0,True,2.3654263999997056,False,"Normalized 2 numerical boundary vertices; original STL retained.; CompGeom merged 2 open meshes: ['Main Wing', 'Horizontal Tail']"

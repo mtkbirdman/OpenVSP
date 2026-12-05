@@ -1,0 +1,191 @@
+{
+  "documentation_release": "v20261205.3",
+  "implementation_release": "v20261205.2",
+  "openvsp_version": "3.50.5",
+  "verification_date": "2026-12-05",
+  "model_sha256": "ae257de6cc6d8967b919da7902a737fe90fefea7cf6c399268f0057a16f80e6d",
+  "src_hashes_at_execution": {
+    "__init__.py": "e3d87710561cbfb0a14f7f48c2a33d2c39cf15ec39fda69a878731f56fcba061",
+    "aerodynamics/__init__.py": "091b1eb87b1e49c6cb2025088c00b9ce4671985747d6fe0da36f087d1f672efb",
+    "aerodynamics/AnalysisParasiteDrag.py": "0d037164490c2efd110e5710309817082f7549eabd41667a109d862e785dff6b",
+    "aerodynamics/RollRudderGain.py": "1685c1649e8fe436ac8cbf9139b6f3ab83f2a34107b64a73eb8cc3e3bc7eebd3",
+    "aerodynamics/TrimTurnSolver.py": "30df9c96619ee428fa00635cc96d45bb588a0b80e93f1dcdc2c24a026d8f9047",
+    "aerodynamics/VVGammaChart.py": "e8041ddfef5c893121dde9d65d79aa1ea7bd06c59012eb8dcb4024edd03daf37",
+    "core/__init__.py": "27f8216753ddb3152f4b855c25e1f199d9071d19b028b50471a41ab8d0711c1b",
+    "core/ISAspecification.py": "5b5719a1287ccbf4fb22711077964998a53c0b448fcbb2329f5ac20a09454d0d",
+    "core/util.py": "bcefe41db0aa1522a452423a6300600ec56ebbbdc59bd17b4825fda1b75847e4",
+    "geometry/__init__.py": "a229f19018a669d88e03ef14946cf913cb450c5aed5cf8c4ebdd0cf400330236",
+    "geometry/_surface_mesh.py": "1cd46c9b863fafc2ffbb7005f9a1cf6bd0edc28e71cf6982c0dac6de6bde826c",
+    "geometry/AnalysisCFDMesh.py": "f6a1efbdf6bada1b23d640651394b555774fdf0c190fbc999108b97564eb35da",
+    "geometry/AnalysisCompGeom.py": "98b31bdc550b156e06fe6b709f8af82d482ad733ad678f7bedb89a38c30af438",
+    "geometry/AnalysisSTL.py": "f1839dccef1640aab563506f37a13fd2b381a5881ca8c69a9708ede9821d794d",
+    "geometry/AnalysisVisibility.py": "4582017307a0c2560eb9d991ac610f2bba041211627b7bded26b3495666ca83a",
+    "geometry/CST.py": "3e34e2e4d842e45bce51ae9ef5dbbe803f0a08d1b95430873adfbcdd64242b05",
+    "visualization/__init__.py": "0ac5c00ae3fca14b3746a0b0850c5278d9a0270b9c6cfd2df79e88a1c14730be",
+    "visualization/OpenVSPViewCapture.py": "1b6ba71b6bf26761863d43453d7d3d010321e0da0f501874fd4dd860eb059bbf",
+    "visualization/VSPAEROCpViewCapture.py": "dd953ef253a5b6e20a017f43500c1e2572e84210421f1a225e78b9bfe594b17e",
+    "vspaero/__init__.py": "8ed5588c7fdd12ecb21d2a71ef1473b5728c2d5323dae9b152d8049979c61cb0",
+    "vspaero/AnalysisVSPAERO.py": "d60e10c7385915ba14f8295a6a999a81e5e59e676043768604aedc0749db2d74",
+    "vspaero/VSPAEROComponentForces.py": "7c7caa1bcb26409134dcff19d2f1e141cd53e21c87b5dc41f76c6daa61c9b9a2",
+    "vspaero/VSPAEROMesh.py": "d41ee8c8ce4740a96081b0ec01bdf51d6f3143c7f8b502c604dcf2c76947ec55",
+    "vspaero/VSPAEROStab.py": "12c0bd17161bbfbd74d729326850cc3ff76066c1ed290a6a49f1d8e9d8dd7ebf"
+  },
+  "reference_provenance": {
+    "source_archive": "CRM_HS_CFDMesh_Verification.current.zip",
+    "source_run": "20261205_084648_881369",
+    "model_sha256": "ae257de6cc6d8967b919da7902a737fe90fefea7cf6c399268f0057a16f80e6d",
+    "source_reference_hashes": {
+      "data/reference_samples.npz": "948d8b2f50ba5cb64e7d2b21cd97b7f8d78faf2e9c4e9c238c598d0d13fe373c",
+      "validation/geometry/holdout_reference.npz": "e88d27839e1b1feb54410db1123bcd8657f0d912c1c220575f3f72c3eeddba09",
+      "validation/geometry/pylon_reference.npz": "a9a0ade18f2ee6da0637e2cba9a065c2f1afd86d3dc89ccdfe5e18e7e9719f56",
+      "validation/tessellation/equal_tess_summary.json": "ca586d06897c25ebb8db594c76356a8d65693dd2ec24fff526ff73cb365a9762"
+    },
+    "files": {
+      "native_65.npz": "8ab33ad30648653f76485cd34f9be61fd75d3c6db4b73b98aeb0c3ef32bb3e49",
+      "local_features_65.npz": "5fd2284f75acb7183c4993f0da9fc2016cae9ec96979a68e50864e2fb78dd1f0",
+      "grids_65.npz": "6623c88f84cabe798a9e02d64049d620fcd966b179d2ba93c588d9049dc4949f",
+      "shells_65.json": "d0fcfa0d313c23983d28f2b4d80753d968902dd886ba7c647921b75132b3377c",
+      "cad_holdout.npz": "4bb6909da0eabb82da3e803250413d1a3f12c9ee01f6c96f0b9da60bb02db020",
+      "cad_basic.npz": "2f81c2c2c98a6dc803c59fde799d614ca62d4914c81e4801113825b04f13913c",
+      "cad_pylon.npz": "0da1b8e710e8924d7dadc4c4d28e2b961cfa21417b8d019105725b236c37c532"
+    },
+    "native_reference_status": "COMPLETED",
+    "step_sha256": "e9fa944f0161587088d025a90d28b346467a44c667176e53ceee58e1c260ab3d"
+  },
+  "archives": {
+    "CRM_HS_STL_Local_Results_20261205_202820.zip": "b71d86dc4203b08cb028d1ad475e20bb2ee0db3c0bd60b4747293cff4134a373",
+    "CRM_HS_STL_Verification_v20261205.3.zip": "991c2c97dd69e6142b238f239dbfe8841f4244db70fdc93f8726a2700c9b6316",
+    "CRM_HS_STL_Results_20261205_154735.zip": "b1401e05cd18885476b6e677e2927bf190561eac053b84b62c251399fe9b363d",
+    "OpenVSP-OpenVSP_3.50.5.zip": "f6ab402a463149af5e6e1a3ca90b1ba6852310c682f466ce65e94bfd8bcd84aa"
+  },
+  "cases": {
+    "R02": {
+      "native_reused": true,
+      "output_stl_sha256": "2eaeb25ba6ef534e28c524b01d31be251a724c3431ae043de70f098d62a79728",
+      "original_receipt": {
+        "aircraft.regions.csv": "0f22c32fdcfa1acafa412622f47a6da5d6804adb01c3927082a73900835f344a",
+        "aircraft.tessellation.csv": "4fd6f895bc4da5cd6bb46ab992ad402f4519124dfc5d4ec9fdf29fb9e3cbb4d5",
+        "aircraft.summary.json": "408a5d58afab03b9a8f2740023349a4eac79f2dbdf52adbe7f6dc318067a0ba4",
+        "aircraft.stl.log": "4e9497534e25c130c452b0431ef77143ad4319b0cd697569849282bfd54364b3",
+        "aircraft.raw.stl": "3bb24d138b647dde77752c4704c9f245eb86ceeb21592626cad0548cf7d35bce",
+        "aircraft.stl": "2eaeb25ba6ef534e28c524b01d31be251a724c3431ae043de70f098d62a79728"
+      }
+    },
+    "L01": {
+      "native_reused": false,
+      "output_stl_sha256": "2cee5f8495fa2c4c761336a33abacac4959a6e793c37b3a1862beaf88573cea9",
+      "original_receipt": {
+        "aircraft.raw.stl": "12b42b81dcff905835d2fc93b0fa0cccfa571272d2b8ee25bcffe26ecf00ceb1",
+        "aircraft.regions.csv": "4b8f9b15eb3bfba24c4b009816dc07cfb9fe7fcf8b919958e319eb30e620790b",
+        "aircraft.stl": "2cee5f8495fa2c4c761336a33abacac4959a6e793c37b3a1862beaf88573cea9",
+        "aircraft.stl.log": "8acccf28a07e52eda92f7c0f8e786d983ce704405e6d35b4e0d525819b9bab37",
+        "aircraft.summary.json": "4976bf142e8f01abdfb52191e1bdd1157bbff1c7adbca8d9e927c767a71b5193",
+        "aircraft.tessellation.csv": "05f1e7afe265cd3740ce04fd492114ea03fe757f191bb300fc018727512298bb"
+      }
+    },
+    "L02": {
+      "native_reused": false,
+      "output_stl_sha256": "48649ca36bc18d97eaf1f0b101e699db0049cdeecc00ec55d1d7daf11cfe81ee",
+      "original_receipt": {
+        "aircraft.raw.stl": "06c50af250de6079bacd7137a52fbefa201697496a9229eb9d805772099c7810",
+        "aircraft.regions.csv": "70aa1ca969455440061de0e8d2cc3d4b3e0bc775706fbdcbf954e6b53a38bd08",
+        "aircraft.stl": "48649ca36bc18d97eaf1f0b101e699db0049cdeecc00ec55d1d7daf11cfe81ee",
+        "aircraft.stl.log": "8fe023d2a2576e088c8a2db9cb592e754f17092406f4c70599e00807dff4ff2f",
+        "aircraft.summary.json": "0603be885fcaa6be4a6a907dab6b524e34d139a3a501975fe384e7ff5e468d9f",
+        "aircraft.tessellation.csv": "f0866031fae3f329404d121870f5d9418b1f9ada8a29c45b46cfe54c19635248"
+      }
+    }
+  },
+  "original_stage_receipts": {
+    "exposure_ALL": {
+      "cad_exposure/cad_basic.npz": "4b83d4a1319d89909906d7b2b73ae33caa3b703938a3f819022d43317b21f2b8",
+      "cad_exposure/cad_holdout.npz": "1004c407cc7f1c532d90e4c6a61a0db2edbd80ffe9b50070c2012ae886339a54",
+      "cad_exposure/cad_pylon.npz": "ffe3353ccbd2863ca43b250dc9b908fdb5b6347158493682888bd81eaf7562b7",
+      "cad_exposure/classification_counts.csv": "33ac1e597713d51351a7f55ee05ee573b467ed68e58d76b7040142b7b9641bce"
+    },
+    "cad_metrics_R02": {
+      "distances/R02/cad_exposure_metrics.csv": "12c6470fb88d76bc09193c23cca2079fa8d121bf381188c9a5d680888df0568f"
+    },
+    "sections_R02": {
+      "sections/R02/curves.json": "bf36105e4e6b0bb42399f255b2e0ccc40062de3defbc37814d5b6db520763120",
+      "sections/R02/sections.csv": "de3110dd2829a5551d9b5890056829f89c7f2158cac469191f4f8ad5fb3f6511"
+    },
+    "mesh_L01": {
+      "meshes/L01/aircraft.raw.stl": "12b42b81dcff905835d2fc93b0fa0cccfa571272d2b8ee25bcffe26ecf00ceb1",
+      "meshes/L01/aircraft.regions.csv": "4b8f9b15eb3bfba24c4b009816dc07cfb9fe7fcf8b919958e319eb30e620790b",
+      "meshes/L01/aircraft.stl": "2cee5f8495fa2c4c761336a33abacac4959a6e793c37b3a1862beaf88573cea9",
+      "meshes/L01/aircraft.stl.log": "8acccf28a07e52eda92f7c0f8e786d983ce704405e6d35b4e0d525819b9bab37",
+      "meshes/L01/aircraft.summary.json": "4976bf142e8f01abdfb52191e1bdd1157bbff1c7adbca8d9e927c767a71b5193",
+      "meshes/L01/aircraft.tessellation.csv": "05f1e7afe265cd3740ce04fd492114ea03fe757f191bb300fc018727512298bb",
+      "meshes/L01/receipt.json": "07915c57343f9dda2e1a4d9587a6ea403c87b4746cd14c132bb5cf3def788ca6"
+    },
+    "forward_L01": {
+      "distances/L01/cad_to_stl_basic.npz": "a3f9e22858c578cfd1aa36880dfadefa04e71629a5b548075d7cf16d456953df",
+      "distances/L01/cad_to_stl_holdout.npz": "e0c630928ce5987290b654e05ab54b69d3fd0a02ac5a7c1b0a1a600e4c898262",
+      "distances/L01/cad_to_stl_pylon.npz": "f073697fb2062dbba955d05728ed738bfa1b3d615d63afd2f768c50d8aabe0e7",
+      "distances/L01/forward_metrics.csv": "10955624b9f0a8839f04d2ad3d5a8b05e26d3c6e69e3872f608588496bb83291",
+      "distances/L01/reverse_input_full.npz": "db1df3275561b675abe2946d29c52008ab723c14042d9bf5ca6bc1c53298248f",
+      "distances/L01/reverse_input_right.npz": "e564cf86d3a9a0ff9adcdfbb9d25c9d460b3824757ea4be0fe60f36bc071a99e",
+      "distances/L01/symmetry.npz": "5123c5f5a9b66126ffce2dabf9e96d870655f997c6d45921163fe46113728f3f",
+      "distances/L01/vsp_features_to_stl.npz": "47f5043482dcf377d1436ff467900f5f826cd312c2a75d1b3434ce4cfe0da501",
+      "distances/L01/vsp_to_stl.npz": "31cb89a258da8caf48cc0a2151d8d9b04909d83ac51cd448206ad7544b76bdbd"
+    },
+    "cad_metrics_L01": {
+      "distances/L01/cad_exposure_metrics.csv": "5139370142e0017bb407ff017120a9401f0b864dd3c9db9a079fcd5eca327979"
+    },
+    "sections_L01": {
+      "sections/L01/curves.json": "55127245bf2f21850bfd8526d3be63e074961b40681219887cd250f899218d8f",
+      "sections/L01/sections.csv": "79e5cd375f63cfc452cb9f666af901461639f7660da77cf7c4e839f0accf012e"
+    },
+    "mesh_L02": {
+      "meshes/L02/aircraft.raw.stl": "06c50af250de6079bacd7137a52fbefa201697496a9229eb9d805772099c7810",
+      "meshes/L02/aircraft.regions.csv": "70aa1ca969455440061de0e8d2cc3d4b3e0bc775706fbdcbf954e6b53a38bd08",
+      "meshes/L02/aircraft.stl": "48649ca36bc18d97eaf1f0b101e699db0049cdeecc00ec55d1d7daf11cfe81ee",
+      "meshes/L02/aircraft.stl.log": "8fe023d2a2576e088c8a2db9cb592e754f17092406f4c70599e00807dff4ff2f",
+      "meshes/L02/aircraft.summary.json": "0603be885fcaa6be4a6a907dab6b524e34d139a3a501975fe384e7ff5e468d9f",
+      "meshes/L02/aircraft.tessellation.csv": "f0866031fae3f329404d121870f5d9418b1f9ada8a29c45b46cfe54c19635248",
+      "meshes/L02/receipt.json": "2d6ae577774ec3e55ef911e08ef30575e3f4813d0e3641e9a60132c4e3d7e42b"
+    },
+    "forward_L02": {
+      "distances/L02/cad_to_stl_basic.npz": "8c3ec27941e999bfaeaa1fc7ce77e2e2987c948d7a58233aa1312dd7d9a468cb",
+      "distances/L02/cad_to_stl_holdout.npz": "cf763a0f7498328e2b877b4eeff4ffd4ef9da1fdad196ca04656cf6c2eaecd7d",
+      "distances/L02/cad_to_stl_pylon.npz": "b48f1f3d2811c44c9f6be97aeb0c235852028cca730a77ee673d3bd11f938af2",
+      "distances/L02/forward_metrics.csv": "0a9d26c4590cac264d627f8785320daa1cecfb8cb2ffa83d2e23aa4042a6631f",
+      "distances/L02/reverse_input_full.npz": "db7c705b3f9ecad038d3943889ba57264b1232b94e956e8e2a06ab0f3f0d88dc",
+      "distances/L02/reverse_input_right.npz": "89a8de552a7ac88b7cfb550c3184278d908b1dbf0dc9d6fb4d4dd0cda09809c7",
+      "distances/L02/symmetry.npz": "06736cc9827acf0275fc05d80e7b38023ab472f02ae16ca5b7649594bca86ed6",
+      "distances/L02/vsp_features_to_stl.npz": "a5376a997121fc08a076ecd629579741a06a202e4080b39c98701f923fc33563",
+      "distances/L02/vsp_to_stl.npz": "fe7596b106a9721883e16fae8f9a2de786fd8835a2aee1f203f1f3d170b0d313"
+    },
+    "cad_metrics_L02": {
+      "distances/L02/cad_exposure_metrics.csv": "4b1292ebfeaef827ae884eea318c3c51b21f068f6a897339450af11160277f4c"
+    },
+    "sections_L02": {
+      "sections/L02/curves.json": "9624a5b21cce75985deb625edc7de69111b0273db873abb89385b5c6f2eaac4b",
+      "sections/L02/sections.csv": "2e92e40869240a9245c51922e96a3de5e6e5b6f98be6b187c0e375f581af767a"
+    }
+  },
+  "repository_unchanged": true,
+  "retained_files": {
+    "L01/configuration.json": "3da7c23956e04a987231860fe8a7a6c0679f71a357aa44a078529fa9ee6b571e",
+    "L01/summary.json": "6ef1c179c7759d658e291fc1f48cfb6e723ed6ab3183eb1b1b4b7947b455b347",
+    "L01/tessellation.csv": "05f1e7afe265cd3740ce04fd492114ea03fe757f191bb300fc018727512298bb",
+    "L02/configuration.json": "54d22ed2cd511d36892b0e52d95b2fafb076571d19e8aadf21bef8a91855c6a0",
+    "L02/summary.json": "f49dc009c1e45fdfb7c5607931165a18fd49b34872a7ce56abf8fe5420b31561",
+    "L02/tessellation.csv": "f0866031fae3f329404d121870f5d9418b1f9ada8a29c45b46cfe54c19635248",
+    "R02/configuration.json": "9f796ddf4f4f2ca1f02a15d73f634b98d335319c751a53d488c6e6f79cc02835",
+    "R02/summary.json": "cbf069e7b2933c47b46a46c933b72393697995810b897db2e630282b75a1cd78",
+    "R02/tessellation.csv": "4fd6f895bc4da5cd6bb46ab992ad402f4519124dfc5d4ec9fdf29fb9e3cbb4d5",
+    "README.md": "d4012f68fedd9f6b45bee70ba9ef8c3026f9b3a93ad54170bc4e9737c4924815",
+    "cad_exposure_metrics.csv": "e894687b5477d5e1251e95a894caea52f5be1a8d76b0242e10e892e6d54fbb70",
+    "configuration.json": "54d22ed2cd511d36892b0e52d95b2fafb076571d19e8aadf21bef8a91855c6a0",
+    "distance_metrics.csv": "a4a4a86dfd6df3ed592025fd43417527961c033d1a196ce288e327526c380c2e",
+    "execution_summary.json": "1246e6dddddef67fb5c1f3554056fb5f0416f66fa4e14d9db9685fafa8761499",
+    "fairing_section_rms.png": "0aafd60bc3af627b86d6635b80ce8e98e7683023c5e80d794d59a9b44dab68de",
+    "mesh_comparison.csv": "b8edca069f5ba81bbd64a5464742032798b220578208230c88dd3fb3533c84c8",
+    "nacelle_section_area.png": "37afb1468c6520d501166699c48d68c3b3982caa9b5cf75c89455b42ea8005a5",
+    "section_comparison.csv": "db15ba6b5a9e925cfa0d15b65b9d992231582e7e38521a14bcc9309273d64ca6",
+    "vsp_exterior_comparison.csv": "97b0580cb022d2773bef605447aaf9b408387b284f236eaba9c0199801ce43f9",
+    "vsp_exterior_comparison.png": "23c31a020ff838e747fc7ef32fb02b7119243575912fbf189d2656144dd340c7"
+  }
+}

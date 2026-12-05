@@ -267,6 +267,8 @@ Windows/OpenVSP 3.50.5で2026年12月3日に実行した検証の記録を収録
 
 [検証マニフェスト](manifest.json)には検証対象と正式サンプルのSHA256、保存データのハッシュ、実行記録の識別情報を記載した。CADと最終断面データの出典は[入力マニフェスト](../data/manifest.json)を参照。元ログに含まれるパスは実行時の記録である。
 
+STL出力時の分割設定、三角形格子の基本品質および離散化による形状偏差については、[STL出力の検証](stl/README.md)に記録する。
+
 ## 参考文献
 
 [1] NASA, [High Speed CRM Geometry](https://www.nasa.gov/common_research_model/high-speed-crm/geometry/), DPW4 v04 STEP.

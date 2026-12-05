@@ -1,0 +1,403 @@
+{
+  "VSP_Version": "OpenVSP 3.50.5",
+  "Trim": true,
+  "Multi_Solid": false,
+  "Geom_Set": 6,
+  "Native_Geom_Set": 3,
+  "Geom_Names": [
+    "Main Wing",
+    "Horizontal Tail",
+    "Fuselage",
+    "Nacelle",
+    "Pylon",
+    "Wing-Body Fairing"
+  ],
+  "Geometry": [
+    {
+      "ID": "JHXFXSEEDP",
+      "Name": "Main Wing",
+      "Type": "Wing",
+      "Num_Total_Surfs": 2,
+      "Tessellation": [
+        {
+          "Surface": 0,
+          "Num_U": 107,
+          "Num_W": 35,
+          "Estimated_Triangles": 7208
+        },
+        {
+          "Surface": 1,
+          "Num_U": 107,
+          "Num_W": 35,
+          "Estimated_Triangles": 7208
+        }
+      ]
+    },
+    {
+      "ID": "OVPYLCWSFZ",
+      "Name": "Horizontal Tail",
+      "Type": "Wing",
+      "Num_Total_Surfs": 2,
+      "Tessellation": [
+        {
+          "Surface": 0,
+          "Num_U": 43,
+          "Num_W": 27,
+          "Estimated_Triangles": 2184
+        },
+        {
+          "Surface": 1,
+          "Num_U": 43,
+          "Num_W": 27,
+          "Estimated_Triangles": 2184
+        }
+      ]
+    },
+    {
+      "ID": "WHMRFBFWHB",
+      "Name": "Fuselage",
+      "Type": "Fuselage",
+      "Num_Total_Surfs": 1,
+      "Tessellation": [
+        {
+          "Surface": 0,
+          "Num_U": 195,
+          "Num_W": 65,
+          "Estimated_Triangles": 24832
+        }
+      ]
+    },
+    {
+      "ID": "ISGTCTGBUH",
+      "Name": "Nacelle",
+      "Type": "Stack",
+      "Num_Total_Surfs": 2,
+      "Tessellation": [
+        {
+          "Surface": 0,
+          "Num_U": 79,
+          "Num_W": 33,
+          "Estimated_Triangles": 4992
+        },
+        {
+          "Surface": 1,
+          "Num_U": 79,
+          "Num_W": 33,
+          "Estimated_Triangles": 4992
+        }
+      ]
+    },
+    {
+      "ID": "VOVAHIRZUA",
+      "Name": "Pylon",
+      "Type": "Wing",
+      "Num_Total_Surfs": 2,
+      "Tessellation": [
+        {
+          "Surface": 0,
+          "Num_U": 32,
+          "Num_W": 27,
+          "Estimated_Triangles": 1612
+        },
+        {
+          "Surface": 1,
+          "Num_U": 32,
+          "Num_W": 27,
+          "Estimated_Triangles": 1612
+        }
+      ]
+    },
+    {
+      "ID": "RKXMLUIDSO",
+      "Name": "Wing-Body Fairing",
+      "Type": "Fuselage",
+      "Num_Total_Surfs": 1,
+      "Tessellation": [
+        {
+          "Surface": 0,
+          "Num_U": 69,
+          "Num_W": 97,
+          "Estimated_Triangles": 13056
+        }
+      ]
+    }
+  ],
+  "Estimated_Input_Triangles": 69880,
+  "CompGeom_Input_Triangles": 69344,
+  "Fixed_UV_Max_Difference": 0.0,
+  "Fixed_UV_Samples_Per_Surface": 45,
+  "Length_Unit": "model unit (no conversion)",
+  "Max_Input_Triangles": 250000,
+  "Max_Triangles": 500000,
+  "CompGeom": {
+    "Num_Comps": 6,
+    "Total_Num_Meshes": 10,
+    "Total_Num_Tris": 69344,
+    "Num_Meshes": 8,
+    "Num_Degen_Tris_Removed": 0,
+    "Num_Open_Meshes_Removed": 0,
+    "Num_Open_Meshes_Merged": 2,
+    "Total_Theo_Area": 2910.013506205844,
+    "Total_Wet_Area": 2198.4599016133125,
+    "Total_Theo_Vol": 2518.51354896292,
+    "Total_Wet_Vol": 1810.7385134600197,
+    "Meshes_Removed_Names": [],
+    "Meshes_Merged_Names": [
+      "Main Wing",
+      "Horizontal Tail"
+    ],
+    "Tag_Name": [
+      "Main Wing_S_Surf0",
+      "Main Wing_S_Surf1",
+      "Horizontal Tail_S_Surf0",
+      "Horizontal Tail_S_Surf1",
+      "Fuselage_S_Surf0",
+      "Nacelle_S_Surf0",
+      "Nacelle_S_Surf1",
+      "Pylon_S_Surf0",
+      "Pylon_S_Surf1",
+      "Wing-Body Fairing_S_Surf0"
+    ],
+    "Num_Tags": [
+      10
+    ],
+    "Tag_ID": [],
+    "Tag_Wet_Area": [
+      340.7945921746078,
+      340.7945921746078,
+      78.89292115612265,
+      78.89292115612265,
+      893.4896512228515,
+      129.3271015865013,
+      129.3271015865013,
+      19.493723568303505,
+      19.493723568303505,
+      167.95357341939174
+    ]
+  },
+  "CompGeom_Elapsed_Seconds": 4.108610499999486,
+  "Export_Elapsed_Seconds": 0.8293239999984507,
+  "Num_Regions": 1,
+  "Num_Tris": 60970,
+  "Num_Vertices": 30483,
+  "Num_Edges": 91455,
+  "Num_Boundary_Edges": 0,
+  "Num_NonManifold_Edges": 0,
+  "Num_NonManifold_Vertices": 0,
+  "Vertex_Manifold_Checked": true,
+  "Num_Degenerate_Tris": 0,
+  "Num_Duplicate_Tris": 0,
+  "Num_Orientation_Errors": 0,
+  "Num_Connected_Components": 1,
+  "Watertight": true,
+  "Orientation_Consistent": true,
+  "Self_Intersection_Checked": false,
+  "OML_Deviation_Checked": false,
+  "Total_Area": 2198.4599016050274,
+  "Signed_Volume": 1810.7385134480646,
+  "Component_Signed_Volumes": [
+    1810.7385134480646
+  ],
+  "BBox_Min": [
+    2.3494999825,
+    -29.459967942,
+    -0.066910325076
+  ],
+  "BBox_Max": [
+    66.699596296,
+    29.459967942,
+    8.715756
+  ],
+  "Edge_Length_Statistics": {
+    "Min": 2.583474600000046e-06,
+    "P05": 0.07783752829371475,
+    "Median": 0.33096039600000005,
+    "P95": 0.6107861616198208,
+    "Max": 2.06162340202677
+  },
+  "Triangle_Area_Statistics": {
+    "Min": 8.610645441704906e-10,
+    "P05": 0.0010842214403653466,
+    "Median": 0.030826375477924918,
+    "P95": 0.08477598193339303,
+    "Max": 0.19672643841588894
+  },
+  "Triangle_Quality_Statistics": {
+    "Min": 4.744583460820585e-05,
+    "P05": 0.06632166977168409,
+    "Median": 0.6613888664249246,
+    "P95": 0.9094187416678727,
+    "Max": 0.9999973479075814
+  },
+  "Minimum_Angle_Statistics": {
+    "Min": 0.0023542434816489106,
+    "P05": 2.260683048632951,
+    "Median": 25.76010587839946,
+    "P95": 44.04951054635206,
+    "Max": 59.89324853046532
+  },
+  "Vertex_Merge_Relative_Tolerance": 1e-12,
+  "Vertex_Merge_Tolerance": 8.769052952234362e-11,
+  "Num_Merged_Vertices": 2,
+  "Num_Vertex_Merge_Groups": 2,
+  "Max_Vertex_Displacement": 2.8911565531e-18,
+  "Vertex_Merge_Groups": [
+    {
+      "Representative": [
+        23.44034423,
+        0.0,
+        2.518156
+      ],
+      "Original_Vertices": [
+        [
+          23.44034423,
+          0.0,
+          2.518156
+        ],
+        [
+          23.44034423,
+          2.3833744975e-18,
+          2.518156
+        ]
+      ],
+      "Max_Displacement": 2.3833744975e-18
+    },
+    {
+      "Representative": [
+        40.486768192,
+        0.0,
+        2.518156
+      ],
+      "Original_Vertices": [
+        [
+          40.486768192,
+          0.0,
+          2.518156
+        ],
+        [
+          40.486768192,
+          2.8911565531e-18,
+          2.518156
+        ]
+      ],
+      "Max_Displacement": 2.8911565531e-18
+    }
+  ],
+  "Vertex_Merge_Status": "APPLIED",
+  "Raw_Topology": {
+    "Num_Regions": 1,
+    "Num_Tris": 60970,
+    "Num_Vertices": 30485,
+    "Num_Edges": 91459,
+    "Num_Boundary_Edges": 8,
+    "Num_NonManifold_Edges": 0,
+    "Num_NonManifold_Vertices": 0,
+    "Vertex_Manifold_Checked": false,
+    "Num_Degenerate_Tris": 0,
+    "Num_Duplicate_Tris": 0,
+    "Num_Orientation_Errors": 0,
+    "Num_Connected_Components": 1,
+    "Watertight": false,
+    "Orientation_Consistent": true,
+    "Self_Intersection_Checked": false,
+    "OML_Deviation_Checked": false,
+    "Total_Area": 2198.4599016050274,
+    "Signed_Volume": 1810.7385134480646,
+    "Component_Signed_Volumes": [
+      1810.7385134480646
+    ],
+    "BBox_Min": [
+      2.3494999825,
+      -29.459967942,
+      -0.066910325076
+    ],
+    "BBox_Max": [
+      66.699596296,
+      29.459967942,
+      8.715756
+    ],
+    "Edge_Length_Statistics": {
+      "Min": 2.583474600000046e-06,
+      "P05": 0.07783752829371475,
+      "Median": 0.33096039600000005,
+      "P95": 0.6107861616198208,
+      "Max": 2.06162340202677
+    },
+    "Triangle_Area_Statistics": {
+      "Min": 8.610645441704906e-10,
+      "P05": 0.0010842214403653466,
+      "Median": 0.030826375477924918,
+      "P95": 0.08477598193339303,
+      "Max": 0.19672643841588894
+    },
+    "Triangle_Quality_Statistics": {
+      "Min": 4.744583460820585e-05,
+      "P05": 0.06632166977168409,
+      "Median": 0.6613888664249246,
+      "P95": 0.9094187416678727,
+      "Max": 0.9999973479075814
+    },
+    "Minimum_Angle_Statistics": {
+      "Min": 0.0023542434816489106,
+      "P05": 2.260683048632951,
+      "Median": 25.76010587839946,
+      "P95": 44.04951054635206,
+      "Max": 59.89324853046532
+    }
+  },
+  "Raw_Num_Vertices": 30485,
+  "Raw_Num_Boundary_Edges": 8,
+  "Raw_Num_Tris": 60970,
+  "Euler_Characteristic": -2,
+  "Genus": 2,
+  "Vertex_Merge_Area_Difference": 0.0,
+  "Vertex_Merge_Volume_Difference": 0.0,
+  "Input_SHA256": "ae257de6cc6d8967b919da7902a737fe90fefea7cf6c399268f0057a16f80e6d",
+  "Requested_Settings": {
+    "geom_set": 6,
+    "geom_names": null,
+    "trim": true,
+    "multi_solid": false,
+    "tessellation_scale": 1.0,
+    "tessellation_overrides": {
+      "Wing-Body Fairing": {
+        "Tess_W": 97
+      },
+      "Nacelle": {
+        "SectTess_U": {
+          "1": 5,
+          "2": 11,
+          "3": 13,
+          "4": 13,
+          "5": 3,
+          "6": 9,
+          "7": 11,
+          "8": 9,
+          "9": 5,
+          "10": 3,
+          "11": 3,
+          "12": 3,
+          "13": 3
+        }
+      }
+    },
+    "max_input_triangles": 250000,
+    "max_triangles": 500000
+  },
+  "OpenFOAM_Compatibility_Checked": false,
+  "Raw_STL_SHA256": "12b42b81dcff905835d2fc93b0fa0cccfa571272d2b8ee25bcffe26ecf00ceb1",
+  "Output_STL_SHA256": "2cee5f8495fa2c4c761336a33abacac4959a6e793c37b3a1862beaf88573cea9",
+  "Total_Elapsed_Seconds": 30.533258799998293,
+  "Native_Error_Counts": {
+    "triangle_context_options Error": 0,
+    "triangle_mesh_create Error": 0
+  },
+  "CompGeom_Area_Relative_Difference": -3.768566340336985e-12,
+  "CompGeom_Volume_Relative_Difference": -6.602322970579297e-12,
+  "Basic_Validation_Passed": true,
+  "Validation_Failures": [],
+  "Warnings": [
+    "Normalized 2 numerical boundary vertices; original STL retained.",
+    "CompGeom merged 2 open meshes: ['Main Wing', 'Horizontal Tail']"
+  ]
+}

@@ -249,3 +249,49 @@ GroupとHistoryの小数12桁出力の半幅q=0.5e-12。H0（混入なし）の�
 Clipper2 NonZeroに合わせ、個別点ごとに全リングの向き付き交差数を加算して非ゼロを可視と判定。半開走査線規則で辺上を決定的に扱うが物理的な境界精度を意味しない。角度領域の切断済みリングを維持し、unwrapしない。0.5°格子はセル中心なので極と±180°そのものを避ける。穴・島・独立領域を保持し、微小領域は除去しない。
 
 標準C++ `ProjectionMgr.cpp::PointVisibility()` は複数点の遮蔽領域をIntersectして一つの可視領域を返す。個別の寄与を保持しないため面積積分には直接使えない。今回のPython実装は独立した単一点From Pointのみを呼び出す。CSG再計算は省略しない。理想円筒解析解は上記Visibility節の重複円面積式を参照。面からのオフセットによるLの差と、テッセレーション・ポリゴン演算・積分誤差を区別する。
+
+
+## CFD Mesh
+
+OpenVSP 3.50.5の `src/cfd_mesh/CfdMeshMgr.cpp` (`GenerateMesh`, `RemoveInteriorTris`, `WriteTaggedSTL`)、`Surf.cpp` (`TargetLen`)、`Mesh.cpp`、`src/geom_core/GridDensity.cpp`、`src/geom_api/VSP_Geom_API.cpp` を実装の根拠とする。ネイティブの曲面交差、初期三角形分割、内部面除去、再格子化を利用し、Pythonで格子生成を再実装しない。
+
+- `BaseLen` は最大目標格子長、`MinLen` は曲率による細分化の下限であり最終辺長の絶対下限ではない。`MaxGap` は曲率円の矢高に基づく格子長制御であり、最終STLの最大形状偏差を保証しない。`NCircSeg` は局所曲率円の分割数。`GrowRatio` は目標格子長の空間変化を制御する。
+- Analysis Managerの `GrowthRatio` / `GrowRatio` の名称不一致を避け、専用APIを使用する。`Vehicle::UpdateManagers()` は `CfdMeshMgr::Update()` を呼ばないため、相対長は `GridDensity::Update()` の関係を明示的に適用する。選択Geomの `BBox` Parm（対称コピーを含む）から対角長Dを取得し、BaseLen=BaseLenFrac×D、MinLen=MinFrac×BaseLen、MaxGap=MaxGapFrac×BaseLenを相対モードの項目に適用する。明示長はABSへ変更する。モード・実効値をJSONに記録する。保存済みSourceは変更しない。
+- 厚みを持つ `CFD_NORMAL` 面を対象とし、Half Mesh、Far Field、Wake、Mode、四角形化を無効にする。負体積・透明面等は初期対応外。動的な表示SetはユーザーSetに固定してから実行する。モデル単位のまま座標を出力し、SIへの自動変換はしない。
+- STLの全regionを統合して、完全一致する頂点を共有頂点とみなし、辺の共有数・向き・重複面・退化面を調べる。閉じた辺多様体では頂点周りの面の連結も検査する。近接頂点の接合や座標丸めは行わない。頂点リンクの検査を行えない不正格子はその旨を記録する。
+- 三角形面積は外積のノルムの1/2、形状品質は `Q=4*sqrt(3)*A/(a*a+b*b+c*c)`。符号付き体積は共通の基準点からの三角形ごとの符号付き四面体体積の和。開曲面・交差面では物理的な体積と解釈できない。閉曲面の向きが全体で反転していても共有辺の向きは整合し得るため、連結成分ごとの符号付き体積も記録する。
+- 検証は基本的なトポロジーおよび幾何学統計に限定する。STLに書かれた法線と頂点順の一致、自己交差、入れ子形状、内部流路の保持、外向きの判定、元OMLとの距離は保証しない。各regionの閉曲面性を要求しない。OpenFOAM側でも `surfaceCheck -checkSelfIntersection` と格子品質・形状の検証を行う。
+
+## CompGeomによるSTL出力
+
+通常のSTLは `Geom::CreateTMeshVec()` の曲面分割を利用する。CompGeomは `Vehicle::CompGeomAndFlatten()` と `IntersectTrim()` により、離散三角形の交差、分割、内外判定を行う。生成したMeshGeomを通常の `ExportFile(..., EXPORT_STL)` で出力することで、部品間の内部表面を除いた離散表面を得る。CompGeomも局所分割にTriangleを使用するため、交差処理の異常終了や不正な格子が生じる可能性は残る。
+
+### 曲面分割と三角形数
+
+`GetUWTess01()` が返す各曲面のU、W方向の評価点数をそれぞれ $N_U, N_W$ とすると、初期三角形数は $2(N_U-1)(N_W-1)$ と概算できる。対称複製を含む全曲面について加算する。翼の前縁・後縁や端部の処理により、Parmの設定値と実際の評価点数は一致しない場合がある。CompGeomの `Total_Num_Tris` は共面パッチ処理後の初期数であり、最終出力数は交差分割と内部面除去に依存する。最終STLの枚数制限は成果物の上限であり、ネイティブ内部のピークメモリを制限する機能ではない。
+
+### 単一solidと複数solidの出力
+
+OpenVSP 3.50.5の `Vehicle.cpp`、`TMesh.cpp`、`TMeshIO.cpp`、`PntNodeMerge.cpp`、`PntNodeMerge.h`、`BndBox.cpp` と同梱 `nanoflann.hpp` の実装に基づく[1]。
+
+単一solidの出力は `WriteSTLTris()` を用い、特定の辺の長さがモデル単位で $10^{-6}$ 以下の三角形を除外する。複数solidの出力は `BuildIndexedMesh()` を経由し、`IndexTriVec()` によって頂点番号を付与する。`IgnoreDegenTris()` は同じ頂点番号を二つ以上持つ三角形を除外する。残りの三角形の座標は `WriteStlByTag()` が元の座標のまま書き出す。
+
+`IndexTriVec()` はBounding Boxの最大軸方向寸法を $L_{\max}$ として、`tol = max(Lmax * 1e-10, DBL_EPSILON)` を設定する。`IndexPntNodes()` はこの値を `radiusSearch()` に直接渡すが、同梱nanoflannの `L2_Simple_Adaptor` は二乗距離を返す。したがって実際の探索条件は
+
+$$
+\|\boldsymbol{x}_i-\boldsymbol{x}_j\|_2^2 < \max(10^{-10}L_{\max},\epsilon_{\mathrm{mach}})
+$$
+
+である。ここで $\epsilon_{\mathrm{mach}}$ は `DBL_EPSILON`、座標はモデル単位の数値である。CRM-HSの最大寸法64.3501 mを用いた場合、実効探索半径は約80.2 µmとなる。この処理では有限面積の微小三角形も除外され得るため、閉曲面性の維持を優先して単一solidの出力を標準とする。複数solidの出力における実際の欠落枚数は形状と処理順序に依存する。CRM-HSの複数solidによる全機出力の実測は未実施である。
+
+### 数値的な境界頂点の座標統一
+
+完全一致での頂点識別では、浮動小数点演算による微小な座標差を開放辺として検出する場合がある。CompGeom出力に限り、開放辺に接する頂点について、Bounding Box対角長の $10^{-12}$ 倍以内で座標を統一する。各グループの全頂点間距離が上限内であること、既存頂点を代表点とすること、三角形数・Region・向きが保持されることを要求する。面積・符号付き体積の変化は補正前の絶対値の $10^{-9}$ 倍以下とし、補正済みSTLを再読込して完全一致で基本検査する。処理対象は数値的な座標差に限定され、穴埋めや再分割は行わない。
+
+### 離散曲面の品質
+
+頂点数 $V$、辺数 $E$、三角形数 $F$ からEuler標数 $\chi=V-E+F$ を求める。単一の閉じた向き付け可能な多様体として基本検査に合格した場合、種数は $g=(2-\chi)/2$ として記録する。これらの指標は格子接続の特性を表し、自己交差や局所的な形状偏差を保証しない。CRM-HSにおける実測結果は[STL検証](../examples/models/CRM-HS/validation/stl/README.md)に示す。
+
+## 参考文献
+
+[1] OpenVSP, [OpenVSP 3.50.5 source code](https://github.com/OpenVSP/OpenVSP/tree/OpenVSP_3.50.5).

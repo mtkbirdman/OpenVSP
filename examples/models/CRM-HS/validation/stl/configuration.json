@@ -1,0 +1,31 @@
+{
+  "geom_set": 6,
+  "trim": true,
+  "multi_solid": false,
+  "tessellation_scale": 1.0,
+  "tessellation_overrides": {
+    "Wing-Body Fairing": {
+      "Tess_W": 97
+    },
+    "Nacelle": {
+      "SectTess_U": {
+        "1": 5,
+        "2": 11,
+        "3": 13,
+        "4": 13,
+        "5": 3,
+        "6": 9,
+        "7": 11,
+        "8": 9,
+        "9": 5,
+        "10": 3,
+        "11": 3,
+        "12": 3,
+        "13": 3
+      },
+      "Tess_W": 65
+    }
+  },
+  "max_input_triangles": 250000,
+  "max_triangles": 500000
+}

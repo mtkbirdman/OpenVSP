@@ -1,0 +1,9 @@
+{
+  "geom_set": 6,
+  "trim": true,
+  "multi_solid": false,
+  "tessellation_scale": 1.0,
+  "tessellation_overrides": {},
+  "max_input_triangles": 250000,
+  "max_triangles": 500000
+}

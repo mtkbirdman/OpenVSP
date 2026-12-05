@@ -185,3 +185,42 @@ v20261128.6では一時診断 `tools/diagnose_visibility.py` と視認性専用�
 保存先は単一writer専用。manifestはschema・現在のmodel_key・OpenVSP版・Setと対象IDを照合する。点別JSONは一時ファイルから置換し、成功点の座標・リング・Summaryを保持する。失敗点を記録して例外終了し、再開時は再試行する。ネイティブクラッシュ時は直前の成功点まで保持。CSVは全点成功時の集約出力であり再開元ではない。モデルキーは利用者の責任で現在の全解析条件を識別すること。異なる対象IDや座標を拒否するため、再読込でIDが変化した場合も再利用しない。並列化、ケース再利用、自動適応分割は行わない。
 
 テスト: `python -m pytest -q tests/test_visibility.py`（オフライン）。Windowsの隔離ネイティブ試験は `python tools/run_native_pytest.py --marker native_openvsp --list-only` でIDを確認後、例として `python tools/run_native_pytest.py --marker native_openvsp --nodeid "tests/test_visibility.py::test_native_multi_point[StraightDuct-64]" --timeout 3600`。Nacelle-64、Engine-4も別プロセスで実行する。ネイティブ実行時間・収束指標・状態復元を確認し、StraightDuctには暫定理論誤差ゲートを設定。長時間実行時のメモリ安定性は実測後に判断する。OpenVSPがない環境でネイティブ合格とは記録しない。
+
+
+## CFD Meshの開発・試験
+
+`src/openvsppy/geometry/AnalysisCFDMesh.py` の公開関数はネイティブAPIを親プロセスへimportしない。`sys.executable -u -m openvsppy.geometry.AnalysisCFDMesh --worker request.json` で同じ環境の子プロセスを起動する。失敗時の作業ディレクトリ（出力先の `.STEM-cfdmesh-*`）は削除しない。`native.log`、`request.json`、生成段階に応じて `mesh.stl`、`result.json`、`summary.json` を確認する。正常出力は既存ファイルを上書きしない。`timeout` はネイティブ子プロセスの時間制限であり、Python側のSTL検証時間を含まない。`verbose=2` で捕捉できたログを表示するが、GUIメッセージがすべて標準出力へ送られる保証はない。
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path '.\src').Path
+python -m pytest tests/test_cfd_mesh.py -q
+python -m pytest tests/test_cfd_mesh.py -m native_openvsp --collect-only -q
+python tools/run_native_pytest.py --marker native_openvsp --nodeid 'tests/test_cfd_mesh.py::test_native_cfd_mesh_crm_hs' --timeout 4200 --heartbeat 30
+```
+
+全機試験の前に球、重複球、相対長、単独翼、ナセル、G103Aの試験を順に実行する。STLの独立検証には既存依存のNumPy、pandas、SciPyを使う。新規依存なし。ネイティブの最大メモリ計測はこの関数では行わない。
+
+## 通常STL・CompGeom STLの開発・試験
+
+`AnalysisSTL.py` のワーカーは入力VSP3のコピーを別プロセスで読み込み、分割数を読み戻して初期枚数を概算し、CompGeom結果と生成MeshGeomのIDを照合する。元のモデルを保存しない。対応Geomは Wing、Fuselage、Stack、Pod、Ellipsoid の通常の正体積曲面に限定する。分割区間数を倍率調整し、`SectTess_U` は0始まりXSec番号1以降に対して指定する。固定UVの簡易不変性確認を実施する。`_surface_mesh.py` はCFD Meshと共用し、旧private importを維持する。既定の入力概算上限25万枚、出力上限50万枚。上限はメモリ使用量の保証ではない。失敗時には `.STEM-stl-*` を保持し、既存出力を上書きしない。
+
+```sh
+python -m pytest tests/test_stl.py tests/test_cfd_mesh.py
+python -m pytest tests/test_stl.py -m native_openvsp --collect-only
+```
+
+ネイティブ試験は個別選択して実行する。CRM-HS全機に対するCFD Mesh試験の再実行はSTL機能の検証に不要である。
+
+### v20261205.2 数値的な境界頂点の座標統一
+
+`_prepare_exported_stl()` はCompGeom出力のみを対象に、完全一致で開放辺を検出した場合に境界頂点の近傍探索を行う。許容距離はBounding Box対角長の1e-12倍。その他の基本トポロジー異常、過密な近傍（16頂点超）、許容距離を超える連鎖的な統合、三角形の退化・向きの反転、完全一致で閉じない候補は拒否する。面積・符号付き体積の変化も検査する。補正時は17桁の有効数字で書き出して再読込し、三角形の順序・Region名・座標を照合する。元のネイティブ出力を `.raw.stl` として保存する。`_analyze_surface_mesh()` の完全一致検査とCFD Meshの呼び出し契約は変更しない。
+
+一時検証プログラムの `--replay-r02` は、保存されたR02のSTL、VSP3、設定、Results、ログおよびTessellation CSVのSHA-256を検査し、新しい実行ディレクトリで同じ出力検証関数を実行する。旧実行を変更しない。ネイティブ時間は過去の計測値として記録する。
+
+### STL生成機能の保守と検証記録
+
+`vsp_export_stl()` の `geom_set` と `geom_names` は排他的である。`tessellation_scale` は分割区間数を調整し、その後 `tessellation_overrides` の絶対値を適用する。`SectTess_U` の辞書キーは整数のXSec番号とする。JSONから設定を読む場合は文字列キーを整数に変換する。`Tess_W` 等のParmの読み戻し値と `GetUWTess01()` の曲面評価点数はそれぞれ記録する。特にWINGでは両者が異なることがある。
+
+正常終了時は `.stl`、`.regions.csv`、`.tessellation.csv`、`.summary.json`、`.stl.log` を生成し、数値的な補正を行った場合は `.raw.stl` も保持する。`Basic_Validation_Passed` は基本検査の結果である。CompGeomとの面積・体積の相対差0.01%超は警告として扱う。複数solid出力の制約は[理論](THEORY.md#compgeomによるstl出力)を参照。
+
+2026年12月5日のCRM-HS検証では、保存済み分割設定と2種類の局所細分化を比較した。実行条件、測定値と検証資料の識別情報は[モデル固有のSTL検証記録](../examples/models/CRM-HS/validation/stl/README.md)に収録する。局所細分化条件はCRM-HSの利用例として管理し、汎用関数の既定値は維持する。文書整理版 `v20261205.3` のPython実装・パッケージバージョンは `v20261205.2` と同一である。

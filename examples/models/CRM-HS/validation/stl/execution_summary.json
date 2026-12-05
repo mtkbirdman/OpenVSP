@@ -1,0 +1,90 @@
+[
+  {
+    "stage": "exposure_ALL_20261205_191655_724643",
+    "status": "COMPLETED",
+    "seconds": 27.64087329999893,
+    "exit_code": 0,
+    "observed_tree_rss_bytes": 250118144,
+    "log": "logs\\exposure_ALL_20261205_191655_724643.log"
+  },
+  {
+    "stage": "cad_metrics_R02_20261205_191655_724643",
+    "status": "COMPLETED",
+    "seconds": 4.584403499997279,
+    "exit_code": 0,
+    "observed_tree_rss_bytes": 138854400,
+    "log": "logs\\cad_metrics_R02_20261205_191655_724643.log"
+  },
+  {
+    "stage": "sections_R02_20261205_191655_724643",
+    "status": "COMPLETED",
+    "seconds": 22.28230849999818,
+    "exit_code": 0,
+    "observed_tree_rss_bytes": 192925696,
+    "log": "logs\\sections_R02_20261205_191655_724643.log"
+  },
+  {
+    "stage": "mesh_L01_20261205_191655_724643",
+    "status": "COMPLETED",
+    "seconds": 34.80890340000042,
+    "exit_code": 0,
+    "observed_tree_rss_bytes": 473624576,
+    "log": "logs\\mesh_L01_20261205_191655_724643.log"
+  },
+  {
+    "stage": "forward_L01_20261205_191655_724643",
+    "status": "COMPLETED",
+    "seconds": 86.92374009999912,
+    "exit_code": 0,
+    "observed_tree_rss_bytes": 306249728,
+    "log": "logs\\forward_L01_20261205_191655_724643.log"
+  },
+  {
+    "stage": "cad_metrics_L01_20261205_191655_724643",
+    "status": "COMPLETED",
+    "seconds": 4.584148499998264,
+    "exit_code": 0,
+    "observed_tree_rss_bytes": 138592256,
+    "log": "logs\\cad_metrics_L01_20261205_191655_724643.log"
+  },
+  {
+    "stage": "sections_L01_20261205_191655_724643",
+    "status": "COMPLETED",
+    "seconds": 23.878512999999657,
+    "exit_code": 0,
+    "observed_tree_rss_bytes": 199921664,
+    "log": "logs\\sections_L01_20261205_191655_724643.log"
+  },
+  {
+    "stage": "mesh_L02_20261205_202616_099408",
+    "status": "COMPLETED",
+    "seconds": 22.104878400001326,
+    "exit_code": 0,
+    "observed_tree_rss_bytes": 488034304,
+    "log": "logs\\mesh_L02_20261205_202616_099408.log"
+  },
+  {
+    "stage": "forward_L02_20261205_202616_099408",
+    "status": "COMPLETED",
+    "seconds": 66.89376379999885,
+    "exit_code": 0,
+    "observed_tree_rss_bytes": 312102912,
+    "log": "logs\\forward_L02_20261205_202616_099408.log"
+  },
+  {
+    "stage": "cad_metrics_L02_20261205_202616_099408",
+    "status": "COMPLETED",
+    "seconds": 4.865244300002814,
+    "exit_code": 0,
+    "observed_tree_rss_bytes": 138444800,
+    "log": "logs\\cad_metrics_L02_20261205_202616_099408.log"
+  },
+  {
+    "stage": "sections_L02_20261205_202616_099408",
+    "status": "COMPLETED",
+    "seconds": 24.60491059999913,
+    "exit_code": 0,
+    "observed_tree_rss_bytes": 212828160,
+    "log": "logs\\sections_L02_20261205_202616_099408.log"
+  }
+]

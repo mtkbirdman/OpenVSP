@@ -83,6 +83,46 @@ CRMの主翼設計諸元と空力設計条件を示す（文献[1]の第2節お�
 
 主翼の`Tess_W=33`を基準とし、`equalize_vspaero_tessellation()`で各部品の分割を調整した。目標エッジ長は0.331 mである。断面間の分割数`SectTess_U`、周方向の分割数`Tess_W`および必要な端部の分割数を調整し、Clustering Parameters（分割点の集中度）は保持した。派生形態では既存6 Geomの設定を保持し、主翼のW方向エッジ長中央値0.339 mを基準に垂直尾翼だけを調整した。垂直尾翼の`SectTess_U`は11、6、35、`Tess_W`は53である。これらは空力解析に向けた初期分割設定であり、メッシュ収束試験は未実施である。各部品の代表エッジ長と面積・体積の変化は[形状精度の検証](validation/README.md)に示す。
 
+### STL出力時の推奨分割設定
+
+基本形態の交差処理済み表面を生成する場合は、WBNPH（Set 6）を対象にCompGeomによる単一solidのASCII STL出力を使用する。翼胴フェアリングの周方向、ナセルの断面間と周方向を細分化する。その他の分割設定とClustering Parametersは維持する。これらはSTL生成時の設定であり、収録したVSP3の分割値は前段のとおりである。
+
+| 部品 | 保存値 | STL生成時の推奨値 |
+|---|---:|---:|
+| 翼胴フェアリング `Tess_W` | 49 | 97 |
+| ナセル `Tess_W` | 33 | 65 |
+| ナセル `SectTess_U` | 各断面間の保存値 | 分割区間数2倍 |
+
+リポジトリルートから次のように実行する。モデル座標の単位はmであり、出力時の単位変換は行わない。
+
+```python
+from openvsppy.geometry.AnalysisSTL import vsp_export_stl
+
+regions, summary = vsp_export_stl(
+    "examples/models/CRM-HS/CRM-HS.vsp3",
+    "results/CRM-HS.stl",
+    geom_set=6,
+    trim=True,
+    multi_solid=False,
+    tessellation_scale=1.0,
+    tessellation_overrides={
+        "Wing-Body Fairing": {"Tess_W": 97},
+        "Nacelle": {
+            "Tess_W": 65,
+            "SectTess_U": {
+                1: 5, 2: 11, 3: 13, 4: 13, 5: 3,
+                6: 9, 7: 11, 8: 9, 9: 5, 10: 3,
+                11: 3, 12: 3, 13: 3,
+            },
+        },
+    },
+    max_input_triangles=250_000,
+    max_triangles=500_000,
+)
+```
+
+この条件の実測STLは70,882枚の三角形からなり、基本検査に合格した。VSP外表面候補への面積加重RMS距離は3.016 mm、ナセル流路の9断面での面積相対差の平均は-0.096%（三角形近似した参照曲面との比較）であった。設定と検証値の詳細は[STL検証](validation/stl/README.md)および[利用例Notebook](../../notebooks/stl/example_stl.ipynb)を参照。推奨条件の検証対象は基本形態である。
+
 ## 4. 形状精度と利用範囲
 
 基本形態では、公式CAD上の独立評価点（設計候補の選定に使用していない点）27,906点から対応するOpenVSP曲面までの距離が全6部品で設定公差内であった。パイロンの追加評価3,119点では下部3点が最大距離公差30 mmを超過し、最大距離は32.164 mmである。OpenVSP曲面からCADへの距離では、フェアリングとパイロンの接合部で部品単体の公差超過が残る。全長と水平尾翼幅の評価点から求めた寸法も設定公差を超過している。
